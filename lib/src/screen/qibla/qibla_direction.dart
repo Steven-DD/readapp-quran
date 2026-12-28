@@ -1,3 +1,4 @@
+import "dart:io";
 import "dart:math" as math;
 import "dart:async";
 
@@ -32,6 +33,7 @@ class QiblaDirection extends StatefulWidget {
 class _QiblaDirectionState extends State<QiblaDirection> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   double? _smoothedHeading;
+  double? _continuousHeading;
   bool _showTips = true;
   bool _alignedLatch = false;
   bool _hasVibrator = false;
@@ -297,9 +299,25 @@ class _QiblaDirectionState extends State<QiblaDirection> {
                   if (rawHeading < 0) {
                     rawHeading = 180 + (180 - rawHeading.abs());
                   }
+                  if (Platform.isAndroid && state.latLon != null) {
+                    final decl = estimateMagneticDeclination(
+                      state.latLon!.latitude,
+                      state.latLon!.longitude,
+                    );
+                    rawHeading = normalizeDegrees(rawHeading + decl);
+                  }
 
                   // Apply advanced smoothing
                   _smoothedHeading = _advancedSmoothing(rawHeading);
+                  if (_continuousHeading == null) {
+                    _continuousHeading = _smoothedHeading!;
+                  } else {
+                    final step = shortestSignedAngleDifference(
+                      _continuousHeading!,
+                      _smoothedHeading!,
+                    );
+                    _continuousHeading = _continuousHeading! + step;
+                  }
 
                   final guidance = resolveQiblaGuidance(
                     headingDegrees: _smoothedHeading!,
@@ -497,7 +515,9 @@ class _QiblaDirectionState extends State<QiblaDirection> {
                   children: [
                     // Rotating Compass with CustomPainter
                     AnimatedRotation(
-                      turns: _compassLocked ? 0 : (guidance.heading / 360),
+                      turns: _compassLocked
+                          ? 0
+                          : -((_continuousHeading ?? guidance.heading) / 360),
                       duration: const Duration(milliseconds: 100),
                       curve: Curves.linear,
                       child: CustomPaint(

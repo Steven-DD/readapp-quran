@@ -7,14 +7,18 @@ import 'package:qcf_quran/src/helpers/dynamic_font_loader.dart';
 /// A horizontally swipeable Quran mushaf using internal QCF fonts.
 ///
 /// - Uses `pageData` to determine surah/verse ranges for each page.
-/// - Renders each verse with `QcfVerse`, which applies the correct per-page font.
-/// - Supports RTL page order via `reverse: true` and `Directionality.rtl`.
+/// - Renders each verse with `QcfPage`, which applies the correct per-page font.
+/// - Supports RTL page order via `Directionality.rtl`.
+/// - Supports **Virtual Pagination** ([QcfPageOverflow.virtualPage]) when font
+///   size exceeds the viewport height, slicing along full line boundaries.
 /// - Supports **Auto-Scroll** mode for hands-free reading.
 class PageviewQuran extends StatefulWidget {
   /// 1-based initial page number (1..604)
   final int initialPageNumber;
 
   /// Optional external controller. If not provided, an internal one is created.
+  /// Note: in [QcfPageOverflow.virtualPage] mode, an internal virtual controller
+  /// is always used; use [PageviewQuranState.jumpToMushafPage] to navigate.
   final PageController? controller;
 
   //sp (adding 1.sp to get the ratio of screen size for responsive font design)
@@ -23,17 +27,16 @@ class PageviewQuran extends StatefulWidget {
   //h (adding 1.h to get the ratio of screen size for responsive font design)
   final double h;
 
-  /// Optional callback when page changes. Provides 1-based page number.
+  /// Optional callback when page changes. Provides 1-based physical page number.
   final ValueChanged<int>? onPageChanged;
 
-  /// Optional override font size passed to each `QcfVerse`.
+  /// Optional override font size passed to each `QcfPage`.
   final double? fontSize;
 
   /// 内容超出页面高度时的处理策略，透传给 [QcfPage]。
   final QcfPageOverflow overflowMode;
 
   /// Optional theme configuration for customizing all visual aspects.
-  /// If null, uses default theme values.
   final QcfThemeData? theme;
 
   /// Verse text color.
@@ -46,8 +49,6 @@ class PageviewQuran extends StatefulWidget {
 
   /// Optional callback to get background color for individual verses.
   /// DEPRECATED: Use theme.verseBackgroundColor instead.
-  /// Returns a Color for the verse, or null for no background color.
-  /// Useful for highlighting selected verses.
   final Color? Function(int surahNumber, int verseNumber)? verseBackgroundColor;
 
   /// Long-press callbacks that include the pressed verse info.
@@ -129,14 +130,33 @@ class PageviewQuran extends StatefulWidget {
 
 class PageviewQuranState extends State<PageviewQuran> {
   PageController? _internalController;
+  PageController? _virtualController;
 
-  PageController get _controller => widget.controller ?? _internalController!;
+  bool get _isVirtual => widget.overflowMode == QcfPageOverflow.virtualPage;
+
+  PageController get _controller => _isVirtual
+      ? _virtualController!
+      : (widget.controller ?? _internalController!);
 
   bool get _ownsController => widget.controller == null;
+
+  // ── Virtual pagination state ──
+  final List<int> _subPageCounts = List<int>.filled(totalPagesCount, 1);
+  final Map<int, List<QcfPageSlice>> _sliceCache = {};
+  late int _currentPhysicalPage;
+  int _currentSubPage = 0;
+  double? _lastPageW;
+  double? _lastPageH;
+  double? _lastShortestSide;
+  double? _lastFontSize;
+  int _layoutEpoch = 0;
 
   // ── Auto-Scroll ──
   Timer? _autoScrollTimer;
   bool _autoScrollActive = false;
+
+  /// Current 1-based physical Mushaf page number.
+  int get currentPhysicalPage => _currentPhysicalPage;
 
   /// Programmatic API to toggle auto-scroll from outside.
   void toggleAutoScroll() {
@@ -146,6 +166,78 @@ class PageviewQuranState extends State<PageviewQuran> {
   /// Whether auto-scroll is currently running.
   bool get isAutoScrollActive => _autoScrollActive;
 
+  int get _totalVirtualPages {
+    int sum = 0;
+    for (final c in _subPageCounts) {
+      sum += c;
+    }
+    return sum;
+  }
+
+  int _virtualStartOf(int physicalPage) {
+    final target = physicalPage.clamp(1, totalPagesCount);
+    int offset = 0;
+    for (int i = 0; i < target - 1; i++) {
+      offset += _subPageCounts[i];
+    }
+    return offset;
+  }
+
+  ({int physicalPage, int subPage, int subCount}) _resolveVirtualIndex(
+    int virtualIndex,
+  ) {
+    int remaining = virtualIndex.clamp(0, _totalVirtualPages - 1);
+    for (int i = 0; i < totalPagesCount; i++) {
+      final count = _subPageCounts[i];
+      if (remaining < count) {
+        return (physicalPage: i + 1, subPage: remaining, subCount: count);
+      }
+      remaining -= count;
+    }
+    final last = _subPageCounts.last;
+    return (
+      physicalPage: totalPagesCount,
+      subPage: last - 1,
+      subCount: last,
+    );
+  }
+
+  /// Jump or animate directly to a 1-based physical Mushaf page (sub-page 0).
+  void jumpToMushafPage(int pageNumber, {bool animate = false}) {
+    final clamped = pageNumber.clamp(1, totalPagesCount);
+    if (!_isVirtual) {
+      if (!_controller.hasClients) return;
+      final targetIndex = clamped - 1;
+      if (animate) {
+        _controller.animateToPage(
+          targetIndex,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+        );
+      } else {
+        _controller.jumpToPage(targetIndex);
+      }
+      return;
+    }
+
+    _currentPhysicalPage = clamped;
+    _currentSubPage = 0;
+    unawaited(_preloadFontsAround(clamped));
+    if (!_controller.hasClients) return;
+    final targetIndex = _virtualStartOf(clamped);
+    final currentIndex = _controller.page?.round() ?? targetIndex;
+    if (currentIndex == targetIndex) return;
+    if (animate && (targetIndex - currentIndex).abs() <= 4) {
+      _controller.animateToPage(
+        targetIndex,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _controller.jumpToPage(targetIndex);
+    }
+  }
+
   void _startAutoScroll() {
     if (_autoScrollActive) return;
     setState(() => _autoScrollActive = true);
@@ -153,7 +245,8 @@ class PageviewQuranState extends State<PageviewQuran> {
     _autoScrollTimer = Timer.periodic(widget.autoScrollInterval, (_) {
       if (!_controller.hasClients) return;
       final currentPage = _controller.page?.round() ?? 0;
-      if (currentPage >= totalPagesCount - 1) {
+      final maxIndex = (_isVirtual ? _totalVirtualPages : totalPagesCount) - 1;
+      if (currentPage >= maxIndex) {
         _stopAutoScroll();
         return;
       }
@@ -177,18 +270,24 @@ class PageviewQuranState extends State<PageviewQuran> {
   @override
   void initState() {
     super.initState();
+    _currentPhysicalPage = widget.initialPageNumber.clamp(1, totalPagesCount);
+    _lastFontSize = widget.fontSize;
+    _virtualController = PageController(
+      initialPage: _currentPhysicalPage - 1,
+    );
     if (_ownsController) {
       _internalController = PageController(
-        initialPage: widget.initialPageNumber - 1,
+        initialPage: _currentPhysicalPage - 1,
       );
     }
-    unawaited(_preloadFontsAround(widget.initialPageNumber));
+    unawaited(_preloadFontsAround(_currentPhysicalPage));
     if (widget.autoScrollEnabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _startAutoScroll());
     }
   }
 
   Future<void> _preloadFontsAround(int pageNumber) async {
+    final epoch = _layoutEpoch;
     final pages = <int>{
       1,
       pageNumber - 1,
@@ -198,7 +297,120 @@ class PageviewQuranState extends State<PageviewQuran> {
 
     for (final page in pages) {
       await DynamicFontLoader.loadFont(page);
+      if (!mounted || epoch != _layoutEpoch) return;
+      if (_isVirtual &&
+          _lastPageW != null &&
+          _lastPageH != null &&
+          _lastShortestSide != null) {
+        _measureAndUpdatePage(
+          page,
+          _lastPageW!,
+          _lastPageH!,
+          _lastShortestSide!,
+        );
+      }
     }
+  }
+
+  void _measureAndUpdatePage(
+    int pageNumber,
+    double pageW,
+    double pageH,
+    double shortestSide,
+  ) {
+    if (!mounted || !_isVirtual) return;
+    final effectiveTheme = widget.theme ?? const QcfThemeData();
+    final fontSize = widget.fontSize ?? getFontSize(pageNumber, shortestSide >= 600 ? 640 : 470);
+    final slices = computeQcfPageSlices(
+      pageNumber: pageNumber,
+      fontSize: fontSize,
+      pageWidth: pageW,
+      pageHeight: pageH,
+      shortestSide: shortestSide,
+      theme: effectiveTheme,
+      sp: widget.sp,
+      h: widget.h,
+    );
+    _sliceCache[pageNumber] = slices;
+    _updateSubPageCount(pageNumber, slices.length);
+  }
+
+  void _updateSubPageCount(int pageNumber, int newCount) {
+    if (!mounted || !_isVirtual) return;
+    final idx = pageNumber - 1;
+    if (idx < 0 || idx >= totalPagesCount) return;
+    final safeCount = newCount < 1 ? 1 : newCount;
+    final oldCount = _subPageCounts[idx];
+    if (oldCount == safeCount) return;
+
+    final delta = safeCount - oldCount;
+    final shouldShiftAnchor =
+        pageNumber < _currentPhysicalPage && _controller.hasClients;
+    final currentVirtual = shouldShiftAnchor
+        ? (_controller.page?.round() ?? 0)
+        : 0;
+
+    setState(() {
+      _subPageCounts[idx] = safeCount;
+      if (pageNumber == _currentPhysicalPage && _currentSubPage >= safeCount) {
+        _currentSubPage = safeCount - 1;
+      }
+    });
+
+    if (shouldShiftAnchor) {
+      final shifted = (currentVirtual + delta).clamp(0, _totalVirtualPages - 1);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_controller.hasClients) return;
+        _controller.jumpToPage(shifted);
+      });
+    }
+  }
+
+  void _handleLayoutOrFontChange(
+    double pageW,
+    double pageH,
+    double shortestSide,
+  ) {
+    final sizeChanged =
+        _lastPageW == null ||
+        _lastPageH == null ||
+        (pageW - _lastPageW!).abs() > 0.5 ||
+        (pageH - _lastPageH!).abs() > 0.5;
+    final fontChanged =
+        (_lastFontSize ?? -1.0) != (widget.fontSize ?? -1.0) &&
+        ((_lastFontSize ?? 0.0) - (widget.fontSize ?? 0.0)).abs() > 0.05;
+
+    if (!sizeChanged && !fontChanged) return;
+
+    _lastPageW = pageW;
+    _lastPageH = pageH;
+    _lastShortestSide = shortestSide;
+    _lastFontSize = widget.fontSize;
+
+    if (!_isVirtual) return;
+
+    _layoutEpoch++;
+    final anchorPage = _currentPhysicalPage;
+    _sliceCache.clear();
+    for (int i = 0; i < totalPagesCount; i++) {
+      _subPageCounts[i] = 1;
+    }
+    _currentSubPage = 0;
+
+    // Synchronously compute the current page and immediate neighbors once fonts are ready.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_isVirtual) return;
+      _measureAndUpdatePage(anchorPage, pageW, pageH, shortestSide);
+      if (anchorPage > 1) {
+        unawaited(_preloadFontsAround(anchorPage));
+      }
+      if (_controller.hasClients) {
+        final target = _virtualStartOf(anchorPage);
+        if ((_controller.page?.round() ?? -1) != target) {
+          _controller.jumpToPage(target);
+        }
+      }
+    });
   }
 
   @override
@@ -207,11 +419,25 @@ class PageviewQuranState extends State<PageviewQuran> {
     if (widget.autoScrollEnabled != oldWidget.autoScrollEnabled) {
       widget.autoScrollEnabled ? _startAutoScroll() : _stopAutoScroll();
     }
+    if (_isVirtual &&
+        (widget.fontSize != oldWidget.fontSize ||
+            widget.theme?.verseHeight != oldWidget.theme?.verseHeight ||
+            widget.theme?.showBasmala != oldWidget.theme?.showBasmala ||
+            widget.theme?.showHeader != oldWidget.theme?.showHeader)) {
+      if (_lastPageW != null && _lastPageH != null && _lastShortestSide != null) {
+        _handleLayoutOrFontChange(
+          _lastPageW!,
+          _lastPageH!,
+          _lastShortestSide!,
+        );
+      }
+    }
   }
 
   @override
   void dispose() {
     _stopAutoScroll();
+    _virtualController?.dispose();
     if (_ownsController) {
       _internalController?.dispose();
     }
@@ -221,41 +447,103 @@ class PageviewQuranState extends State<PageviewQuran> {
   @override
   Widget build(BuildContext context) {
     final effectiveTheme = widget.theme ?? const QcfThemeData();
+    final shortestSide = MediaQuery.sizeOf(context).shortestSide;
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Container(
         color: widget.theme?.pageBackgroundColor ?? widget.pageBackgroundColor,
-        child: PageView.builder(
-          physics: widget.physics,
-          controller: _controller,
-          reverse: false, // right-to-left paging order
-          itemCount: totalPagesCount,
-          onPageChanged: (index) {
-            final pageNumber = index + 1;
-            unawaited(_preloadFontsAround(pageNumber));
-            widget.onPageChanged?.call(pageNumber);
-          },
-          itemBuilder: (context, index) {
-            final pageNumber = index + 1; // 1-based page
-            return QcfPage(
-              pageNumber: pageNumber,
-              fontSize: widget.fontSize,
-              overflowMode: widget.overflowMode,
-              // textColor: widget.textColor // Deprecated and unused in modern renderer
-              verseBackgroundColor: widget.verseBackgroundColor,
-              onLongPress: widget.onLongPress,
-              onLongPressUp: widget.onLongPressUp,
-              onLongPressCancel: widget.onLongPressCancel,
-              onLongPressDown: widget.onLongPressDown,
-              onTap: widget.onTap,
-              onDoubleTap: widget.onDoubleTap,
-              onTapDown: widget.onTapDown,
-              sp: widget.sp,
-              h: widget.h,
-              theme: effectiveTheme,
-              showTajweed: widget.showTajweed,
-              tajweedWordsBuilder: widget.tajweedWordsBuilder,
-              highlightsBuilder: widget.highlightsBuilder,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth.isFinite &&
+                constraints.maxHeight.isFinite &&
+                constraints.maxWidth > 0 &&
+                constraints.maxHeight > 0) {
+              _handleLayoutOrFontChange(
+                constraints.maxWidth,
+                constraints.maxHeight,
+                shortestSide,
+              );
+            }
+
+            final itemCount = _isVirtual ? _totalVirtualPages : totalPagesCount;
+
+            return PageView.builder(
+              physics: widget.physics,
+              controller: _controller,
+              reverse: false, // right-to-left paging order
+              itemCount: itemCount,
+              onPageChanged: (index) {
+                if (_isVirtual) {
+                  final resolved = _resolveVirtualIndex(index);
+                  final changedPhysical =
+                      resolved.physicalPage != _currentPhysicalPage;
+                  _currentPhysicalPage = resolved.physicalPage;
+                  _currentSubPage = resolved.subPage;
+                  unawaited(_preloadFontsAround(resolved.physicalPage));
+                  if (changedPhysical) {
+                    widget.onPageChanged?.call(resolved.physicalPage);
+                  }
+                } else {
+                  final pageNumber = index + 1;
+                  _currentPhysicalPage = pageNumber;
+                  unawaited(_preloadFontsAround(pageNumber));
+                  widget.onPageChanged?.call(pageNumber);
+                }
+              },
+              itemBuilder: (context, index) {
+                if (_isVirtual) {
+                  final resolved = _resolveVirtualIndex(index);
+                  final pageNumber = resolved.physicalPage;
+                  return QcfPage(
+                    key: ValueKey('qcf-v-$pageNumber-${resolved.subPage}-$_layoutEpoch'),
+                    pageNumber: pageNumber,
+                    fontSize: widget.fontSize,
+                    overflowMode: QcfPageOverflow.virtualPage,
+                    subPageIndex: resolved.subPage,
+                    subPageCount: _subPageCounts[pageNumber - 1],
+                    precomputedSlices: _sliceCache[pageNumber],
+                    onSubPageCountChanged: (p, count) {
+                      _updateSubPageCount(p, count);
+                    },
+                    verseBackgroundColor: widget.verseBackgroundColor,
+                    onLongPress: widget.onLongPress,
+                    onLongPressUp: widget.onLongPressUp,
+                    onLongPressCancel: widget.onLongPressCancel,
+                    onLongPressDown: widget.onLongPressDown,
+                    onTap: widget.onTap,
+                    onDoubleTap: widget.onDoubleTap,
+                    onTapDown: widget.onTapDown,
+                    sp: widget.sp,
+                    h: widget.h,
+                    theme: effectiveTheme,
+                    showTajweed: widget.showTajweed,
+                    tajweedWordsBuilder: widget.tajweedWordsBuilder,
+                    highlightsBuilder: widget.highlightsBuilder,
+                  );
+                }
+
+                final pageNumber = index + 1; // 1-based page
+                return QcfPage(
+                  pageNumber: pageNumber,
+                  fontSize: widget.fontSize,
+                  overflowMode: widget.overflowMode,
+                  verseBackgroundColor: widget.verseBackgroundColor,
+                  onLongPress: widget.onLongPress,
+                  onLongPressUp: widget.onLongPressUp,
+                  onLongPressCancel: widget.onLongPressCancel,
+                  onLongPressDown: widget.onLongPressDown,
+                  onTap: widget.onTap,
+                  onDoubleTap: widget.onDoubleTap,
+                  onTapDown: widget.onTapDown,
+                  sp: widget.sp,
+                  h: widget.h,
+                  theme: effectiveTheme,
+                  showTajweed: widget.showTajweed,
+                  tajweedWordsBuilder: widget.tajweedWordsBuilder,
+                  highlightsBuilder: widget.highlightsBuilder,
+                );
+              },
             );
           },
         ),

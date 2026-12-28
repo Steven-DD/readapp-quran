@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,184 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:qcf_quran/qcf_quran.dart';
 import 'package:qcf_quran/src/helpers/qcf_font_ready.dart';
 // ignore: implementation_imports
+
+/// Vertical slice (in unscaled canvas coordinates) representing one virtual sub-page.
+class QcfPageSlice {
+  final double top;
+  final double bottom;
+
+  const QcfPageSlice({required this.top, required this.bottom});
+
+  double get height => math.max(0.0, bottom - top);
+}
+
+const double qcfOverlayTopInset = 64.0;
+const double qcfOverlayBottomInset = 28.0;
+
+List<QcfPageSlice> _groupLineMetricsIntoSlices(
+  List<ui.LineMetrics> metrics,
+  double maxCanvasSliceHeight,
+  double totalHeight,
+) {
+  if (metrics.isEmpty ||
+      !maxCanvasSliceHeight.isFinite ||
+      maxCanvasSliceHeight <= 0) {
+    return [QcfPageSlice(top: 0.0, bottom: math.max(1.0, totalHeight))];
+  }
+
+  final slices = <QcfPageSlice>[];
+  double sliceTop = 0.0;
+  double lastBottom = 0.0;
+  double y = 0.0;
+
+  for (final m in metrics) {
+    final double lineTop = y;
+    final double lineBottom = y + m.height;
+    y = lineBottom;
+    // Cut strictly between full lines whenever adding this line exceeds the viewport.
+    if (lastBottom > sliceTop && (lineBottom - sliceTop) > maxCanvasSliceHeight) {
+      slices.add(QcfPageSlice(top: sliceTop, bottom: lastBottom));
+      sliceTop = lineTop;
+    }
+    lastBottom = math.max(lastBottom, lineBottom);
+  }
+
+  final double finalBottom = math.max(lastBottom, totalHeight);
+  if (finalBottom > sliceTop || slices.isEmpty) {
+    slices.add(QcfPageSlice(top: sliceTop, bottom: math.max(sliceTop + 1.0, finalBottom)));
+  }
+  return slices;
+}
+
+/// Computes line-aligned virtual sub-page slices for a given Mushaf page.
+List<QcfPageSlice> computeQcfPageSlices({
+  required int pageNumber,
+  required double fontSize,
+  required double pageWidth,
+  required double pageHeight,
+  required double shortestSide,
+  required QcfThemeData theme,
+  double sp = 1.0,
+  double h = 1.0,
+}) {
+  if (pageNumber < 1 || pageNumber > 604) {
+    return const [QcfPageSlice(top: 0.0, bottom: 1.0)];
+  }
+  final ranges = getPageData(pageNumber);
+  final pageFont = "QCF_P${pageNumber.toString().padLeft(3, '0')}";
+  final bool isTablet = shortestSide >= 600;
+  final double contentScale = theme.contentScale.clamp(0.92, 1.16);
+  final double baselineWidth = isTablet ? 640 : 470;
+  final double fontScale = isTablet ? 1.30 : 1.18;
+  final double baseFontSize = fontSize * fontScale;
+  final double minFontSize = (pageNumber == 1 || pageNumber == 2) ? 24.0 : 18.0;
+  final double effectiveFontSize = baseFontSize.clamp(minFontSize, 84.0);
+  final bool isFirstPages = pageNumber == 1 || pageNumber == 2;
+  final double finalHeight =
+      isFirstPages ? 2.15 : (theme.verseHeight * (isTablet ? 0.93 : 0.96));
+  final double adjustedBaselineWidth = baselineWidth / contentScale;
+  final double fitScale =
+      pageWidth > 0 ? pageWidth / adjustedBaselineWidth : 1.0;
+  final double viewportHeight =
+      math.max(120.0, pageHeight - qcfOverlayTopInset - qcfOverlayBottomInset);
+  final double maxCanvasSliceHeight = viewportHeight / fitScale;
+
+  final spans = <InlineSpan>[];
+  final placeholders = <PlaceholderDimensions>[];
+  final double headerHeight =
+      ((isTablet ? theme.headerWidthLarge : theme.headerWidthSmall) *
+              theme.headerScale *
+              0.15)
+          .clamp(46.0, 96.0);
+
+  for (final r in ranges) {
+    final surah = int.parse(r['surah'].toString());
+    final start = int.parse(r['start'].toString());
+    final end = int.parse(r['end'].toString());
+    for (int v = start; v <= end; v++) {
+      if (v == start && v == 1) {
+        if (theme.showHeader) {
+          spans.add(
+            const WidgetSpan(child: SizedBox.shrink()),
+          );
+          placeholders.add(
+            PlaceholderDimensions(
+              size: Size(adjustedBaselineWidth - 8.0, headerHeight),
+              alignment: PlaceholderAlignment.bottom,
+            ),
+          );
+        }
+        if (theme.showBasmala && pageNumber != 1 && pageNumber != 187) {
+          spans.add(
+            TextSpan(
+              text: " ﱁ  ﱂﱃﱄ\n",
+              style: TextStyle(
+                fontFamily: "QCF_P001",
+                fontSize: (isTablet
+                        ? theme.basmalaFontSizeLarge
+                        : theme.basmalaFontSizeSmall) *
+                    sp,
+                color: theme.basmalaColor,
+              ),
+            ),
+          );
+        }
+      }
+      final rawQcf = getVerseQCF(surah, v, verseEndSymbol: false);
+      final isFirstVerseOnPage = (v == ranges[0]['start']);
+      final String qcfText = isFirstVerseOnPage && rawQcf.length > 1
+          ? "${rawQcf.substring(0, 1)}\u200A${rawQcf.substring(1)}"
+          : rawQcf;
+      spans.add(
+        TextSpan(
+          text: qcfText,
+          style: TextStyle(
+            fontFamily: pageFont,
+            fontSize: effectiveFontSize,
+            color: theme.verseTextColor,
+            height: finalHeight,
+          ),
+        ),
+      );
+      spans.add(
+        TextSpan(
+          text: getVerseNumberQCF(surah, v),
+          style: TextStyle(
+            fontFamily: pageFont,
+            fontSize: effectiveFontSize,
+            color: theme.verseNumberColor,
+            height: theme.verseNumberHeight * h,
+          ),
+        ),
+      );
+    }
+  }
+
+  final tp = TextPainter(
+    text: TextSpan(
+      children: spans,
+      style: TextStyle(
+        fontSize: effectiveFontSize,
+        height: finalHeight,
+        letterSpacing: theme.letterSpacing,
+        wordSpacing: theme.wordSpacing,
+      ),
+    ),
+    textDirection: TextDirection.rtl,
+    textAlign: TextAlign.center,
+    locale: const Locale("ar"),
+  )..setPlaceholderDimensions(placeholders);
+  tp.layout(maxWidth: adjustedBaselineWidth - 8.0);
+  final metrics = tp.computeLineMetrics();
+  final totalHeight = tp.height;
+  tp.dispose();
+
+  return _groupLineMetricsIntoSlices(
+    metrics,
+    maxCanvasSliceHeight,
+    totalHeight + 15.0,
+  );
+}
 
 ///
 /// Use this if you want to build your own [PageView] or layout
@@ -19,6 +198,9 @@ enum QcfPageOverflow {
   /// 保持用户字号，超出部分由页内纵向滚动承接。
   /// 适用于横向翻页布局（单页/双页），保证"调大字号"始终生效。
   scroll,
+
+  /// 保持用户字号，按完整排版行切分为多个水平虚拟子页。
+  virtualPage,
 }
 
 class QcfPage extends StatelessWidget {
@@ -33,6 +215,18 @@ class QcfPage extends StatelessWidget {
 
   /// 内容超出页面高度时的处理策略，默认 [QcfPageOverflow.shrink]。
   final QcfPageOverflow overflowMode;
+
+  /// 虚拟翻页模式下的 0-based 子页索引。
+  final int subPageIndex;
+
+  /// 虚拟翻页模式下父级已知的总子页数。
+  final int subPageCount;
+
+  /// 可选的预计算切片，避免重复排版测量。
+  final List<QcfPageSlice>? precomputedSlices;
+
+  /// 虚拟翻页模式下子页总数变化回调。
+  final void Function(int pageNumber, int count)? onSubPageCountChanged;
 
   /// 内容渲染高度（逻辑像素，含底部留白）回调。
   /// 用于外部布局（如连续滚动模式）按内容自适应每页高度。
@@ -95,6 +289,10 @@ class QcfPage extends StatelessWidget {
     this.theme = const QcfThemeData(),
     this.fontSize,
     this.overflowMode = QcfPageOverflow.shrink,
+    this.subPageIndex = 0,
+    this.subPageCount = 1,
+    this.precomputedSlices,
+    this.onSubPageCountChanged,
     this.onContentHeightChanged,
     this.sp = 1.0,
     this.h = 1.0,
@@ -168,7 +366,7 @@ class QcfPage extends StatelessWidget {
         final double minFontSize = (pageNumber == 1 || pageNumber == 2)
             ? 24.0
             : 18.0;
-        final double finalFontSize = baseFontSize.clamp(minFontSize, 60.0);
+        final double finalFontSize = baseFontSize.clamp(minFontSize, 84.0);
         final bool isFirstPages = pageNumber == 1 || pageNumber == 2;
         final double finalHeight =
             isFirstPages
@@ -184,7 +382,7 @@ class QcfPage extends StatelessWidget {
             ? constraints.maxHeight
             : 800.0;
         final double fitScale = pageW > 0
-            ? math.min(1.0, pageW / adjustedBaselineWidth)
+            ? pageW / adjustedBaselineWidth
             : 1.0;
 
         // —— 每页字号自适应上限 ——
@@ -241,6 +439,11 @@ class QcfPage extends StatelessWidget {
           }
         }
 
+        final double estHeaderH =
+            ((isTablet ? theme.headerWidthLarge : theme.headerWidthSmall) *
+                    theme.headerScale *
+                    0.15)
+                .clamp(46.0, 96.0);
         final verseSpans = <InlineSpan>[];
         final firstPagesSpacer =
             (pageNumber == 1 || pageNumber == 2)
@@ -265,7 +468,22 @@ class QcfPage extends StatelessWidget {
               if (theme.showHeader) {
                 verseSpans.add(
                   WidgetSpan(
-                    child: HeaderWidget(suraNumber: surah, theme: theme),
+                    child: overflowMode == QcfPageOverflow.virtualPage
+                        ? SizedBox(
+                            width: adjustedBaselineWidth - 8.0,
+                            height: estHeaderH,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: SizedBox(
+                                width: adjustedBaselineWidth - 8.0,
+                                child: HeaderWidget(
+                                  suraNumber: surah,
+                                  theme: theme,
+                                ),
+                              ),
+                            ),
+                          )
+                        : HeaderWidget(suraNumber: surah, theme: theme),
                   ),
                 );
               }
@@ -566,16 +784,111 @@ class QcfPage extends StatelessWidget {
             (measuredCanvasHeight + 15.0) * fitScale;
         // scroll 模式下视口避开页头/页尾悬浮层（pageOverlayTop/Bottom），
         // 滚动内容不会与页头页尾重叠。
-        const double overlayTopInset = 64.0;
-        const double overlayBottomInset = 28.0;
+        const double overlayTopInset = qcfOverlayTopInset;
+        const double overlayBottomInset = qcfOverlayBottomInset;
         final double viewportHeight =
-            overflowMode == QcfPageOverflow.scroll
-            ? pageH - overlayTopInset - overlayBottomInset
+            (overflowMode == QcfPageOverflow.scroll ||
+                    overflowMode == QcfPageOverflow.virtualPage)
+            ? math.max(120.0, pageH - overlayTopInset - overlayBottomInset)
             : pageH;
+
+        List<QcfPageSlice> slices = const [];
+        double effectiveCanvasHeight = measuredCanvasHeight + 15.0;
+        if (overflowMode == QcfPageOverflow.virtualPage) {
+          final maxCanvasSliceHeight = viewportHeight / fitScale;
+          // Always measure QcfPage's own rootSpan so slice coordinates match
+          // the painted Text.rich paragraph 1:1 (avoiding precomputed drift).
+          final placeholderDims = <PlaceholderDimensions>[];
+          void collectPlaceholders(InlineSpan span) {
+            if (span is WidgetSpan) {
+              final child = span.child;
+              if (child is HeaderWidget) {
+                placeholderDims.add(
+                  PlaceholderDimensions(
+                    size: Size(adjustedBaselineWidth - 8.0, estHeaderH),
+                    alignment: span.alignment,
+                  ),
+                );
+              } else if (child is SizedBox && child.height != null) {
+                placeholderDims.add(
+                  PlaceholderDimensions(
+                    size: Size(
+                      child.width ?? adjustedBaselineWidth - 8.0,
+                      child.height!,
+                    ),
+                    alignment: span.alignment,
+                  ),
+                );
+              } else {
+                placeholderDims.add(
+                  PlaceholderDimensions(
+                    size: const Size(8.0, 8.0),
+                    alignment: span.alignment,
+                  ),
+                );
+              }
+            } else if (span is TextSpan && span.children != null) {
+              for (final c in span.children!) {
+                collectPlaceholders(c);
+              }
+            }
+          }
+
+          final rootSpan = TextSpan(
+            children: verseSpans,
+            style: TextStyle(
+              fontSize: effectiveFontSize,
+              height: finalHeight,
+              letterSpacing: theme.letterSpacing,
+              wordSpacing: theme.wordSpacing,
+            ),
+          );
+          collectPlaceholders(rootSpan);
+          final sliceTp = TextPainter(
+            text: rootSpan,
+            textDirection: TextDirection.rtl,
+            textAlign: TextAlign.center,
+            textScaler: MediaQuery.textScalerOf(context),
+            locale: const Locale("ar"),
+          )..setPlaceholderDimensions(placeholderDims);
+          sliceTp.layout(maxWidth: adjustedBaselineWidth - 8.0);
+          effectiveCanvasHeight = math.max(
+            effectiveCanvasHeight,
+            sliceTp.height + 15.0,
+          );
+          slices = _groupLineMetricsIntoSlices(
+            sliceTp.computeLineMetrics(),
+            maxCanvasSliceHeight,
+            effectiveCanvasHeight,
+          );
+          sliceTp.dispose();
+          if (slices.isNotEmpty) {
+            effectiveCanvasHeight = math.max(
+              effectiveCanvasHeight,
+              slices.last.bottom + 15.0,
+            );
+          }
+          final cb = onSubPageCountChanged;
+          if (cb != null && slices.length != subPageCount) {
+            final int reported = slices.length;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              cb(pageNumber, reported);
+            });
+          }
+        }
+
+        final double effectiveRenderedContentHeight =
+            effectiveCanvasHeight * fitScale;
         final bool contentFitsVertically =
-            renderedContentHeight <= viewportHeight;
+            overflowMode == QcfPageOverflow.virtualPage
+                ? slices.length <= 1
+                : renderedContentHeight <= viewportHeight;
         final bool useInnerScroll =
             !contentFitsVertically && overflowMode == QcfPageOverflow.scroll;
+        final bool useVirtualSlice =
+            !contentFitsVertically &&
+            overflowMode == QcfPageOverflow.virtualPage &&
+            slices.isNotEmpty;
 
         // 向外部布局（连续滚动模式）上报内容渲染高度，供其自适应每页高度。
         final ValueChanged<double>? heightCallback = onContentHeightChanged;
@@ -611,7 +924,49 @@ class QcfPage extends StatelessWidget {
           ),
         );
 
-        final Widget pageContent = useInnerScroll
+        final Widget pageContent = useVirtualSlice
+            ? Builder(
+                builder: (context) {
+                  final safeIdx = subPageIndex.clamp(0, slices.length - 1);
+                  final slice = slices[safeIdx];
+                  final double sliceRenderedH = (slice.height * fitScale).clamp(
+                    1.0,
+                    viewportHeight,
+                  );
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: ClipRect(
+                      child: SizedBox(
+                        width: pageW,
+                        height: sliceRenderedH,
+                        child: OverflowBox(
+                          alignment: Alignment.topCenter,
+                          minWidth: pageW,
+                          maxWidth: pageW,
+                          minHeight: 0,
+                          maxHeight: double.infinity,
+                          child: Transform.translate(
+                            offset: Offset(0, -slice.top * fitScale),
+                            child: SizedBox(
+                              width: pageW,
+                              height: effectiveRenderedContentHeight,
+                              child: FittedBox(
+                                fit: BoxFit.fitWidth,
+                                alignment: Alignment.topCenter,
+                                child: SizedBox(
+                                  width: adjustedBaselineWidth,
+                                  child: canvas,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              )
+            : useInnerScroll
             ? // 页内纵向滚动：字号完整保留用户设定，上下滑动阅读整页。
                 SingleChildScrollView(
                   child: ColoredBox(
@@ -656,9 +1011,10 @@ class QcfPage extends StatelessWidget {
                 ),
               );
 
-        // scroll 模式：整个内容视口从页头下方开始、页尾上方结束。
+        // scroll / virtualPage 模式：整个内容视口从页头下方开始、页尾上方结束。
         final Widget insetPageContent =
-            overflowMode == QcfPageOverflow.scroll
+            (overflowMode == QcfPageOverflow.scroll ||
+                    overflowMode == QcfPageOverflow.virtualPage)
             ? Padding(
                 padding: const EdgeInsets.only(
                   top: overlayTopInset,
@@ -689,6 +1045,31 @@ class QcfPage extends StatelessWidget {
                     left: 0,
                     right: 0,
                     child: pageOverlayBottom,
+                  ),
+                if (useVirtualSlice)
+                  PositionedDirectional(
+                    bottom: 8.0,
+                    end: 16.0,
+                    child: IgnorePointer(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8.0,
+                          vertical: 2.0,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.verseTextColor.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          "${subPageIndex.clamp(0, slices.length - 1) + 1}/${slices.length}",
+                          style: TextStyle(
+                            fontSize: 11.0,
+                            fontWeight: FontWeight.w700,
+                            color: theme.verseTextColor.withValues(alpha: 0.72),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
               ],
             ),

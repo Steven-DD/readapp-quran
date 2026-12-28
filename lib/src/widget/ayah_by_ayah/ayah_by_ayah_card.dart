@@ -414,10 +414,11 @@ Widget getAyahByAyahTafsirCard({
                           skipWordTap: false,
                           textAlign: TextAlign.center,
                           textStyle: TextStyle(
-                            fontSize: (quranViewState.fontSize - 2).clamp(
-                              18,
-                              32,
-                            ),
+                            fontSize: context
+                                .watch<QuranSettingsCubit>()
+                                .state
+                                .fontSize
+                                .clamp(24.0, 52.0),
                             height: 2.05,
                             color: onBg,
                           ),

@@ -7,6 +7,7 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:archive/archive.dart';
@@ -21,12 +22,14 @@ typedef DownloadProgressCallback = void Function(double progress);
 class _WordInfoKindConfig {
   final String zipName;
   final String dirName;
+  final String bundledAssetPath;
   final List<String> zipUrls;
   final String webBaseUrl;
 
   const _WordInfoKindConfig({
     required this.zipName,
     required this.dirName,
+    required this.bundledAssetPath,
     required this.zipUrls,
     required this.webBaseUrl,
   });
@@ -38,12 +41,14 @@ class WordInfoRepository {
 
   static const _downloadedKindsKey = 'word_info_downloaded_kinds';
   static const _downloadedKindsOrderKey = 'word_info_downloaded_kinds_order';
+  static final Map<WordInfoKind, Future<bool>> _inFlightInstalls = {};
 
   /// Download URLs and configs for each kind
   static const Map<WordInfoKind, _WordInfoKindConfig> _configs = {
     WordInfoKind.recitations: _WordInfoKindConfig(
       zipName: 'word_qeraat.zip',
       dirName: 'word_qeraat',
+      bundledAssetPath: 'assets/wahy/preinstalled/word_qeraat.zip',
       zipUrls: [
         'https://github.com/alheekmahlib/Islamic_database/releases/download/word_qeraat/word_qeraat.zip',
       ],
@@ -53,6 +58,7 @@ class WordInfoRepository {
     WordInfoKind.tasreef: _WordInfoKindConfig(
       zipName: 'word_tasreef.zip',
       dirName: 'word_tasreef',
+      bundledAssetPath: 'assets/wahy/preinstalled/word_tasreef.zip',
       zipUrls: [
         'https://github.com/alheekmahlib/Islamic_database/releases/download/word_tasreef/word_tasreef.zip',
       ],
@@ -62,6 +68,7 @@ class WordInfoRepository {
     WordInfoKind.eerab: _WordInfoKindConfig(
       zipName: 'word_eerab.zip',
       dirName: 'word_eerab',
+      bundledAssetPath: 'assets/wahy/preinstalled/word_eerab.zip',
       zipUrls: [
         'https://github.com/alheekmahlib/Islamic_database/releases/download/word_eerab/word_eerab.zip',
       ],
@@ -137,12 +144,80 @@ class WordInfoRepository {
     }
   }
 
-  /// Download a specific kind
+  /// Ensure all bundled word-info archives are unpacked offline.
+  static Future<void> ensureAllBundledInstalled() async {
+    final repo = WordInfoRepository();
+    for (final kind in WordInfoKind.values) {
+      try {
+        await repo.ensureKindBundledInstalled(kind);
+      } catch (e) {
+        log('Failed bundling ${kind.name}: $e', name: 'WordInfoRepository');
+      }
+    }
+  }
+
+  /// Unpacks a bundled word-info archive from assets if not yet installed.
+  Future<bool> ensureKindBundledInstalled(WordInfoKind kind) async {
+    final existing = _inFlightInstalls[kind];
+    if (existing != null) return existing;
+
+    final future = _installBundledInternal(kind);
+    _inFlightInstalls[kind] = future;
+    try {
+      return await future;
+    } finally {
+      _inFlightInstalls.remove(kind);
+    }
+  }
+
+  Future<bool> _installBundledInternal(WordInfoKind kind) async {
+    final dir = await _getKindDir(kind);
+    if (isKindDownloaded(kind) && await dir.exists()) {
+      final hasFiles = await dir.list(followLinks: false).isEmpty == false;
+      if (hasFiles) return true;
+    }
+
+    final config = _configs[kind]!;
+    try {
+      if (!Hive.isBoxOpen('user')) await Hive.openBox('user');
+      final byteData = await rootBundle.load(config.bundledAssetPath);
+      final bytes = byteData.buffer.asUint8List(
+        byteData.offsetInBytes,
+        byteData.lengthInBytes,
+      );
+
+      _indexReadyByKind[kind] = false;
+      _filePathBySurahByKind[kind]?.clear();
+      _cacheByKind[kind]?.clear();
+
+      await _extractZipBytes(bytes, dir.path);
+      await _ensureIndex(kind);
+      _markKindDownloaded(kind);
+      log('Installed bundled ${kind.name} offline', name: 'WordInfoRepository');
+      return true;
+    } catch (e) {
+      log(
+        'Bundled asset unavailable for ${kind.name}: $e',
+        name: 'WordInfoRepository',
+      );
+      return false;
+    }
+  }
+
+  /// Download a specific kind (prefers bundled offline asset first)
   Future<void> downloadKind({
     required WordInfoKind kind,
     required DownloadProgressCallback onProgress,
   }) async {
-    if (isKindDownloaded(kind)) return;
+    if (isKindDownloaded(kind)) {
+      onProgress(100.0);
+      return;
+    }
+
+    if (await ensureKindBundledInstalled(kind)) {
+      onProgress(100.0);
+      return;
+    }
 
     final config = _configs[kind]!;
 
@@ -216,7 +291,10 @@ class WordInfoRepository {
     required WordInfoKind kind,
     required WordRef ref,
   }) async {
-    if (!isKindDownloaded(kind)) return null;
+    if (!isKindDownloaded(kind)) {
+      final ok = await ensureKindBundledInstalled(kind);
+      if (!ok) return null;
+    }
     final surah = await _ensureSurahLoaded(kind: kind, surahNumber: ref.surahNumber);
     return surah?.lookup(ref);
   }
@@ -236,7 +314,10 @@ class WordInfoRepository {
     required int surahNumber,
     required int ayahNumber,
   }) async {
-    if (!isKindDownloaded(kind)) return null;
+    if (!isKindDownloaded(kind)) {
+      final ok = await ensureKindBundledInstalled(kind);
+      if (!ok) return null;
+    }
     final surah = await _ensureSurahLoaded(kind: kind, surahNumber: surahNumber);
     return surah?.ayahsByNumber[ayahNumber];
   }
@@ -316,16 +397,18 @@ class WordInfoRepository {
 
   /// Extract zip file using archive package
   Future<void> _extractZip(String zipPath, String destPath) async {
+    final bytes = await File(zipPath).readAsBytes();
+    await _extractZipBytes(bytes, destPath);
+  }
+
+  Future<void> _extractZipBytes(List<int> bytes, String destPath) async {
     final destDir = Directory(destPath);
     if (!await destDir.exists()) {
       await destDir.create(recursive: true);
     }
 
-    // Read zip file
-    final bytes = await File(zipPath).readAsBytes();
     final archive = ZipDecoder().decodeBytes(bytes);
 
-    // Extract all files
     for (final file in archive) {
       final outputPath = '$destPath/${file.name}';
       if (file.isFile) {

@@ -175,9 +175,9 @@ class QuranSettingsBottomSheet extends StatelessWidget {
                                   valueLabel: state.fontSize.toStringAsFixed(0),
                                   icon: FluentIcons.text_font_size_24_regular,
                                   min: 18,
-                                  max: 34,
-                                  divisions: 16,
-                                  value: state.fontSize,
+                                  max: 52,
+                                  divisions: 34,
+                                  value: state.fontSize.clamp(18.0, 52.0),
                                   primary: primary,
                                   isDark: isDarkMode,
                                   onChanged: (value) => context

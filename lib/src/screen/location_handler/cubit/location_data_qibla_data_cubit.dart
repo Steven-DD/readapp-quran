@@ -96,7 +96,7 @@ class LocationQiblaPrayerDataCubit extends Cubit<LocationQiblaPrayerDataState> {
               (element) => element.name == calculationMethodJson,
             ),
           )
-        : getCalculationParameters(CalculationMethodEnum.egyptian);
+        : getCalculationParameters(CalculationMethodEnum.muslimWorldLeague);
 
     final madhabJson = sharedPreferences.getString("selected_madhab");
     final madhab = madhabJson != null

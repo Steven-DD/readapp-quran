@@ -207,6 +207,7 @@ class _AzkarDetailScreenState extends State<AzkarDetailScreen> {
                                               child: Text(
                                                 zekr['zekr'].toString(),
                                                 textAlign: TextAlign.center,
+                                                textDirection: TextDirection.rtl,
                                               ),
                                             ),
                                             if (zekr['description'] != null && zekr['description'].toString().isNotEmpty) ...[
@@ -283,7 +284,9 @@ class _AzkarDetailScreenState extends State<AzkarDetailScreen> {
                                                       ),
                                                       if (originalCount > 1)
                                                         Text(
-                                                          "┘à┘å $originalCount",
+                                                          UiL10n.zhEnabled
+                                                              ? "共 $originalCount 次"
+                                                              : "من $originalCount",
                                                           style: TextStyle(
                                                             color: Colors.white.withValues(alpha: 0.7),
                                                             fontSize: 14,

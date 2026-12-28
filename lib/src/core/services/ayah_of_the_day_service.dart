@@ -13,6 +13,7 @@ import 'package:workmanager/workmanager.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:adhan_dart/adhan_dart.dart';
+import 'package:al_furkan/src/screen/prayer_time/models/calculation_method_enum.dart';
 import 'package:intl/intl.dart';
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
@@ -118,6 +119,17 @@ class AyahOfTheDayService {
     );
   }
 
+  static CalculationParameters _resolveCalculationParameters(String? name) {
+    if (name != null) {
+      for (final m in CalculationMethodEnum.values) {
+        if (m.name == name) {
+          return getCalculationParameters(m);
+        }
+      }
+    }
+    return CalculationMethodParameters.muslimWorldLeague();
+  }
+
   static Future<Map<String, dynamic>> _calculatePrayerTimes() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -132,13 +144,19 @@ class AyahOfTheDayService {
       if (lat == null || lng == null) return {};
 
       final coordinates = Coordinates(lat, lng);
-      
-      // Egyptian default
-      final params = CalculationParameters(
-        fajrAngle: 19.5,
-        ishaAngle: 17.5,
-        method: CalculationMethod.egyptian,
-      );
+
+      // Default to MWL, respecting user's saved calculation method and madhab.
+      final methodName = prefs.getString("selected_calculation_method");
+      final params = _resolveCalculationParameters(methodName);
+      final madhabName = prefs.getString("selected_madhab");
+      if (madhabName != null) {
+        for (final m in Madhab.values) {
+          if (m.name == madhabName) {
+            params.madhab = m;
+            break;
+          }
+        }
+      }
       
       final date = DateTime.now();
       final PrayerTimes prayerTimes = PrayerTimes(

@@ -186,8 +186,9 @@ class _WordInfoResourcesViewState extends State<WordInfoResourcesView> {
       builder: (context, state) {
         return ManagedResourcesCatalog(
           title: UiL10n.t(context, "معلومات الكلمات"),
-          description:
-              "مصادر لغوية تضيف الإعراب والصرف والقراءات للكلمة المختارة.",
+          description: UiL10n.zhEnabled
+              ? "内置词级语法、词法与诵读读法离线资料。"
+              : "مصادر لغوية تضيف الإعراب والصرف والقراءات للكلمة المختارة.",
           emptyMessage: UiL10n.t(context, "لا توجد نتائج."),
           activationBehavior: ResourceActivationBehavior.none,
           items: _buildItems(state),

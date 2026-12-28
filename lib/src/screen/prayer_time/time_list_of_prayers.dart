@@ -190,7 +190,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
 
   CalculationParameters _params(LocationQiblaPrayerDataState state) {
     final method =
-        state.calculationMethod?.method ?? CalculationMethod.egyptian;
+        state.calculationMethod?.method ?? CalculationMethod.muslimWorldLeague;
     final params = getCalculationParameters(fromLibraryEnum(method));
     params.madhab = state.madhab ?? Madhab.shafi;
     params.adjustments[adhan.Prayer.fajr] = _adjustments[Prayer.fajr] ?? 0;

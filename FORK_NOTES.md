@@ -51,6 +51,36 @@
 - **默认经注仍是萨阿德**：老设备上 `selected_tafsir_list` 已存在（早期自动写入萨阿德），"key 不存在才自动选择"的逻辑不会覆盖。新增迁移 v2（flag `preinstalled_zh_tafsir_default_v2`）：中文界面且选中列表含萨阿德默认、不含中文注解时，将《古兰经简明注解》插到首位（萨阿德保留可选）。
 - **经注丢失/标点错乱**：QUL 中文经注值结构为 `{"text": ...}`，而 mushaf 内嵌经注面板读 `["t"]`（全屏阅读器读 `["text"]`）→ 内嵌面板为空。清洗工具 `tools/clean_zh_tafsir.dart`：转双键格式 `{"t":..., "text":...}`；去除每节开头的分句残留顿号；孤立引号清理；半角标点邻接中文时转全角（数字间的半角逗号保留）。6236 节全覆盖，可疑标记清零。
 
+## 0i. 真机反馈专项修复（虚拟翻页 / 离线词级资料 / 注解与文库 / 朝向与拜功 / 赞词）
+
+针对 7 项真机反馈完成修复并在 Android 17（`test37`，`1080×2400 @ 420dpi`，`font_scale = 2.0`）模拟器上逐项截图复核：
+
+1. **字号上限提升**：`quran_settings_bottom_sheet.dart` 经书字号滑块上限由 `34` 提升至 `52`（`min: 18, max: 52, divisions: 34`），`qcf_page.dart` 对应字号钳制上限同步由 `60.0` 提升至 `84.0`。
+2. **超大字号水平虚拟翻页（替代页内纵向滚动）**：
+   - `packages/qcf_quran_with_update/lib/src/qcf_page.dart` 新增 `QcfPageOverflow.virtualPage`、`QcfPageSlice`、`_groupLineMetricsIntoSlices`、`computeQcfPageSlices`，按完整排版行切分并在右下/左下角显示 `i/N` 子页角标；
+   - `packages/qcf_quran_with_update/lib/src/quran_pageview.dart` 实现虚拟索引映射、`jumpToMushafPage`、字号/尺寸变更重锚定；
+   - `lib/src/screen/mushaf/mushaf_screen.dart` 接入 `GlobalKey<PageviewQuranState>`；
+   - **切片裁切精度修复**：移除 `fitScale` 上的 `math.min(1.0, ...)` 钳制以与 `FittedBox(fit: BoxFit.fitWidth)` 1:1 对齐；`_groupLineMetricsIntoSlices` 改为累加完整行高 `m.height`；虚拟翻页下固定 `HeaderWidget` 宽高与 `PlaceholderDimensions` 一致并直接基于自身 `rootSpan` + `MediaQuery.textScalerOf(context)` 测量切片。模拟器字号 `52` 实测第 2 页 `1/2`、`2/2` 与第 3 页 `1/7`、`2/7` 衔接完整、无行首残影截断（隐藏浮动工具栏后）。
+3. **注解/经注页经文字号放大**：`ayah_by_ayah_card.dart` 与 `tafsir_view.dart` 经文字号随统一字号设置联动放大（`clamp(24.0, 52.0)` / `clamp(24.0, 48.0)`）并锁定 `TextDirection.rtl`。
+4. **词级语法/词法/诵读离线内置与乱码修复**：
+   - 新增离线包 `assets/wahy/preinstalled/word_eerab.zip`、`word_tasreef.zip`、`word_qeraat.zip`（合计约 5.97 MB，均通过 ZIP 校验）；
+   - `word_info_repository.dart` 增加内置资产自动解压安装（含并发去重守卫），`default_offline_resources.dart` 首启静默触发；
+   - `word_info_resources_view.dart` 汉化描述文案；
+   - `tafsir_view.dart` 修复 `tajweed` `<rule>` 标签裸露、硬编码阿语标题、损坏正则与中文 `{...}` 误套阿语字体问题（中文包裹 `Directionality.ltr` + `NotoSans`），同时修复 `padLeft(8, '')` → `'0'`。
+5. **文库弹窗选项顺序与大字号防重叠**：
+   - `library_sheet_view.dart` 将 `_buildMinimalTabs` 中 `AnimatedPositioned(right: ...)` 改为 `AnimatedPositionedDirectional(start: ...)`，滑块顺序与左→右标签（`译文` / `语法解析` / `词法形态` / `诵读读法`）一致；
+   - 新增 `Flexible` + `FittedBox(fit: BoxFit.scaleDown)` + `maxLines: 1`，消除 `font_scale = 2.0` 下的横向文字重叠；实测 3 项词级资料均离线秒开无下载提示。
+6. **拜功时间与朝向核验修复**：
+   - 按确认保留现有清真寺地图占位与城市选择 UI 不动；
+   - `qibla_guidance.dart` 新增纯 Dart WMM2025 四阶磁偏角估算函数 `estimateMagneticDeclination()`（已增补 5 条单元测试），`qibla_direction.dart` 修复 `359°↔0°` 连续航向解缠绕、Android 磁偏角修正与 `AnimatedRotation` 反向旋转符号 bug；
+   - 默认礼拜时间计算法由 `egyptian` 调整为 `muslimWorldLeague`（覆盖 `location_data_qibla_data_cubit.dart`、`time_list_of_prayers.dart`、`ayah_of_the_day_service.dart`）。
+7. **赞词经文花括号与计数乱码修复**：
+   - `assets/wahy/json/azkar.json` 将 8 条经文中的 ASCII `{`/`}` 统一替换为标准古兰经花括号 `﴿`/`﴾`（`U+FD3F`/`U+FD3E`，共 22 对，0 残留）；
+   - `azkar_detail_screen.dart` 锁定赞词阿语 `TextDirection.rtl`，修复计数乱码 `"┘à┘å $originalCount"` → `"共 $originalCount 次"`（中文模式）。
+   - 赞词中文译注与诵读资源调研结论：本阶段暂不纳入，留待后续规划。
+
+- **验证结果**：`flutter analyze --no-pub` **0 error**（16 条既有 warning）；`flutter test --no-pub` **67 通过 / 0 失败**；`test37` 模拟器多页截图复核通过，logcat 零 `FATAL`/`Exception`/`Error`/`Unhandled`。
+
 ## 0h. Android 桌面小组件导出修复与中文化预览
 
 - **根因定位**：`AndroidManifest.xml` 中 3 个 `AppWidgetProvider` `<receiver>`（`AyahWidgetProvider`、`WordWidgetProvider`、`PrayerWidgetProvider`）均误设 `android:exported="false"`，导致系统 `AppWidgetService` 与桌面选择器完全无法发现小组件。

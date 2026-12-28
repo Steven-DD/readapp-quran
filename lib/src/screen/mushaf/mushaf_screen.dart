@@ -77,6 +77,8 @@ class _MushafRoot extends StatefulWidget {
 
 class _MushafRootState extends State<_MushafRoot> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey<PageviewQuranState> _virtualPageViewKey =
+      GlobalKey<PageviewQuranState>();
   // ignore: prefer_final_fields
   bool _isMushafMode = true;
   bool _showHeader = true;
@@ -162,7 +164,13 @@ class _MushafRootState extends State<_MushafRoot> {
   }
 
   void _navigateToMushafPage(int targetPage) {
-    if (!_isMushafMode || !_mushafPageController.hasClients) return;
+    if (!_isMushafMode) return;
+    final virtualState = _virtualPageViewKey.currentState;
+    if (virtualState != null) {
+      virtualState.jumpToMushafPage(targetPage + 1, animate: true);
+      return;
+    }
+    if (!_mushafPageController.hasClients) return;
     final int currentPage = _mushafPageController.page?.round() ?? 0;
     if ((targetPage - currentPage).abs() > 2) {
       _mushafPageController.jumpToPage(targetPage);
@@ -314,6 +322,7 @@ class _MushafRootState extends State<_MushafRoot> {
                               .state
                               .lastScrolledPageNumber,
                           controller: _mushafPageController,
+                          virtualPageViewKey: _virtualPageViewKey,
                           spOverride: mushafScale,
                           hOverride: mushafScale,
                           onToggleHeader: () =>
@@ -415,6 +424,7 @@ class MushafView extends StatefulWidget {
   final bool useDefaultAppBar;
   final int? initialPageNumber;
   final PageController? controller;
+  final GlobalKey<PageviewQuranState>? virtualPageViewKey;
   final double? spOverride;
   final double? hOverride;
   final VoidCallback? onToggleHeader;
@@ -423,6 +433,7 @@ class MushafView extends StatefulWidget {
     this.useDefaultAppBar = true,
     this.initialPageNumber,
     this.controller,
+    this.virtualPageViewKey,
     this.spOverride,
     this.hOverride,
     this.onToggleHeader,
@@ -452,9 +463,14 @@ class _MushafViewState extends State<MushafView> {
   bool get _ownsController => widget.controller == null;
 
   void _animateToPage(int pageNumber) {
-    if (!_pageController.hasClients) return;
     // Don't auto-scroll while user is manually dragging
     if (_isUserDragging) return;
+    final virtualState = widget.virtualPageViewKey?.currentState;
+    if (virtualState != null) {
+      virtualState.jumpToMushafPage(pageNumber, animate: true);
+      return;
+    }
+    if (!_pageController.hasClients) return;
     final targetIndex = (pageNumber - 1).clamp(0, 603);
     final currentIndex = (_pageController.page ?? targetIndex.toDouble())
         .round();
@@ -1337,6 +1353,9 @@ class _MushafViewState extends State<MushafView> {
                             context.read<AyahKeyCubit>().changeLastScrolledPage(
                               page,
                             );
+                            Hive.box("user").put("wahy_last_page", page);
+                            KhatmaNotificationService.instance
+                                .updateReminderTextIfNeeded();
                             try {
                               context.read<ReadingStatsCubit>().recordPages(1);
                             } catch (_) {}
@@ -1576,6 +1595,7 @@ class _MushafViewState extends State<MushafView> {
                             // ──────── SINGLE PAGE (default) ────────
                             case MushafLayoutMode.singlePage:
                               mushafBody = PageviewQuran(
+                                key: widget.virtualPageViewKey,
                                 controller: _pageController,
                                 initialPageNumber:
                                     (widget.initialPageNumber ?? 1).clamp(
@@ -1585,7 +1605,7 @@ class _MushafViewState extends State<MushafView> {
                                 sp: (widget.spOverride ?? 0.86) * dynamicScale,
                                 h: (widget.hOverride ?? 0.86) * dynamicScale,
                                 fontSize: qSettings.fontSize * dynamicScale,
-                                overflowMode: QcfPageOverflow.scroll,
+                                overflowMode: QcfPageOverflow.virtualPage,
                                 physics: const ClampingScrollPhysics(),
                                 showTajweed: false,
                                 tajweedWordsBuilder: (surah, verse) {

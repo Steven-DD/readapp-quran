@@ -882,10 +882,10 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
           final activeIndex = _LibraryWordTab.values.indexOf(_activeTab);
           return Stack(
             children: [
-              AnimatedPositioned(
+              AnimatedPositionedDirectional(
                 duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOutCubic,
-                right: segmentWidth * activeIndex,
+                start: segmentWidth * activeIndex,
                 top: 0,
                 bottom: 0,
                 child: Container(
@@ -919,7 +919,10 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
                         });
                       },
                       child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 9.h),
+                        padding: EdgeInsets.symmetric(
+                          vertical: 9.h,
+                          horizontal: 4.w,
+                        ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -933,27 +936,36 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
                               ),
                               SizedBox(width: 4.w),
                             ],
-                            AnimatedDefaultTextStyle(
-                              duration: const Duration(milliseconds: 220),
-                              curve: Curves.easeOutCubic,
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontWeight: _activeTab == tab
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: isDisabled
-                                    ? (isDark
-                                          ? Colors.white.withValues(alpha: 0.45)
-                                          : Colors.black38)
-                                    : _activeTab == tab
-                                    ? themeState.primary
-                                    : (isDark
-                                          ? Colors.white60
-                                          : Colors.black54),
-                              ),
-                              child: Text(
-                                tab.label,
-                                textAlign: TextAlign.center,
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: AnimatedDefaultTextStyle(
+                                  duration: const Duration(milliseconds: 220),
+                                  curve: Curves.easeOutCubic,
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    fontWeight: _activeTab == tab
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: isDisabled
+                                        ? (isDark
+                                              ? Colors.white.withValues(
+                                                  alpha: 0.45,
+                                                )
+                                              : Colors.black38)
+                                        : _activeTab == tab
+                                        ? themeState.primary
+                                        : (isDark
+                                              ? Colors.white60
+                                              : Colors.black54),
+                                  ),
+                                  child: Text(
+                                    tab.label,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                  ),
+                                ),
                               ),
                             ),
                           ],

@@ -14,6 +14,7 @@ import "package:al_furkan/src/utils/quran_resources/quran_tafsir_function.dart";
 import "package:al_furkan/src/utils/quran_resources/quran_mutashabihat_function.dart";
 import "package:al_furkan/src/utils/quran_resources/word_info_models.dart";
 import "package:al_furkan/src/utils/quran_resources/word_info_repository.dart";
+import "package:al_furkan/src/widget/quran_script/model/script_info.dart";
 import "package:qcf_quran/qcf_quran.dart" as qcf;
 import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -831,34 +832,36 @@ class _TafsirViewState extends State<TafsirView>
                 builder: (context, state) {
                   final surah = int.parse(widget.ayahKey.split(":").first);
                   final ayah = int.parse(widget.ayahKey.split(":").last);
+                  final qSettings = context.watch<QuranSettingsCubit>().state;
+                  // Avoid raw <rule class=...> HTML tags from tajweed script appearing in plain Text.
+                  final scriptForDisplay =
+                      state.quranScriptType == QuranScriptType.tajweed
+                      ? QuranScriptType.uthmani
+                      : state.quranScriptType;
                   final words = QuranScriptFunction.getWordListOfAyah(
-                    state.quranScriptType,
+                    scriptForDisplay,
                     surah.toString(),
                     ayah.toString(),
                   );
-                  final text = words.isNotEmpty
+                  final rawText = words.isNotEmpty
                       ? words.join(" ")
                       : qcf.getVerse(surah, ayah, verseEndSymbol: false);
-                  // 经注页字号跟随统一"字号"设置（默认 23 → 经注 14）。
-                  final double tafsirBaseFontSize =
-                      (context.watch<QuranSettingsCubit>().state.fontSize *
-                              14.0 /
-                              23.0)
-                          .clamp(11.0, 26.0)
-                          .toDouble();
+                  final text = _stripHtml(rawText);
+                  final double ayahFontSize = qSettings.fontSize.clamp(24.0, 48.0);
+                  final fontFamily =
+                      state.quranScriptType == QuranScriptType.indopak
+                      ? "IndopakNastaleeq"
+                      : qSettings.fontFamily.flutterFontFamily;
 
                   return Text(
                     text,
                     textAlign: TextAlign.center,
+                    textDirection: TextDirection.rtl,
                     style: TextStyle(
-                      fontFamily: context
-                          .watch<QuranSettingsCubit>()
-                          .state
-                          .fontFamily
-                          .flutterFontFamily,
-                      fontSize: tafsirBaseFontSize + 6,
+                      fontFamily: fontFamily,
+                      fontSize: ayahFontSize,
                       color: isDark ? Colors.white : Colors.black,
-                      height: 1.8,
+                      height: 1.9,
                     ),
                   );
                 },
@@ -869,7 +872,7 @@ class _TafsirViewState extends State<TafsirView>
             if (data.surahNamingHtml != null &&
                 data.surahNamingHtml!.trim().isNotEmpty)
               _sectionCard(
-                title: UiL10n.t(context, "التفسير (العربية)"),
+                title: UiL10n.t(context, "تسمية السورة"),
                 html: data.surahNamingHtml!,
                 shareTitle: UiL10n.t(context, "تسمية السورة"),
               ),
@@ -878,7 +881,7 @@ class _TafsirViewState extends State<TafsirView>
                 data.surahObjectivesHtml!.trim().isNotEmpty) ...[
               const Gap(12),
               _sectionCard(
-                title: UiL10n.t(context, "التفسير (العربية)"),
+                title: UiL10n.t(context, "مقاصد السورة"),
                 html: data.surahObjectivesHtml!,
                 shareTitle: UiL10n.t(context, "مقاصد السورة"),
               ),
@@ -887,7 +890,9 @@ class _TafsirViewState extends State<TafsirView>
             const Gap(12),
             if (_selectedOriginalTab == 0)
               _sectionCard(
-                title: UiL10n.t(context, "التفسير (العربية)"),
+                title: tafsirBookList.isNotEmpty
+                    ? tafsirBookList.first.name
+                    : UiL10n.t(context, "التفسير"),
                 html: _removeBasmala(data.ayahTafsirHtml ?? ""),
                 shareTitle: UiL10n.t(context, "التفسير"),
               ),
@@ -1009,6 +1014,7 @@ class _TafsirViewState extends State<TafsirView>
               );
         }
       } else if (tab == 1) {
+        await _wordInfoRepo.ensureKindBundledInstalled(WordInfoKind.eerab);
         if (_wordInfoRepo.isKindDownloaded(WordInfoKind.eerab) &&
             eerabWords == null) {
           eerabWords = await _wordInfoRepo.getAyahWords(
@@ -1019,6 +1025,7 @@ class _TafsirViewState extends State<TafsirView>
         }
         ayahTafsirHtml ??= await QuranIrabFunction.getIrabText(widget.ayahKey);
       } else if (tab == 2) {
+        await _wordInfoRepo.ensureKindBundledInstalled(WordInfoKind.tasreef);
         if (_wordInfoRepo.isKindDownloaded(WordInfoKind.tasreef) &&
             tasreefWords == null) {
           tasreefWords = await _wordInfoRepo.getAyahWords(
@@ -1028,6 +1035,9 @@ class _TafsirViewState extends State<TafsirView>
           );
         }
       } else if (tab == 3) {
+        await _wordInfoRepo.ensureKindBundledInstalled(
+          WordInfoKind.recitations,
+        );
         if (_wordInfoRepo.isKindDownloaded(WordInfoKind.recitations) &&
             qiraatWords == null) {
           qiraatWords = await _wordInfoRepo.getAyahWords(
@@ -1079,7 +1089,7 @@ class _TafsirViewState extends State<TafsirView>
 
     // Prefer QUL-style <h3>Title</h3> sections.
     final pattern = RegExp(
-      r"<h3>\s*${RegExp.escape(title)}\s*<\/h3>([\s\S]*?)(?=<h3>|$)",
+      "<h3>\\s*${RegExp.escape(title)}\\s*<\\/h3>([\\s\\S]*?)(?=<h3>|\$)",
       caseSensitive: false,
     );
     final match = pattern.firstMatch(html);
@@ -1089,6 +1099,9 @@ class _TafsirViewState extends State<TafsirView>
     if (content == null) return null;
     return content.trim();
   }
+
+  static bool _containsArabic(String s) => RegExp(r'[\u0600-\u06FF]').hasMatch(s);
+  static bool _containsChinese(String s) => RegExp(r'[\u4E00-\u9FFF]').hasMatch(s);
 
   Widget _sectionCard({
     required String title,
@@ -1145,51 +1158,51 @@ class _TafsirViewState extends State<TafsirView>
             child: BlocBuilder<QuranViewCubit, QuranViewState>(
               builder: (context, state) {
                 final themeState = context.read<ThemeCubit>().state;
-                // 经注正文字号跟随统一"字号"设置（默认 23 → 经注 14）。
+                final qSettings = context.watch<QuranSettingsCubit>().state;
                 final double tafsirBaseFontSize =
-                    (context.watch<QuranSettingsCubit>().state.fontSize *
-                            14.0 /
-                            23.0)
-                        .clamp(11.0, 26.0)
+                    (qSettings.fontSize * 15.0 / 23.0)
+                        .clamp(14.0, 28.0)
                         .toDouble();
+                final bool isZh = _containsChinese(html);
                 final processedHtml = _wrapBracketsWithQuranStyle(
                   html,
                   themeState.primary,
                   isDark: isDark,
                 );
-                return Html(
-                  data: processedHtml.isEmpty
-                      ? "<div class=ar lang=ar><p>${appLocalizations.tafsirNotAvailable(widget.ayahKey)}</p></div>"
-                      : processedHtml,
-                  style: {
-                    "*": Style(
-                      padding: HtmlPaddings.zero,
-                      margin: Margins.zero,
-                      fontSize: FontSize(tafsirBaseFontSize),
-                      lineHeight: const LineHeight(1.8),
-                      textAlign: TextAlign.justify,
-                      color: isDark ? Colors.white : Colors.black,
-                    ),
-                    "p": Style(textAlign: TextAlign.justify),
-                    ".quran-ayah": Style(
-                      fontFamily: context
-                          .watch<QuranSettingsCubit>()
-                          .state
-                          .fontFamily
-                          .flutterFontFamily,
-                      fontSize: FontSize(tafsirBaseFontSize + 2),
-                      color: isDark
-                          ? themeState.primary
-                          : const Color(0xFF9E7C0A),
-                      fontWeight: FontWeight.w500,
-                    ),
-                    ".bracket-accent": Style(
-                      color: isDark
-                          ? const Color(0xFFCD853F)
-                          : const Color(0xFF8B5E3C),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  },
+                return Directionality(
+                  textDirection: isZh ? TextDirection.ltr : TextDirection.rtl,
+                  child: Html(
+                    data: processedHtml.isEmpty
+                        ? "<p>${appLocalizations.tafsirNotAvailable(widget.ayahKey)}</p>"
+                        : processedHtml,
+                    style: {
+                      "*": Style(
+                        padding: HtmlPaddings.zero,
+                        margin: Margins.zero,
+                        fontFamily: isZh ? "NotoSans" : null,
+                        fontSize: FontSize(tafsirBaseFontSize),
+                        lineHeight: const LineHeight(1.8),
+                        textAlign: TextAlign.start,
+                        color: isDark ? Colors.white : Colors.black,
+                      ),
+                      "p": Style(textAlign: TextAlign.start),
+                      ".quran-ayah": Style(
+                        fontFamily: qSettings.fontFamily.flutterFontFamily,
+                        fontSize: FontSize(tafsirBaseFontSize + 2),
+                        color: isDark
+                            ? themeState.primary
+                            : const Color(0xFF9E7C0A),
+                        fontWeight: FontWeight.w500,
+                      ),
+                      ".bracket-accent": Style(
+                        fontFamily: isZh ? "NotoSans" : null,
+                        color: isDark
+                            ? const Color(0xFFCD853F)
+                            : const Color(0xFF8B5E3C),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    },
+                  ),
                 );
               },
             ),
@@ -1201,8 +1214,9 @@ class _TafsirViewState extends State<TafsirView>
 
   /// Wraps text inside brackets with styled spans:
   /// - ﴿...﴾ / ﴁ...ﴂ → Uthmani font + primary color (Quran ayah)
-  /// - {...} → Uthmani font + primary color (curly brackets)
-  /// - [...] → primary color only (square brackets)
+  /// - {...} containing Arabic → Uthmani font + golden yellow
+  /// - {...} without Arabic (e.g. Chinese) → NotoSans warm accent
+  /// - [...] → warm amber accent
   String _wrapBracketsWithQuranStyle(
     String html,
     Color primaryColor, {
@@ -1210,26 +1224,26 @@ class _TafsirViewState extends State<TafsirView>
   }) {
     if (html.trim().isEmpty) return html;
 
-    // {} → golden yellow, [] → warm amber
     final curlyHex = isDark ? '#E6B422' : '#9E7C0A';
     final squareHex = isDark ? '#CD853F' : '#8B5E3C';
     final quranHex = isDark
-        ? '#${primaryColor.toARGB32().toRadixString(16).padLeft(8, '').substring(2)}'
+        ? '#${primaryColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}'
         : curlyHex;
 
-    // Wrap ﴿...﴾ and ﴁ...ﴂ patterns (Quran ayah)
     final quranPattern = RegExp(r'[﴿ﴁ][\s\S]*?[﴾ﴂ]', unicode: true);
     var result = html.replaceAllMapped(quranPattern, (match) {
       return '<span class="quran-ayah" style="color:$quranHex">${match.group(0)}</span>';
     });
 
-    // Wrap {...} patterns (curly brackets → Uthmani font + golden yellow)
     final curlyPattern = RegExp(r'\{[^\}]+\}');
     result = result.replaceAllMapped(curlyPattern, (match) {
-      return '<span class="quran-ayah" style="color:$curlyHex">${match.group(0)}</span>';
+      final token = match.group(0)!;
+      if (_containsArabic(token)) {
+        return '<span class="quran-ayah" style="color:$curlyHex">$token</span>';
+      }
+      return '<span class="bracket-accent" style="color:$squareHex;font-weight:700">$token</span>';
     });
 
-    // Wrap [...] patterns (square brackets → warm amber)
     final squarePattern = RegExp(r'\[[^\]]+\]');
     result = result.replaceAllMapped(squarePattern, (match) {
       return '<span class="bracket-accent" style="color:$squareHex;font-weight:700">${match.group(0)}</span>';
