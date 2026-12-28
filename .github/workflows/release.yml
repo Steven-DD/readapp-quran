@@ -10,13 +10,23 @@ on:
         description: 'Release tag name (optional, defaults to ref name)'
         required: false
         type: string
+      android_run_id:
+        description: 'Reuse android-release artifact from an existing run ID (skips Android build)'
+        required: false
+        type: string
+      ios_run_id:
+        description: 'Reuse ios-release artifact from an existing run ID (skips iOS build)'
+        required: false
+        type: string
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
   build-android:
     name: Build Android (Universal + arm64-v8a)
+    if: ${{ inputs.android_run_id == '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -106,6 +116,7 @@ jobs:
 
   build-ios:
     name: Build iOS (Unsigned IPA)
+    if: ${{ inputs.ios_run_id == '' }}
     runs-on: macos-latest
     steps:
       - name: Checkout
@@ -161,13 +172,38 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     needs: [build-android, build-ios]
+    if: ${{ !cancelled() && (needs.build-android.result == 'success' || needs.build-android.result == 'skipped') && (needs.build-ios.result == 'success' || needs.build-ios.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
-      - name: Download build artifacts
+      - name: Download Android artifact (current run)
+        if: ${{ inputs.android_run_id == '' }}
         uses: actions/download-artifact@v4
         with:
+          name: android-release
           path: release-assets
-          merge-multiple: true
+
+      - name: Download Android artifact (reused run)
+        if: ${{ inputs.android_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p release-assets
+          gh run download "${{ inputs.android_run_id }}" -n android-release -D release-assets --repo "${{ github.repository }}"
+
+      - name: Download iOS artifact (current run)
+        if: ${{ inputs.ios_run_id == '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-release
+          path: release-assets
+
+      - name: Download iOS artifact (reused run)
+        if: ${{ inputs.ios_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p release-assets
+          gh run download "${{ inputs.ios_run_id }}" -n ios-release -D release-assets --repo "${{ github.repository }}"
 
       - name: Merge SHA256 checksums
         run: |
