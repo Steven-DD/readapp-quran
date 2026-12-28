@@ -1,0 +1,1768 @@
+### lib\core\models\notification_model.dart
+  152: all('الكل'),
+  153: topic('موضوع'),
+  154: individual('فرد'),
+  155: newUsers('مستخدمون جدد'),
+  156: activeUsers('مستخدمون نشطون');
+### lib\core\models\update_config.dart
+  11: liquidGlass('بلور سائل'),
+  12: frostedGlass('زجاج مصنفر'),
+  15: minimal('بسيط'),
+  16: islamicGold('ذهبي إسلامي');
+  44: this.title = 'تحديث جديد متاح',
+### lib\features\prayer_times\core\utils\prayer_names.dart
+  60: return 'عشاء';
+### lib\features\prayer_times\presentation\screens\prayer_times_screen.dart
+  1401: DateFormat('EEEE، d MMMM yyyy', 'ar').format(now),
+  1448: 'شعبان',
+### lib\features\prayer_times\presentation\widgets\forbidden_times_section.dart
+  147: 'يُستثنى من ذلك الصلوات ذات الأسباب كتحية المسجد وصلاة الكسوف',
+### lib\features\prayer_times\presentation\widgets\hijri_date_card.dart
+  251: 'ربيع الآخر',
+  255: 'شعبان',
+### lib\features\sunnah\models\image_customization_model.dart
+  125: this.footerText = 'تطبيق الفرقان للقرآن الكريم',
+### lib\features\sunnah\presentation\screens\image_customization_screen_tabs.dart
+  41: 'حجم الوصف',
+  201: label: 'لون التذييل',
+  360: 'استخدم حجم إنستجرام للقصص، ومربع للمنشورات العادية',
+### lib\features\sunnah\presentation\screens\sunnah_prayer_screen_v2.dart
+  150: description: "الصلاة هي الركن الثاني من أركان الإسلام، وهي أول ما يحاسب عليه العبد يوم القيامة. وقد أمر الله تعالى بإقامتها وحث النبي ﷺ على إتقانها وإحسانها.",
+  455: statement: 'قال في كتاب الصلاة: "الصلاة قرة عيون المحبين، وسرور أرواح الموحدين، ولذة نفوس العارفين، وبستان العابدين، ولذة نفوس الخاشعين، وهي محك أحوال الصادقين".',
+  460: statement: 'قال في المجموع: "ينبغي للمصلي أن يحضر قلبه في جميع أقوال الصلاة وأفعالها، ويتدبر ما يقوله ويفعله، فإن ذلك روح الصلاة ولبها".',
+  465: statement: 'قال: "الصلاة عمود الإسلام، وهي الصلة بين العبد وربه، فينبغي للمسلم أن يعتني بها غاية العناية، وأن يؤديها على الوجه الذي شرعه الله تعالى".',
+  470: 'الصلاة نور للمؤمن في الدنيا والآخرة، قال النبي ﷺ: "الصلاة نور" - رواه مسلم',
+  471: 'الصلاة تنهى عن الفحشاء والمنكر، قال تعالى: "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ" [العنكبوت: 45]',
+  472: 'الصلاة كفارة للذنوب والخطايا، قال النبي ﷺ: "الصلوات الخمس، والجمعة إلى الجمعة، كفارات لما بينهن ما لم تغش الكبائر" - رواه مسلم',
+  473: 'الصلاة سبب لدخول الجنة، قال النبي ﷺ: "من صلى البردين دخل الجنة" - متفق عليه',
+  474: 'الصلاة في جماعة أفضل من صلاة الفذ بسبع وعشرين درجة - متفق عليه',
+### lib\features\sunnah\presentation\widgets\sunnah_widgets.dart
+  155: 'عن أبي هريرة رضي الله عنه قال: سمعت رسول الله ﷺ يقول: "أرأيتم لو أن نهراً بباب أحدكم يغتسل منه كل يوم خمس مرات، هل يبقى من درنه شيء؟" قالوا: لا يبقى من درنه شيء. قال: "فذلك مثل الصلوات الخمس، يمحو الله بهن الخطايا"',
+### lib\features\update_dialog\ui\countdown_dismiss_button.dart
+  11: this.label = 'لاحقاً',
+### lib\l10n\app_localizations_ar.dart
+  22: return 'التفسير غير متوفر لـ $ayahKey';
+  27: return 'التفسير موجود في: $anotherAyahLinkKey';
+  32: return 'انتقل إلى $anotherAyahLinkKey';
+  36: String get hizb => 'حزب';
+  39: String get juz => 'جزء';
+  42: String get page => 'صفحة';
+  45: String get ruku => 'ركوع';
+  48: String get languageSettings => 'إعدادات اللغة';
+  57: return '$count آيات';
+  61: String get saveAndDownload => 'احفظ ونزل';
+  64: String get appLanguage => 'لغة التطبيق';
+  67: String get selectAppLanguage => 'اختر لغة التطبيق...';
+  70: String get pleaseSelectOne => 'يرجى اختيار واحد';
+  73: String get quranTranslationLanguage => 'لغة ترجمة القرآن';
+  76: String get selectTranslationLanguage => 'اختر لغة الترجمة...';
+  79: String get quranTranslationBook => 'كتاب ترجمة القرآن';
+  82: String get selectTranslationBook => 'اختر كتاب الترجمة...';
+  85: String get quranTafsirLanguage => 'لغة تفسير القرآن';
+  88: String get selectTafsirLanguage => 'اختر لغة التفسير...';
+  91: String get quranTafsirBook => 'كتاب تفسير القرآن';
+  94: String get selectTafsirBook => 'اختر كتاب التفسير...';
+  97: String get quranScriptAndStyle => 'نص القرآن وأسلوبه';
+  100: String get justAMoment => 'لحظة فقط...';
+  108: String get success => 'نجاح';
+  111: String get retry => 'أعد المحاولة';
+  115: 'غير قادر على تنزيل الموارد...\nحدث خطأ ما';
+  119: 'جاري تنزيل تلاوة القرآن المقسمة';
+  123: 'جاري معالجة تلاوة القرآن المقسمة';
+  126: String get footnote => 'هامش';
+  129: String get tafsir => 'تفسير';
+  132: String get wordByWord => 'كلمة بكلمة';
+  135: String get pleaseSelectRequiredOption => 'يرجى اختيار الخيار المطلوب';
+  138: String get rememberHomeTab => 'تذكر علامة التبويب الرئيسية';
+  142: 'سيحتفظ التطبيق بآخر علامة تبويب مفتوحة في الشاشة الرئيسية.';
+  145: String get wakeLock => 'قفل الاستيقاظ';
+  148: String get wakeLockSubtitle => 'منع الشاشة من الإغلاق تلقائيًا.';
+  151: String get settings => 'الإعدادات';
+  154: String get appTheme => 'سمة التطبيق';
+  157: String get quranStyle => 'أسلوب القرآن';
+  160: String get changeTheme => 'تغيير السمة';
+  163: String get verseCount => 'عدد الآيات: ';
+  166: String get translation => 'ترجمة';
+  169: String get tafsirNotFound => 'غير موجود';
+  172: String get moreInfo => 'مزيد من المعلومات';
+  175: String get playAudio => 'تشغيل الصوت';
+  178: String get preview => 'معاينة';
+  181: String get loading => 'جاري التحميل...';
+  184: String get errorFetchingAddress => 'خطأ في جلب العنوان';
+  187: String get addressNotAvailable => 'العنوان غير متوفر';
+  190: String get latitude => 'خط العرض: ';
+  193: String get longitude => 'خط الطول: ';
+  196: String get name => 'الاسم: ';
+  199: String get location => 'الموقع: ';
+  202: String get parameters => 'المعلمات: ';
+  205: String get selectCalculationMethod => 'اختر طريقة الحساب';
+  208: String get shareSelectAyahs => 'مشاركة الآيات المختارة';
+  211: String get selectionEmpty => 'الاختيار فارغ';
+  214: String get generatingImagePleaseWait => 'جاري إنشاء الصورة... يرجى الانتظار';
+  217: String get asImage => 'كصورة';
+  220: String get asText => 'كنص';
+  223: String get playFromSelectedAyah => 'تشغيل من الآية المختارة';
+  226: String get toTafsir => 'إلى التفسير';
+  229: String get selectAyah => 'اختر آية';
+  232: String get toAyah => 'إلى آية';
+  235: String get searchForASurah => 'ابحث عن سورة';
+  238: String get bugReportTitle => 'تقرير خطأ';
+  241: String get audioCached => 'الصوت المخزن مؤقتًا';
+  244: String get others => 'آخرون';
+  248: 'القرآن|الترجمة|الآية، يجب تمكين واحد';
+  251: String get quranFontSize => 'حجم خط القرآن';
+  254: String get quranLineHeight => 'ارتفاع سطر القرآن';
+  257: String get translationAndTafsirFontSize => 'حجم خط الترجمة والتفسير';
+  260: String get quranAyah => 'آية القرآن';
+  263: String get topToolbar => 'شريط الأدوات العلوي';
+  266: String get keepOpenWordByWord => 'ابق مفتوحًا كلمة بكلمة';
+  269: String get wordByWordHighlight => 'تسليط الضوء كلمة بكلمة';
+  272: String get quranScriptSettings => 'إعدادات نص القرآن';
+  280: String get pageNumber => 'رقم الصفحة: ';
+  283: String get quranResources => 'موارد القرآن';
+  287: return 'اللغة \'$name\' مختارة بالفعل.';
+  291: String get unableToGetCompassData => 'غير قادر على الحصول على بيانات البوصلة';
+  294: String get deviceDoesNotHaveSensors => 'الجهاز لا يحتوي على مستشعرات!';
+  297: String get north => 'شمال';
+  300: String get east => 'شرق';
+  303: String get south => 'جنوب';
+  306: String get west => 'غرب';
+  309: String get address => 'العنوان: ';
+  312: String get change => 'تغيير';
+  315: String get calculationMethod => 'طريقة الحساب: ';
+  318: String get downloadPrayerTime => 'تنزيل أوقات الصلاة';
+  321: String get calculationMethodsListEmpty => 'قائمة طرق الحساب فارغة.';
+  325: 'لم يتم العثور على أي طريقة حساب مع بيانات الموقع.';
+  328: String get prayerSettings => 'إعدادات الصلاة';
+  331: String get reminderSettings => 'إعدادات التذكير';
+  334: String get adjustReminderTime => 'ضبط وقت التذكير';
+  337: String get enforceAlarmSound => 'فرض صوت الإنذار';
+  341: 'إذا تم تمكينه، سيقوم هذا الميزة بتشغيل الإنذار بحجم الصوت المحدد هنا، حتى لو كان صوت هاتفك منخفضًا. هذا يضمن عدم تفويت الإنذار بسبب انخفاض حجم الهاتف.';
+  344: String get volume => 'الصوت';
+  347: String get atPrayerTime => 'في وقت الصلاة';
+  351: return '$minutes دقيقة قبل';
+  356: return '$minutes دقيقة بعد';
+  361: return '$prayerName في $prayerTime';
+  366: return 'حان وقت $prayerName';
+  370: String get stopTheAdhan => 'أوقف الأذان';
+  374: return '$date وجد فارغًا';
+  378: String get today => 'اليوم';
+  381: String get left => 'باقي';
+  385: return 'تم إضافة تذكير لـ $prayerName';
+  390: 'يرجى السماح بإذن الإشعارات لاستخدام هذه الميزة';
+  394: return 'تم إزالة تذكير $prayerName';
+  398: String get getPrayerTimesAndQibla => 'احصل على أوقات الصلاة والقبلة';
+  402: 'احسب أوقات الصلاة والقبلة لأي موقع معين.';
+  405: String get getFromGPS => 'احصل من GPS';
+  408: String get or => 'أو';
+  411: String get selectYourCity => 'اختر مدينتك';
+  415: 'ملاحظة: إذا كنت لا تريد استخدام GPS أو لا تشعر بالأمان، يمكنك اختيار مدينتك.';
+  418: String get downloadingLocationResources => 'جاري تنزيل موارد الموقع...';
+  421: String get somethingWentWrong => 'حدث خطأ ما';
+  424: String get selectYourCountry => 'اختر بلدك';
+  427: String get searchForACountry => 'ابحث عن بلد';
+  430: String get selectYourAdministrator => 'اختر الإدارة الخاصة بك';
+  433: String get searchForAnAdministrator => 'ابحث عن إدارة';
+  436: String get searchForACity => 'ابحث عن مدينة';
+  439: String get pleaseEnableLocationService => 'يرجى تمكين خدمة الموقع';
+  442: String get donateUs => 'تبرع لنا';
+  445: String get underDevelopment => 'قيد التطوير';
+  448: String get versionLoading => 'جاري التحميل...';
+  451: String get alQuran => 'القرآن';
+  454: String get mainMenu => 'القائمة الرئيسية';
+  457: String get notes => 'ملاحظات';
+  460: String get pinned => 'مثبت';
+  463: String get jumpToAyah => 'انتقل إلى آية';
+  466: String get shareMultipleAyah => 'مشاركة آيات متعددة';
+  469: String get shareThisApp => 'مشاركة هذا التطبيق';
+  472: String get giveRating => 'أعطِ تقييمًا';
+  475: String get bugReport => 'تقرير خطأ';
+  478: String get privacyPolicy => 'سياسة الخصوصية';
+  481: String get aboutTheApp => 'عن التطبيق';
+  484: String get resetTheApp => 'إعادة تعيين التطبيق';
+  487: String get resetAppWarningTitle => 'إعادة تعيين بيانات التطبيق';
+  491: 'هل أنت متأكد من إعادة تعيين التطبيق؟ سيتم فقدان جميع بياناتك، وسيتعين عليك إعداد التطبيق من البداية.';
+  494: String get cancel => 'إلغاء';
+  497: String get reset => 'إعادة تعيين';
+  500: String get shareAppSubject => 'تحقق من تطبيق القرآن هذا!';
+  504: return 'السلام عليكم! تحقق من تطبيق القرآن هذا للقراءة اليومية والتأمل. يساعد في الاتصال بكلمات الله. نزل من هنا: $appLink';
+  508: String get openDrawerTooltip => 'افتح الدرج';
+  511: String get quran => 'قرآن';
+  514: String get prayer => 'صلاة';
+  517: String get qibla => 'قبلة';
+  520: String get audio => 'صوت';
+  523: String get surah => 'سورة';
+  526: String get pages => 'صفحات';
+  529: String get note => 'ملاحظة:';
+  532: String get linkedAyahs => 'آيات مرتبطة:';
+  536: 'هذه المجموعة من الملاحظات فارغة.\nأضف بعض الملاحظات لرؤيتها هنا.';
+  540: 'لم يتم تثبيت أي آيات في هذه المجموعة بعد.\nثبت الآيات لرؤيتها هنا.';
+  543: String get noContentAvailable => 'لا يوجد محتوى متوفر.';
+  547: return 'فشل في تحميل المجموعات: $error';
+  552: return 'ابحث حسب اسم $collectionType...';
+  556: String get sortBy => 'ترتيب حسب';
+  560: return 'لم يتم إضافة $collectionType بعد';
+  565: return '$count عناصر مثبتة';
+  570: return '$count ملاحظات';
+  574: String get emptyNameNotAllowed => 'الاسم الفارغ غير مسموح';
+  578: return 'تم التحديث إلى $collectionName';
+  582: String get changeName => 'تغيير الاسم';
+  585: String get changeColor => 'تغيير اللون';
+  588: String get colorUpdated => 'تم تحديث اللون';
+  592: return '$collectionName محذوف';
+  596: String get delete => 'حذف';
+  599: String get save => 'حفظ';
+  603: 'اسم المجموعة لا يمكن أن يكون فارغًا.';
+  606: String get addedNewCollection => 'تم إضافة مجموعة جديدة';
+  610: return '$count آية';
+  614: String get byNameAtoZ => 'الاسم أ-ي';
+  617: String get byNameZtoA => 'الاسم ي-أ';
+  620: String get byElementNumberAscending => 'رقم العنصر تصاعدي';
+  623: String get byElementNumberDescending => 'رقم العنصر تنازلي';
+  626: String get byUpdateDateAscending => 'تاريخ التحديث تصاعدي';
+  629: String get byUpdateDateDescending => 'تاريخ التحديث تنازلي';
+  632: String get byCreateDateAscending => 'تاريخ الإنشاء تصاعدي';
+  635: String get byCreateDateDescending => 'تاريخ الإنشاء تنازلي';
+  638: String get translationNotFound => 'الترجمة غير موجودة';
+  641: String get translationTitle => 'ترجمة:';
+  644: String get footNoteTitle => 'هامش:';
+  647: String get wordByWordTranslation => 'ترجمة كلمة بكلمة:';
+  650: String get tafsirButton => 'تفسير';
+  653: String get shareButton => 'مشاركة';
+  656: String get addNoteButton => 'إضافة ملاحظة';
+  659: String get pinToCollectionButton => 'تثبيت في المجموعة';
+  662: String get shareAsText => 'مشاركة كنص';
+  665: String get copiedWithTafsir => 'تم النسخ مع التفسير';
+  668: String get shareAsImage => 'مشاركة كصورة';
+  671: String get shareWithTafsir => 'مشاركة مع التفسير';
+  674: String get notFound => 'غير موجود';
+  678: 'محتوى الملاحظة لا يمكن أن يكون فارغًا.';
+  681: String get noteSavedSuccessfully => 'تم حفظ الملاحظة بنجاح!';
+  684: String get selectCollections => 'اختر المجموعات';
+  687: String get addNote => 'إضافة ملاحظة';
+  690: String get writeCollectionName => 'اكتب اسم المجموعة...';
+  693: String get noCollectionsYetAddANewOne => 'لا مجموعات بعد. أضف واحدة جديدة!';
+  696: String get pleaseWriteYourNoteFirst => 'يرجى كتابة ملاحظتك أولاً.';
+  699: String get noCollectionSelected => 'لم يتم اختيار مجموعة';
+  702: String get saveNote => 'حفظ الملاحظة';
+  705: String get nextSelectCollections => 'التالي: اختر المجموعات';
+  708: String get addToPinned => 'إضافة إلى المثبت';
+  711: String get pinnedSavedSuccessfully => 'تم حفظ المثبت بنجاح!';
+  714: String get savePinned => 'حفظ المثبت';
+  717: String get closeAudioController => 'أغلق متحكم الصوت';
+  720: String get previous => 'السابق';
+  723: String get rewind => 'إعادة';
+  726: String get fastForward => 'تقديم سريع';
+  729: String get playNextAyah => 'تشغيل الآية التالية';
+  732: String get repeat => 'تكرار';
+  735: String get playAsPlaylist => 'تشغيل كقائمة تشغيل';
+  739: return 'أسلوب: $style';
+  743: String get stopAndClose => 'أوقف وأغلق';
+  746: String get play => 'تشغيل';
+  749: String get pause => 'إيقاف مؤقت';
+  752: String get selectReciter => 'اختر القارئ';
+  756: return 'المصدر: $source';
+  760: String get newText => 'جديد';
+  763: String get more => 'المزيد: ';
+  766: String get cacheNotFound => 'المخزن المؤقت غير موجود';
+  769: String get cacheSize => 'حجم المخزن المؤقت';
+  773: return 'خطأ: $error';
+  777: String get clean => 'تنظيف';
+  780: String get lastModified => 'آخر تعديل';
+  783: String get oneYearAgo => 'منذ عام واحد';
+  787: return 'منذ $number أشهر';
+  792: return 'منذ $number أسابيع';
+  797: return 'منذ $number أيام';
+  802: return 'منذ $hour ساعات';
+  806: String get aboutAlQuran => 'عن القرآن';
+  809: String get appFullName => 'الفُرقان';
+  813: 'تطبيق إسلامي شامل لأندرويد، iOS، macOS، الويب، لينكس وويندوز، يقدم قراءة القرآن مع تفسير وترجمات متعددة (بما في ذلك كلمة بكلمة)، أوقات الصلاة في جميع أنحاء العالم مع إشعارات، بوصلة القبلة، وتلاوة صوتية متزامنة كلمة بكلمة.';
+  817: 'ملاحظة: نصوص القرآن، التفسير، الترجمات، والموارد الصوتية مستمدة من Quran.com، Everyayah.com، ومصادر مفتوحة موثوقة أخرى.';
+  821: 'تم بناء هذا التطبيق للحصول على رضا الله. لذلك، هو ودائمًا سيكون خاليًا تمامًا من الإعلانات.';
+  824: String get coreFeatures => 'الميزات الأساسية';
+  828: 'استكشف الوظائف الرئيسية التي تجعل القرآن v3 أداة لا غنى عنها لممارساتك الإسلامية اليومية:';
+  831: String get prayerTimesTitle => 'أوقات الصلاة والتنبيهات';
+  835: 'أوقات صلاة دقيقة لأي موقع في العالم باستخدام طرق حساب متنوعة. قم بتعيين تذكيرات مع إشعارات الأذان.';
+  838: String get qiblaDirectionTitle => 'اتجاه القبلة';
+  842: 'ابحث عن اتجاه القبلة بسهولة مع عرض بوصلة واضح ودقيق.';
+  845: String get translationTafsirTitle => 'ترجمة القرآن وتفسيره';
+  849: 'الوصول إلى أكثر من 120 كتاب ترجمة (بما في ذلك كلمة بكلمة) في 69 لغة، وأكثر من 30 كتاب تفسير.';
+  852: String get wordByWordAudioTitle => 'صوت كلمة بكلمة وتسليط الضوء';
+  856: 'تابع مع تلاوة صوتية متزامنة كلمة بكلمة وتسليط الضوء لتجربة تعلم غامرة.';
+  859: String get ayahAudioRecitationTitle => 'تلاوة صوتية للآية';
+  863: 'استمع إلى تلاوات آيات كاملة من أكثر من 40 قارئ مشهور.';
+  866: String get notesCloudBackupTitle => 'ملاحظات مع نسخ احتياطي سحابي';
+  870: 'احفظ ملاحظاتك الشخصية وتأملاتك، مدعومة بشكل آمن في السحابة (ميزة قيد التطوير/قادمة قريبًا).';
+  873: String get crossPlatformSupportTitle => 'دعم عبر المنصات';
+  877: 'مدعوم على أندرويد، الويب، لينكس، وويندوز.';
+  880: String get backgroundAudioPlaybackTitle => 'تشغيل الصوت في الخلفية';
+  884: 'استمر في الاستماع إلى تلاوة القرآن حتى عندما يكون التطبيق في الخلفية.';
+  887: String get audioDataCachingTitle => 'تخزين الصوت والبيانات مؤقتًا';
+  891: 'تحسين التشغيل والقدرات دون اتصال مع تخزين قوي للصوت وبيانات القرآن.';
+  894: String get minimalisticInterfaceTitle => 'واجهة بسيطة ونظيفة';
+  898: 'واجهة سهلة التنقل مع التركيز على تجربة المستخدم والقراءة.';
+  901: String get optimizedPerformanceTitle => 'أداء محسن وحجم';
+  905: 'تطبيق غني بالميزات مصمم ليكون خفيف الوزن وفعال.';
+  908: String get languageSupport => 'دعم اللغات';
+  912: 'تم تصميم هذا التطبيق ليكون متاحًا لجمهور عالمي مع دعم اللغات التالية (ومزيد منها يتم إضافته باستمرار):';
+  915: String get technologyAndResources => 'التكنولوجيا والموارد';
+  919: 'تم بناء هذا التطبيق باستخدام تقنيات حديثة وموارد موثوقة:';
+  922: String get flutterFrameworkTitle => 'إطار عمل فلاتر';
+  926: 'مبني باستخدام فلاتر لتجربة جميلة، مترجمة أصلاً، متعددة المنصات من قاعدة كود واحدة.';
+  929: String get advancedAudioEngineTitle => 'محرك صوت متقدم';
+  933: 'مدعوم بحزم فلاتر `just_audio` و`just_audio_background` لتشغيل وتحكم صوتي قوي.';
+  936: String get reliableQuranDataTitle => 'بيانات قرآن موثوقة';
+  940: 'نصوص القرآن، الترجمات، التفاسير، والصوت مستمدة من واجهات برمجة تطبيقات مفتوحة موثوقة و قواعد بيانات مثل Quran.com وEveryayah.com.';
+  943: String get prayerTimeEngineTitle => 'محرك أوقات الصلاة';
+  947: 'يستخدم طرق حساب مثبتة لأوقات صلاة دقيقة. الإشعارات تدار بواسطة `flutter_local_notifications` والمهام الخلفية.';
+  950: String get crossPlatformSupport => 'دعم عبر المنصات';
+  954: 'استمتع بالوصول السلس عبر منصات مختلفة:';
+  957: String get android => 'أندرويد';
+  966: String get web => 'الويب';
+  969: String get linux => 'لينكس';
+  972: String get windows => 'ويندوز';
+  975: String get ourLifetimePromise => 'وعدنا مدى الحياة';
+  979: 'أعد شخصيًا بدعم وصيانة مستمرة لهذا التطبيق طوال حياتي، إن شاء الله. هدفي هو التأكد من أن هذا التطبيق يظل مصدرًا مفيدًا للأمة لسنوات قادمة.';
+  982: String get fajr => 'فجر';
+  985: String get sunrise => 'شروق';
+  988: String get noon => 'الظهر';
+  991: String get dhuhr => 'ظهر';
+  994: String get asr => 'عصر';
+  997: String get sunset => 'الغروب';
+  1000: String get maghrib => 'مغرب';
+  1003: String get isha => 'عشاء';
+  1006: String get midnight => 'منتصف الليل';
+  1009: String get alarm => 'إنذار';
+  1012: String get notification => 'إشعار';
+  1020: return '$subAdministrativeArea، $administrativeArea، $country';
+  1024: String get quranScriptTajweed => 'تجويد';
+  1027: String get quranScriptUthmani => 'عثماني';
+  1030: String get quranScriptIndopak => 'إندوباك';
+  1033: String get sajdaAyah => 'آية سجدة';
+  1036: String get required => 'مطلوب';
+  1039: String get optional => 'اختياري';
+  1043: 'ملاحظة: قد يتم تفويت إشعار أو تذكير مجدول بسبب قيود عملية الخلفية في نظام تشغيل هاتفك. على سبيل المثال: Origin OS من Vivo، One UI من Samsung، ColorOS من Oppo إلخ. أحيانًا تقتل الإشعارات أو التذكيرات المجدولة. يرجى التحقق من إعدادات نظام التشغيل الخاص بك لجعل التطبيق غير مقيد من عمليات الخلفية.';
+  1046: String get scrollWithRecitation => 'التمرير مع التلاوة';
+  1049: String get quickAccess => 'وصول سريع';
+  1052: String get initiallyScrollAyah => 'التمرير الأولي إلى الآية';
+  1055: String get tajweedGuide => 'دليل التجويد';
+  1059: 'عند تمكينه، سيتحرك الآية القرآنية تلقائيًا متزامنًا مع التلاوة الصوتية.';
+  1062: String get paragraphMode => 'قراءة الفقرات';
+  1065: String get paragraphModeOff => 'آية بآية (بدون دمج)';
+  1069: return 'دمج كل $n آية';
+  1073: String get paragraphModePage => 'دمج حسب الصفحة';
+  1076: String get configuration => 'التكوين';
+  1079: String get restoreFromBackup => 'استعادة من النسخ الاحتياطي';
+  1082: String get history => 'التاريخ';
+  1085: String get search => 'بحث';
+  1088: String get useAudioStream => 'استخدام تدفق الصوت';
+  1092: 'تدفق الصوت مباشرة من الإنترنت بدلاً من التنزيل.';
+  1096: 'تنزيل الصوت للاستخدام دون اتصال وتقليل استهلاك البيانات.';
+  1099: String get audioSettings => 'إعدادات الصوت';
+  1102: String get playbackSpeed => 'سرعة التشغيل';
+  1105: String get playbackSpeedDesc => 'ضبط سرعة تلاوة القرآن.';
+  1109: 'يرجى الانتظار حتى ينتهي التنزيل الحالي.';
+  1112: String get areYouSure => 'هل أنت متأكد؟';
+  1115: String get checkYourInternetConnection => 'تحقق من اتصالك بالإنترنت.';
+  1119: return 'يحتاج إلى تنزيل $requiredDownload من $totalVersesCount آيات.';
+  1123: String get download => 'تنزيل';
+  1126: String get audioDownload => 'تنزيل الصوت';
+  1129: String get am => 'ص';
+  1132: String get pm => 'م';
+  1135: String get optimizingQuranScript => 'تحسين نص القرآن';
+  1138: String get supportOnGithub => 'ادعمونا على جيت هب';
+  1141: String get forbiddenSalatTimes => 'أوقات الصلاة المنهي عنها';
+  1144: String get prayerTimes => 'أوقات الصلاة';
+  1147: String get hanafi => 'حنفى';
+  1150: String get shafie => 'شافعى';
+  1153: String get suhurEnd => 'نهاية السحور';
+  1156: String get iftarStart => 'بداية الإفطار';
+  1159: String get tahajjudStart => 'بداية التهجد';
+  1162: String get tahajjud => 'التهجد';
+  1165: String get dhuha => 'الضحى';
+### lib\l10n\app_localizations_fa.dart
+  22: return 'تفسیر برای $ayahKey موجود نیست';
+  27: return 'تفسیر در: $anotherAyahLinkKey یافت می‌شود';
+  32: return 'پرش به $anotherAyahLinkKey';
+  36: String get hizb => 'حزب';
+  39: String get juz => 'جزء';
+  42: String get page => 'صفحه';
+  45: String get ruku => 'رکوع';
+  48: String get languageSettings => 'تنظیمات زبان';
+  57: return '$count آیه';
+  61: String get saveAndDownload => 'ذخیره و دانلود';
+  64: String get appLanguage => 'زبان برنامه';
+  67: String get selectAppLanguage => 'انتخاب زبان برنامه...';
+  70: String get pleaseSelectOne => 'لطفاً یکی را انتخاب کنید';
+  73: String get quranTranslationLanguage => 'زبان ترجمه قرآن';
+  76: String get selectTranslationLanguage => 'انتخاب زبان ترجمه...';
+  79: String get quranTranslationBook => 'کتاب ترجمه قرآن';
+  82: String get selectTranslationBook => 'انتخاب کتاب ترجمه...';
+  85: String get quranTafsirLanguage => 'زبان تفسیر قرآن';
+  88: String get selectTafsirLanguage => 'انتخاب زبان تفسیر...';
+  91: String get quranTafsirBook => 'کتاب تفسیر قرآن';
+  94: String get selectTafsirBook => 'انتخاب کتاب تفسیر...';
+  97: String get quranScriptAndStyle => 'خط و سبک قرآن';
+  100: String get justAMoment => 'یک لحظه صبر کنید...';
+  108: String get success => 'موفقیت';
+  111: String get retry => 'تلاش مجدد';
+  115: 'ناتوان در دانلود منابع...\nچیزی اشتباه رخ داد';
+  119: 'دانلود قرائت بخش‌بندی‌شده قرآن';
+  123: 'پردازش قرائت بخش‌بندی‌شده قرآن';
+  126: String get footnote => 'پانویس';
+  129: String get tafsir => 'تفسیر';
+  132: String get wordByWord => 'کلمه به کلمه';
+  136: 'لطفاً گزینه مورد نیاز را انتخاب کنید';
+  139: String get rememberHomeTab => 'به خاطر سپردن تب اصلی';
+  143: 'برنامه آخرین تب باز شده در صفحه اصلی را به خاطر می‌سپارد.';
+  146: String get wakeLock => 'قفل بیداری';
+  149: String get wakeLockSubtitle => 'جلوگیری از خاموش شدن خودکار صفحه.';
+  152: String get settings => 'تنظیمات';
+  155: String get appTheme => 'تم برنامه';
+  158: String get quranStyle => 'سبک قرآن';
+  161: String get changeTheme => 'تغییر تم';
+  164: String get verseCount => 'تعداد آیه: ';
+  167: String get translation => 'ترجمه';
+  170: String get tafsirNotFound => 'پیدا نشد';
+  173: String get moreInfo => 'اطلاعات بیشتر';
+  176: String get playAudio => 'پخش صدا';
+  179: String get preview => 'پیش‌نمایش';
+  182: String get loading => 'در حال بارگیری...';
+  185: String get errorFetchingAddress => 'خطا در دریافت آدرس';
+  188: String get addressNotAvailable => 'آدرس موجود نیست';
+  191: String get latitude => 'عرض جغرافیایی: ';
+  194: String get longitude => 'طول جغرافیایی: ';
+  197: String get name => 'نام: ';
+  200: String get location => 'مکان: ';
+  203: String get parameters => 'پارامترها: ';
+  206: String get selectCalculationMethod => 'انتخاب روش محاسبه';
+  209: String get shareSelectAyahs => 'اشتراک‌گذاری آیه‌های انتخاب‌شده';
+  212: String get selectionEmpty => 'انتخاب خالی است';
+  216: 'در حال تولید تصویر... لطفاً صبر کنید';
+  219: String get asImage => 'به عنوان تصویر';
+  222: String get asText => 'به عنوان متن';
+  225: String get playFromSelectedAyah => 'پخش از آیه انتخاب‌شده';
+  228: String get toTafsir => 'به تفسیر';
+  231: String get selectAyah => 'انتخاب آیه';
+  234: String get toAyah => 'به آیه';
+  237: String get searchForASurah => 'جستجو برای یک سوره';
+  240: String get bugReportTitle => 'گزارش باگ';
+  243: String get audioCached => 'صدا کش شده';
+  246: String get others => 'دیگران';
+  250: 'قرآن|ترجمه|آیه، یکی باید فعال باشد';
+  253: String get quranFontSize => 'اندازه فونت قرآن';
+  256: String get quranLineHeight => 'ارتفاع خط قرآن';
+  259: String get translationAndTafsirFontSize => 'اندازه فونت ترجمه و تفسیر';
+  262: String get quranAyah => 'آیه قرآن';
+  265: String get topToolbar => 'نوار ابزار بالا';
+  268: String get keepOpenWordByWord => 'باز نگه داشتن کلمه به کلمه';
+  271: String get wordByWordHighlight => 'برجسته کردن کلمه به کلمه';
+  274: String get quranScriptSettings => 'تنظیمات خط قرآن';
+  282: String get pageNumber => 'شماره صفحه: ';
+  285: String get quranResources => 'منابع قرآن';
+  289: return 'زبان \'$name\' قبلاً انتخاب شده است.';
+  293: String get unableToGetCompassData => 'ناتوان در دریافت داده‌های قطب‌نما';
+  296: String get deviceDoesNotHaveSensors => 'دستگاه سنسور ندارد!';
+  299: String get north => 'شمال';
+  302: String get east => 'شرق';
+  305: String get south => 'جنوب';
+  308: String get west => 'غرب';
+  311: String get address => 'آدرس: ';
+  314: String get change => 'تغییر';
+  317: String get calculationMethod => 'روش محاسبه: ';
+  320: String get downloadPrayerTime => 'دانلود زمان نماز';
+  323: String get calculationMethodsListEmpty => 'لیست روش‌های محاسبه خالی است.';
+  327: 'هیچ روش محاسبه‌ای با داده‌های مکان پیدا نشد.';
+  330: String get prayerSettings => 'تنظیمات نماز';
+  333: String get reminderSettings => 'تنظیمات یادآوری';
+  336: String get adjustReminderTime => 'تنظیم زمان یادآوری';
+  339: String get enforceAlarmSound => 'اجبار صدای زنگ';
+  343: 'اگر فعال باشد، این ویژگی زنگ را با صدای تنظیم‌شده اینجا پخش می‌کند، حتی اگر صدای گوشی کم باشد. این اطمینان می‌دهد که زنگ را به دلیل صدای کم گوشی از دست ندهید.';
+  346: String get volume => 'صدا';
+  349: String get atPrayerTime => 'در زمان نماز';
+  353: return '$minutes دقیقه قبل';
+  358: return '$minutes دقیقه بعد';
+  363: return '$prayerName در $prayerTime است';
+  368: return 'زمان $prayerName است';
+  372: String get stopTheAdhan => 'توقف اذان';
+  376: return '$date خالی یافت شد';
+  380: String get today => 'امروز';
+  383: String get left => 'باقیمانده';
+  387: return 'یادآوری برای $prayerName اضافه شد';
+  392: 'لطفاً مجوز اعلان را اجازه دهید تا از این ویژگی استفاده کنید';
+  396: return 'یادآوری برای $prayerName حذف شد';
+  400: String get getPrayerTimesAndQibla => 'دریافت زمان‌های نماز و قبله';
+  404: 'محاسبه زمان‌های نماز و قبله برای هر مکان داده‌شده.';
+  407: String get getFromGPS => 'دریافت از GPS';
+  410: String get or => 'یا';
+  413: String get selectYourCity => 'انتخاب شهر شما';
+  417: 'توجه: اگر نمی‌خواهید از GPS استفاده کنید یا احساس امنیت نمی‌کنید، می‌توانید شهر خود را انتخاب کنید.';
+  420: String get downloadingLocationResources => 'دانلود منابع مکان...';
+  423: String get somethingWentWrong => 'چیزی اشتباه رخ داد';
+  426: String get selectYourCountry => 'انتخاب کشور شما';
+  429: String get searchForACountry => 'جستجو برای یک کشور';
+  432: String get selectYourAdministrator => 'انتخاب مدیر شما';
+  435: String get searchForAnAdministrator => 'جستجو برای یک مدیر';
+  438: String get searchForACity => 'جستجو برای یک شهر';
+  441: String get pleaseEnableLocationService => 'لطفاً سرویس مکان را فعال کنید';
+  444: String get donateUs => 'کمک مالی به ما';
+  447: String get underDevelopment => 'در حال توسعه';
+  450: String get versionLoading => 'در حال بارگیری...';
+  453: String get alQuran => 'القرآن';
+  456: String get mainMenu => 'منوی اصلی';
+  459: String get notes => 'یادداشت‌ها';
+  462: String get pinned => 'سنجاق‌شده';
+  465: String get jumpToAyah => 'پرش به آیه';
+  468: String get shareMultipleAyah => 'اشتراک‌گذاری چندین آیه';
+  471: String get shareThisApp => 'اشتراک‌گذاری این برنامه';
+  474: String get giveRating => 'دادن امتیاز';
+  477: String get bugReport => 'گزارش باگ';
+  480: String get privacyPolicy => 'سیاست حفظ حریم خصوصی';
+  483: String get aboutTheApp => 'درباره برنامه';
+  486: String get resetTheApp => 'بازنشانی برنامه';
+  489: String get resetAppWarningTitle => 'بازنشانی داده‌های برنامه';
+  493: 'آیا مطمئن هستید که می‌خواهید برنامه را بازنشانی کنید؟ تمام داده‌های شما از دست خواهد رفت و باید برنامه را از ابتدا تنظیم کنید.';
+  496: String get cancel => 'لغو';
+  499: String get reset => 'بازنشانی';
+  502: String get shareAppSubject => 'این برنامه القرآن را بررسی کنید!';
+  506: return 'السلام علیکم! این برنامه القرآن را برای خواندن و تأمل روزانه بررسی کنید. کمک می‌کند با کلمات الله ارتباط برقرار کنید. اینجا دانلود کنید: $appLink';
+  510: String get openDrawerTooltip => 'باز کردن کشو';
+  513: String get quran => 'قرآن';
+  516: String get prayer => 'نماز';
+  519: String get qibla => 'قبله';
+  522: String get audio => 'صدا';
+  525: String get surah => 'سوره';
+  528: String get pages => 'صفحات';
+  531: String get note => 'یادداشت:';
+  534: String get linkedAyahs => 'آیه‌های مرتبط:';
+  538: 'این مجموعه یادداشت خالی است.\nچند یادداشت اضافه کنید تا اینجا ببینید.';
+  542: 'هنوز هیچ آیه‌ای به این مجموعه سنجاق نشده است.\nآیه‌ها را سنجاق کنید تا اینجا ببینید.';
+  545: String get noContentAvailable => 'محتوایی موجود نیست.';
+  549: return 'بارگیری مجموعه‌ها شکست خورد: $error';
+  554: return 'جستجو بر اساس نام $collectionType...';
+  558: String get sortBy => 'مرتب‌سازی بر اساس';
+  562: return 'هنوز هیچ $collectionType اضافه نشده است';
+  567: return '$count مورد سنجاق‌شده';
+  572: return '$count یادداشت';
+  576: String get emptyNameNotAllowed => 'نام خالی مجاز نیست';
+  580: return 'به‌روزرسانی به $collectionName';
+  584: String get changeName => 'تغییر نام';
+  587: String get changeColor => 'تغییر رنگ';
+  590: String get colorUpdated => 'رنگ به‌روزرسانی شد';
+  594: return '$collectionName حذف شد';
+  598: String get delete => 'حذف';
+  601: String get save => 'ذخیره';
+  604: String get collectionNameCannotBeEmpty => 'نام مجموعه نمی‌تواند خالی باشد.';
+  607: String get addedNewCollection => 'مجموعه جدید اضافه شد';
+  611: return '$count آیه';
+  615: String get byNameAtoZ => 'نام الف تا ی';
+  618: String get byNameZtoA => 'نام ی تا الف';
+  621: String get byElementNumberAscending => 'شماره عنصر صعودی';
+  624: String get byElementNumberDescending => 'شماره عنصر نزولی';
+  627: String get byUpdateDateAscending => 'تاریخ به‌روزرسانی صعودی';
+  630: String get byUpdateDateDescending => 'تاریخ به‌روزرسانی نزولی';
+  633: String get byCreateDateAscending => 'تاریخ ایجاد صعودی';
+  636: String get byCreateDateDescending => 'تاریخ ایجاد نزولی';
+  639: String get translationNotFound => 'ترجمه پیدا نشد';
+  642: String get translationTitle => 'ترجمه:';
+  645: String get footNoteTitle => 'پانویس:';
+  648: String get wordByWordTranslation => 'ترجمه کلمه به کلمه:';
+  651: String get tafsirButton => 'تفسیر';
+  654: String get shareButton => 'اشتراک‌گذاری';
+  657: String get addNoteButton => 'اضافه کردن یادداشت';
+  660: String get pinToCollectionButton => 'سنجاق به مجموعه';
+  663: String get shareAsText => 'اشتراک‌گذاری به عنوان متن';
+  666: String get copiedWithTafsir => 'کپی شده با تفسیر';
+  669: String get shareAsImage => 'اشتراک‌گذاری به عنوان تصویر';
+  672: String get shareWithTafsir => 'اشتراک‌گذاری با تفسیر';
+  675: String get notFound => 'پیدا نشد';
+  678: String get noteContentCannotBeEmpty => 'محتوای یادداشت نمی‌تواند خالی باشد.';
+  681: String get noteSavedSuccessfully => 'یادداشت با موفقیت ذخیره شد!';
+  684: String get selectCollections => 'انتخاب مجموعه‌ها';
+  687: String get addNote => 'اضافه کردن یادداشت';
+  690: String get writeCollectionName => 'نوشتن نام مجموعه...';
+  694: 'هنوز هیچ مجموعه‌ای نیست. یکی جدید اضافه کنید!';
+  697: String get pleaseWriteYourNoteFirst => 'لطفاً اول یادداشت خود را بنویسید.';
+  700: String get noCollectionSelected => 'هیچ مجموعه‌ای انتخاب نشده';
+  703: String get saveNote => 'ذخیره یادداشت';
+  706: String get nextSelectCollections => 'بعدی: انتخاب مجموعه‌ها';
+  709: String get addToPinned => 'اضافه به سنجاق‌شده';
+  712: String get pinnedSavedSuccessfully => 'سنجاق با موفقیت ذخیره شد!';
+  715: String get savePinned => 'ذخیره سنجاق';
+  718: String get closeAudioController => 'بستن کنترلر صدا';
+  721: String get previous => 'قبلی';
+  724: String get rewind => 'عقب بردن';
+  727: String get fastForward => 'جلو بردن';
+  730: String get playNextAyah => 'پخش آیه بعدی';
+  733: String get repeat => 'تکرار';
+  736: String get playAsPlaylist => 'پخش به عنوان لیست پخش';
+  740: return 'سبک: $style';
+  744: String get stopAndClose => 'توقف و بستن';
+  747: String get play => 'پخش';
+  750: String get pause => 'مکث';
+  753: String get selectReciter => 'انتخاب قاری';
+  757: return 'منبع: $source';
+  761: String get newText => 'جدید';
+  764: String get more => 'بیشتر: ';
+  767: String get cacheNotFound => 'کش پیدا نشد';
+  770: String get cacheSize => 'اندازه کش';
+  774: return 'خطا: $error';
+  778: String get clean => 'پاک کردن';
+  781: String get lastModified => 'آخرین تغییر';
+  784: String get oneYearAgo => '1 سال پیش';
+  788: return '$number ماه پیش';
+  793: return '$number هفته پیش';
+  798: return '$number روز پیش';
+  803: return '$hour ساعت پیش';
+  807: String get aboutAlQuran => 'درباره القرآن';
+  810: String get appFullName => 'القرآن (تفسیر، نماز، قبله، صدا)';
+  814: 'یک برنامه اسلامی جامع برای اندروید، iOS، مک‌اواس، وب، لینوکس و ویندوز، که خواندن قرآن با تفسیر و ترجمه‌های متعدد (شامل کلمه به کلمه)، زمان‌های نماز جهانی با اعلان‌ها، قطب‌نمای قبله، و قرائت صوتی کلمه به کلمه همگام‌سازی‌شده را ارائه می‌دهد.';
+  818: 'توجه: متن‌های قرآن، تفسیر، ترجمه‌ها و منابع صوتی از Quran.com، Everyayah.com و دیگر منابع باز معتبر گرفته شده‌اند.';
+  822: 'این برنامه برای کسب رضایت الله ساخته شده است. بنابراین، کاملاً بدون تبلیغات است و همیشه خواهد بود.';
+  825: String get coreFeatures => 'ویژگی‌های اصلی';
+  829: 'ویژگی‌های کلیدی را کاوش کنید که Al Quran v3 را به ابزاری ضروری برای اعمال اسلامی روزانه شما تبدیل می‌کند:';
+  832: String get prayerTimesTitle => 'زمان‌های نماز و هشدارها';
+  836: 'زمان‌بندی دقیق نماز برای هر مکان جهانی با استفاده از روش‌های محاسبه مختلف. تنظیم یادآوری با اعلان‌های اذان.';
+  839: String get qiblaDirectionTitle => 'جهت قبله';
+  843: 'به راحتی جهت قبله را با نمای قطب‌نمای واضح و دقیق پیدا کنید.';
+  846: String get translationTafsirTitle => 'ترجمه و تفسیر قرآن';
+  850: 'دسترسی به بیش از 120 کتاب ترجمه (شامل کلمه به کلمه) در 69 زبان، و بیش از 30 کتاب تفسیر.';
+  853: String get wordByWordAudioTitle => 'صدا و برجسته کردن کلمه به کلمه';
+  857: 'با قرائت صوتی کلمه به کلمه همگام‌سازی‌شده و برجسته کردن برای تجربه یادگیری غوطه‌ور دنبال کنید.';
+  860: String get ayahAudioRecitationTitle => 'قرائت صوتی آیه';
+  864: 'گوش دادن به قرائت‌های کامل آیه از بیش از 40 قاری مشهور.';
+  867: String get notesCloudBackupTitle => 'یادداشت‌ها با پشتیبان‌گیری ابری';
+  871: 'ذخیره یادداشت‌ها و تأملات شخصی، با پشتیبان‌گیری امن به ابر (ویژگی در حال توسعه/به زودی).';
+  874: String get crossPlatformSupportTitle => 'پشتیبانی چندپلتفرمی';
+  878: 'پشتیبانی‌شده در اندروید، وب، لینوکس و ویندوز.';
+  881: String get backgroundAudioPlaybackTitle => 'پخش صدا در پس‌زمینه';
+  885: 'ادامه گوش دادن به قرائت قرآن حتی وقتی برنامه در پس‌زمینه است.';
+  888: String get audioDataCachingTitle => 'کش صدا و داده';
+  892: 'پخش بهبودیافته و قابلیت آفلاین با کش قوی صدا و داده‌های قرآن.';
+  895: String get minimalisticInterfaceTitle => 'رابط مینیمالیستی و تمیز';
+  899: 'رابط آسان برای ناوبری با تمرکز بر تجربه کاربر و خوانایی.';
+  902: String get optimizedPerformanceTitle => 'عملکرد و اندازه بهینه‌شده';
+  906: 'یک برنامه غنی از ویژگی که سبک و کارآمد طراحی شده است.';
+  909: String get languageSupport => 'پشتیبانی زبان';
+  913: 'این برنامه برای مخاطبان جهانی با پشتیبانی از زبان‌های زیر طراحی شده است (و بیشتر به طور مداوم اضافه می‌شود):';
+  916: String get technologyAndResources => 'فناوری و منابع';
+  920: 'این برنامه با استفاده از فناوری‌های پیشرفته و منابع معتبر ساخته شده است:';
+  923: String get flutterFrameworkTitle => 'چارچوب فلاتر';
+  927: 'ساخته‌شده با فلاتر برای تجربه زیبا، کامپایل‌شده محلی، چندپلتفرمی از یک کدبیس واحد.';
+  930: String get advancedAudioEngineTitle => 'موتور صوتی پیشرفته';
+  934: 'توسط بسته‌های فلاتر just_audio و just_audio_background برای پخش و کنترل صوتی قوی پشتیبانی می‌شود.';
+  937: String get reliableQuranDataTitle => 'داده‌های قرآن معتبر';
+  941: 'متن‌های القرآن، ترجمه‌ها، تفسیرها و صدا از APIهای باز معتبر مانند Quran.com و Everyayah.com گرفته شده‌اند.';
+  944: String get prayerTimeEngineTitle => 'موتور زمان نماز';
+  948: 'از روش‌های محاسبه established برای زمان‌های دقیق نماز استفاده می‌کند. اعلان‌ها توسط flutter_local_notifications و وظایف پس‌زمینه مدیریت می‌شوند.';
+  951: String get crossPlatformSupport => 'پشتیبانی چندپلتفرمی';
+  955: 'دسترسی یکپارچه در پلتفرم‌های مختلف لذت ببرید:';
+  958: String get android => 'اندروید';
+  964: String get macos => 'مک‌اواس';
+  967: String get web => 'وب';
+  970: String get linux => 'لینوکس';
+  973: String get windows => 'ویندوز';
+  976: String get ourLifetimePromise => 'وعده مادام‌العمر ما';
+  980: 'من شخصاً قول می‌دهم که پشتیبانی و نگهداری مداوم برای این برنامه در طول عمرم ارائه دهم، ان شاء الله. هدف من اطمینان از این است که این برنامه منبع مفیدی برای امت برای سال‌های آینده باقی بماند.';
+  983: String get fajr => 'فجر';
+  986: String get sunrise => 'طلوع آفتاب';
+  989: String get noon => 'ظهر';
+  992: String get dhuhr => 'ظهر';
+  995: String get asr => 'عصر';
+  998: String get sunset => 'غروب';
+  1001: String get maghrib => 'مغرب';
+  1004: String get isha => 'عشا';
+  1007: String get midnight => 'نیمه‌شب';
+  1010: String get alarm => 'زنگ';
+  1013: String get notification => 'اعلان';
+  1021: return '$subAdministrativeArea، $administrativeArea، $country';
+  1025: String get quranScriptTajweed => 'تجوید';
+  1028: String get quranScriptUthmani => 'عثمانی';
+  1031: String get quranScriptIndopak => 'ایندوپاک';
+  1034: String get sajdaAyah => 'آیه سجده';
+  1037: String get required => 'الزامی';
+  1040: String get optional => 'اختیاری';
+  1044: 'توجه: اعلان یا یادآوری برنامه‌ریزی‌شده ممکن است به دلیل محدودیت‌های فرآیند پس‌زمینه سیستم عامل گوشی شما از دست برود. برای مثال: Origin OS ویوو، One UI سامسونگ، ColorOS اوپو گاهی اوقات اعلان یا یادآوری برنامه‌ریزی‌شده را می‌کشد. لطفاً تنظیمات سیستم عامل خود را بررسی کنید تا برنامه از فرآیند پس‌زمینه محدود نشود.';
+  1047: String get scrollWithRecitation => 'پیمایش با قرائت';
+  1050: String get quickAccess => 'دسترسی سریع';
+  1053: String get initiallyScrollAyah => 'ابتدا پیمایش به آیه';
+  1056: String get tajweedGuide => 'راهنمای تجوید';
+  1060: 'وقتی فعال باشد، آیه قرآن به طور خودکار با قرائت صوتی همگام پیمایش می‌شود.';
+  1077: String get configuration => 'پیکربندی';
+  1080: String get restoreFromBackup => 'بازگردانی از پشتیبان';
+  1083: String get history => 'تاریخچه';
+  1086: String get search => 'جستجو';
+  1089: String get useAudioStream => 'استفاده از جریان صدا';
+  1093: 'جریان صدا مستقیماً از اینترنت به جای دانلود.';
+  1097: 'دانلود صدا برای استفاده آفلاین و کاهش مصرف داده.';
+  1100: String get audioSettings => 'تنظیمات صدا';
+  1103: String get playbackSpeed => 'سرعت پخش';
+  1106: String get playbackSpeedDesc => 'تنظیم سرعت قرائت قرآن.';
+  1110: 'لطفاً منتظر پایان دانلود فعلی باشید.';
+  1113: String get areYouSure => 'آیا مطمئن هستید؟';
+  1116: String get checkYourInternetConnection => 'اتصال اینترنت خود را بررسی کنید.';
+  1120: return 'نیاز به دانلود $requiredDownload از $totalVersesCount آیه.';
+  1124: String get download => 'دانلود';
+  1127: String get audioDownload => 'دانلود صدا';
+  1130: String get am => 'صبح';
+  1133: String get pm => 'عصر';
+  1136: String get optimizingQuranScript => 'بهینه‌سازی خط قرآن';
+  1139: String get supportOnGithub => 'حمایت در گیت‌هاب';
+  1142: String get forbiddenSalatTimes => 'اوقات مکروه نماز';
+  1145: String get prayerTimes => 'اوقات شرعی';
+  1148: String get hanafi => 'حنفی';
+  1151: String get shafie => 'شافعی';
+  1154: String get suhurEnd => 'پایان سحری';
+  1157: String get iftarStart => 'آغاز افطار';
+  1160: String get tahajjudStart => 'آغاز تهجد';
+  1163: String get tahajjud => 'تهجد';
+  1166: String get dhuha => 'ضحی';
+### lib\l10n\app_localizations_ps.dart
+  22: return 'تفسیر د $ayahKey لپاره شتون نلري';
+  27: return 'تفسیر به په : $anotherAyahLinkKey کې موندل شي';
+  32: return 'په $anotherAyahLinkKey ته ورشئ';
+  36: String get hizb => 'حزب';
+  39: String get juz => 'جز';
+  42: String get page => 'پاڼه';
+  45: String get ruku => 'رکوع';
+  48: String get languageSettings => 'د ژبې ترتیبات';
+  57: return '$count آیاتونه';
+  61: String get saveAndDownload => 'ذخیره کړئ او ډاونلوډ کړئ';
+  64: String get appLanguage => 'د اپلیکیشن ژبه';
+  67: String get selectAppLanguage => 'د اپلیکیشن ژبه انتخاب کړئ...';
+  70: String get pleaseSelectOne => 'مهرباني وکړئ یو انتخاب کړئ';
+  73: String get quranTranslationLanguage => 'د قرآن ژباړې ژبه';
+  76: String get selectTranslationLanguage => 'د ژباړې ژبه انتخاب کړئ...';
+  79: String get quranTranslationBook => 'د قرآن ژباړې کتاب';
+  82: String get selectTranslationBook => 'د ژباړې کتاب انتخاب کړئ...';
+  85: String get quranTafsirLanguage => 'د قرآن تفسیر ژبه';
+  88: String get selectTafsirLanguage => 'د تفسیر ژبه انتخاب کړئ...';
+  91: String get quranTafsirBook => 'د قرآن تفسیر کتاب';
+  94: String get selectTafsirBook => 'د تفسیر کتاب انتخاب کړئ...';
+  97: String get quranScriptAndStyle => 'د قرآن لیک او سټایل';
+  100: String get justAMoment => 'یو شیبه...';
+  108: String get success => 'کامیابي';
+  111: String get retry => 'بیا هڅه کړئ';
+  115: 'وسایل ډاونلوډ نشي...\nیو څه غلطي شوې ده';
+  119: 'د قرآن تقسیم شوي تلاوت ډاونلوډ کول';
+  123: 'د قرآن تقسیم شوي تلاوت پروسس کول';
+  126: String get footnote => 'فوټ نوټ';
+  129: String get tafsir => 'تفسیر';
+  132: String get wordByWord => 'کلمه په کلمه';
+  136: 'مهرباني وکړئ اړین انتخاب انتخاب کړئ';
+  139: String get rememberHomeTab => 'د کور ټیب په یاد وساتئ';
+  143: 'اپلیکیشن به د کور سکرین کې وروستي خلاص شوي ټیب په یاد وساتي.';
+  146: String get wakeLock => 'ویک لاک';
+  149: String get wakeLockSubtitle => 'د سکرین اتومات بندیدو مخنیوی وکړئ.';
+  152: String get settings => 'ترتیبات';
+  155: String get appTheme => 'د اپلیکیشن تم';
+  158: String get quranStyle => 'د قرآن سټایل';
+  161: String get changeTheme => 'تم بدل کړئ';
+  164: String get verseCount => 'د آیتونو شمیر: ';
+  167: String get translation => 'ژباړه';
+  170: String get tafsirNotFound => 'نشتون';
+  173: String get moreInfo => 'نور معلومات';
+  176: String get playAudio => 'آډیو پلی کړئ';
+  179: String get preview => 'پریویو';
+  182: String get loading => 'لوډینګ...';
+  185: String get errorFetchingAddress => 'پته ترلاسه کولو کې غلطي';
+  188: String get addressNotAvailable => 'پته شتون نلري';
+  191: String get latitude => 'عرض البلد: ';
+  194: String get longitude => 'طول البلد: ';
+  197: String get name => 'نوم: ';
+  200: String get location => 'ځای: ';
+  203: String get parameters => 'پارامیټرونه: ';
+  206: String get selectCalculationMethod => 'د محاسبې میتود انتخاب کړئ';
+  209: String get shareSelectAyahs => 'انتخاب شوي آیاتونه شریک کړئ';
+  212: String get selectionEmpty => 'انتخاب خالي دی';
+  216: 'انځور جوړول... مهرباني وکړئ انتظار وکړئ';
+  219: String get asImage => 'د انځور په توګه';
+  222: String get asText => 'د متن په توګه';
+  225: String get playFromSelectedAyah => 'د انتخاب شوي آیت څخه پلی کړئ';
+  228: String get toTafsir => 'تفسیر ته';
+  231: String get selectAyah => 'آیت انتخاب کړئ';
+  234: String get toAyah => 'آیت ته';
+  237: String get searchForASurah => 'یو سوره لټون کړئ';
+  240: String get bugReportTitle => 'د بګ راپور';
+  243: String get audioCached => 'آډیو کیچ شوی';
+  246: String get others => 'نور';
+  250: 'قرآن|ژباړه|آیت، یو باید فعال شي';
+  253: String get quranFontSize => 'د قرآن فونټ اندازه';
+  256: String get quranLineHeight => 'د قرآن لاین لوړوالی';
+  259: String get translationAndTafsirFontSize => 'ژباړه او تفسیر فونټ اندازه';
+  262: String get quranAyah => 'د قرآن آیت';
+  265: String get topToolbar => 'پورته ټولبار';
+  268: String get keepOpenWordByWord => 'کلمه په کلمه خلاص وساتئ';
+  271: String get wordByWordHighlight => 'کلمه په کلمه روښانه کول';
+  274: String get quranScriptSettings => 'د قرآن لیک ترتیبات';
+  282: String get pageNumber => 'پاڼه: ';
+  285: String get quranResources => 'د قرآن وسایل';
+  289: return 'ژبه \'$name\' لا دمخه انتخاب شوې ده.';
+  293: String get unableToGetCompassData => 'کمپس ډاټا ترلاسه کولو کې ناکامي';
+  296: String get deviceDoesNotHaveSensors => 'وسیله سینسرونه نلري !';
+  299: String get north => 'شمال';
+  302: String get east => 'ختیځ';
+  305: String get south => 'جنوب';
+  308: String get west => 'لویدیځ';
+  311: String get address => 'پته: ';
+  314: String get change => 'بدل کړئ';
+  317: String get calculationMethod => 'د محاسبې میتود: ';
+  320: String get downloadPrayerTime => 'د لمانځه وخت ډاونلوډ کړئ';
+  323: String get calculationMethodsListEmpty => 'د محاسبې میتودونو لیست خالي دی.';
+  327: 'د ځای ډاټا سره هیڅ محاسبه میتود ونه موندل شو.';
+  330: String get prayerSettings => 'د لمانځه ترتیبات';
+  333: String get reminderSettings => 'د یادونې ترتیبات';
+  336: String get adjustReminderTime => 'د یادونې وخت تنظیم کړئ';
+  339: String get enforceAlarmSound => 'د الارم غږ پلي کړئ';
+  343: 'که فعال شي، دا فیچر به الارم په دلته سیټ شوي حجم کې پلی کړي، حتی که ستاسو د تلیفون غږ کم وي. دا ډاډ ورکوي چې تاسو د کم تلیفون حجم له امله الارم له لاسه ورنکړئ.';
+  346: String get volume => 'حجم';
+  349: String get atPrayerTime => 'د لمانځه په وخت کې';
+  353: return '$minutes دقیقې مخکې';
+  358: return '$minutes دقیقې وروسته';
+  363: return '$prayerName په $prayerTime کې دی';
+  368: return 'دا د $prayerName وخت دی';
+  372: String get stopTheAdhan => 'اذان بند کړئ';
+  376: return '$date خالي موندل شوی';
+  380: String get today => 'نن';
+  383: String get left => 'پاتې';
+  387: return 'د $prayerName لپاره یادونه اضافه شوه';
+  392: 'مهرباني وکړئ د دې فیچر کارولو لپاره نوټیفیکیشن اجازه ورکړئ';
+  396: return 'د $prayerName لپاره یادونه لرې شوه';
+  400: String get getPrayerTimesAndQibla => 'د لمانځه وختونه او قبلې ترلاسه کړئ';
+  404: 'د هر ځای لپاره د لمانځه وختونه او قبله محاسبه کړئ.';
+  407: String get getFromGPS => 'د GPS څخه ترلاسه کړئ';
+  410: String get or => 'یا';
+  413: String get selectYourCity => 'خپل ښار انتخاب کړئ';
+  417: 'یادونه: که تاسو GPS کارول نه غواړئ یا خوندي احساس نه کوئ، تاسو کولی شئ خپل ښار انتخاب کړئ.';
+  420: String get downloadingLocationResources => 'د ځای وسایل ډاونلوډ کول...';
+  423: String get somethingWentWrong => 'یو څه غلطي شوې ده';
+  426: String get selectYourCountry => 'خپل هیواد انتخاب کړئ';
+  429: String get searchForACountry => 'یو هیواد لټون کړئ';
+  432: String get selectYourAdministrator => 'خپل اداري انتخاب کړئ';
+  435: String get searchForAnAdministrator => 'یو اداري لټون کړئ';
+  438: String get searchForACity => 'یو ښار لټون کړئ';
+  441: String get pleaseEnableLocationService => 'مهرباني وکړئ د ځای خدمت فعال کړئ';
+  444: String get donateUs => 'موږ ته مرسته وکړئ';
+  447: String get underDevelopment => 'په پراختیا کې';
+  450: String get versionLoading => 'لوډینګ...';
+  453: String get alQuran => 'القرآن';
+  456: String get mainMenu => 'اصلي مینو';
+  459: String get notes => 'یادونې';
+  462: String get pinned => 'پن شوی';
+  465: String get jumpToAyah => 'آیت ته ورشئ';
+  468: String get shareMultipleAyah => 'څو آیاتونه شریک کړئ';
+  471: String get shareThisApp => 'دا اپلیکیشن شریک کړئ';
+  474: String get giveRating => 'ریټینګ ورکړئ';
+  477: String get bugReport => 'د بګ راپور';
+  480: String get privacyPolicy => 'د محرمیت پالیسي';
+  483: String get aboutTheApp => 'د اپلیکیشن په اړه';
+  486: String get resetTheApp => 'اپلیکیشن ریسیټ کړئ';
+  489: String get resetAppWarningTitle => 'د اپلیکیشن ډاټا ریسیټ کړئ';
+  493: 'ایا تاسو ډاډه یاست چې اپلیکیشن ریسیټ کړئ؟ ستاسو ټول ډاټا به له لاسه ورکړل شي، او تاسو به د اپلیکیشن له پیل څخه تنظیم کړئ.';
+  496: String get cancel => 'لغوه کړئ';
+  499: String get reset => 'ریسیټ';
+  502: String get shareAppSubject => 'دا القرآن اپلیکیشن وګورئ!';
+  506: return 'اسلام علیکم! دا القرآن اپلیکیشن د ورځني لوستلو او تفکر لپاره وګورئ. دا د الله له کلماتو سره د نښلولو مرسته کوي. دلته ډاونلوډ کړئ: $appLink';
+  510: String get openDrawerTooltip => 'دراور خلاص کړئ';
+  513: String get quran => 'قرآن';
+  516: String get prayer => 'لمانځه';
+  519: String get qibla => 'قبله';
+  522: String get audio => 'آډیو';
+  525: String get surah => 'سوره';
+  528: String get pages => 'پاڼې';
+  531: String get note => 'یادونه:';
+  534: String get linkedAyahs => 'نښلول شوي آیاتونه:';
+  538: 'دا یادونې مجموعه خالي ده.\nځینې یادونې اضافه کړئ چې دلته یې وګورئ.';
+  542: 'هیڅ آیاتونه دا مجموعه ته پن شوي ندي.\nآیاتونه پن کړئ چې دلته یې وګورئ.';
+  545: String get noContentAvailable => 'هیڅ منځپانګه شتون نلري.';
+  549: return 'مجموعې لوډ کولو کې ناکامي: $error';
+  554: return 'د $collectionType نوم په واسطه لټون کړئ...';
+  558: String get sortBy => 'په واسطه ترتیب کړئ';
+  562: return 'هیڅ $collectionType لا اضافه شوې نده';
+  567: return '$count پن شوي توکي';
+  572: return '$count یادونې';
+  576: String get emptyNameNotAllowed => 'خالي نوم اجازه نلري';
+  580: return 'ته تازه شو: $collectionName';
+  584: String get changeName => 'نوم بدل کړئ';
+  587: String get changeColor => 'رنګ بدل کړئ';
+  590: String get colorUpdated => 'رنګ تازه شو';
+  594: return '$collectionName ړنګ شو';
+  598: String get delete => 'ړنګ کړئ';
+  601: String get save => 'ذخیره کړئ';
+  604: String get collectionNameCannotBeEmpty => 'د مجموعې نوم خالي نشي کیدی.';
+  607: String get addedNewCollection => 'نوې مجموعه اضافه شوه';
+  611: return '$count آیت';
+  615: String get byNameAtoZ => 'نوم A-Z';
+  618: String get byNameZtoA => 'نوم Z-A';
+  621: String get byElementNumberAscending => 'د عنصر شمیر زیاتیدونکی';
+  624: String get byElementNumberDescending => 'د عنصر شمیر کمیدونکی';
+  627: String get byUpdateDateAscending => 'د تازه کیدو نیټه زیاتیدونکې';
+  630: String get byUpdateDateDescending => 'د تازه کیدو نیټه کمیدونکې';
+  633: String get byCreateDateAscending => 'د جوړیدو نیټه زیاتیدونکې';
+  636: String get byCreateDateDescending => 'د جوړیدو نیټه کمیدونکې';
+  639: String get translationNotFound => 'ژباړه ونه موندل شوه';
+  642: String get translationTitle => 'ژباړه:';
+  645: String get footNoteTitle => 'فوټ نوټ:';
+  648: String get wordByWordTranslation => 'کلمه په کلمه ژباړه:';
+  651: String get tafsirButton => 'تفسیر';
+  654: String get shareButton => 'شریک کړئ';
+  657: String get addNoteButton => 'یادونه اضافه کړئ';
+  660: String get pinToCollectionButton => 'مجموعې ته پن کړئ';
+  663: String get shareAsText => 'د متن په توګه شریک کړئ';
+  666: String get copiedWithTafsir => 'د تفسیر سره کاپي شو';
+  669: String get shareAsImage => 'د انځور په توګه شریک کړئ';
+  672: String get shareWithTafsir => 'د تفسیر سره شریک کړئ';
+  675: String get notFound => 'ونه موندل شو';
+  678: String get noteContentCannotBeEmpty => 'د یادونې منځپانګه خالي نشي کیدی.';
+  681: String get noteSavedSuccessfully => 'یادونه په بریالیتوب سره ذخیره شوه!';
+  684: String get selectCollections => 'مجموعې انتخاب کړئ';
+  687: String get addNote => 'یادونه اضافه کړئ';
+  690: String get writeCollectionName => 'د مجموعې نوم ولیکئ...';
+  693: String get noCollectionsYetAddANewOne => 'لا مجموعې نشته. نوې اضافه کړئ!';
+  697: 'مهرباني وکړئ لومړی خپله یادونه ولیکئ.';
+  700: String get noCollectionSelected => 'هیڅ مجموعه انتخاب شوې نده';
+  703: String get saveNote => 'یادونه ذخیره کړئ';
+  706: String get nextSelectCollections => 'بل: مجموعې انتخاب کړئ';
+  709: String get addToPinned => 'پن شوي ته اضافه کړئ';
+  712: String get pinnedSavedSuccessfully => 'پن په بریالیتوب سره ذخیره شو!';
+  715: String get savePinned => 'پن ذخیره کړئ';
+  718: String get closeAudioController => 'آډیو کنټرولر بند کړئ';
+  721: String get previous => 'مخکینی';
+  724: String get rewind => 'شاته کړئ';
+  727: String get fastForward => 'مخکې کړئ';
+  730: String get playNextAyah => 'بل آیت پلی کړئ';
+  733: String get repeat => 'تکرار';
+  736: String get playAsPlaylist => 'د پلې لیست په توګه پلی کړئ';
+  740: return 'سټایل: $style';
+  744: String get stopAndClose => 'بند کړئ او بند کړئ';
+  747: String get play => 'پلی';
+  750: String get pause => 'پاز';
+  753: String get selectReciter => 'قاري انتخاب کړئ';
+  757: return 'سرچینه: $source';
+  761: String get newText => 'نوی';
+  764: String get more => 'نور: ';
+  767: String get cacheNotFound => 'کیچ ونه موندل شو';
+  770: String get cacheSize => 'کیچ اندازه';
+  774: return 'غلطي: $error';
+  778: String get clean => 'پاک کړئ';
+  781: String get lastModified => 'وروستي بدلون';
+  784: String get oneYearAgo => '1 کال مخکې';
+  788: return '$number میاشتې مخکې';
+  793: return '$number اونۍ مخکې';
+  798: return '$number ورځې مخکې';
+  803: return '$hour ساعتونه مخکې';
+  807: String get aboutAlQuran => 'د القرآن په اړه';
+  810: String get appFullName => 'القرآن (تفسیر، لمانځه، قبله، آډیو)';
+  814: 'یو بشپړ اسلامي اپلیکیشن د Android، iOS، MacOS، ویب، Linux او Windows لپاره، چې د تفسیر او څو ژباړو سره قرآن لوستل وړاندې کوي (په شمول کلمه په کلمه)، په ټوله نړۍ کې د لمانځه وختونه د نوټیفیکیشنونو سره، د قبلې کمپاس، او همغږي کلمه په کلمه آډیو تلاوت.';
+  818: 'یادونه: د قرآن متنونه، تفسیر، ژباړې، او آډیو وسایل له Quran.com، Everyayah.com، او نورو تصدیق شوي خلاصو سرچینو څخه اخیستل شوي.';
+  822: 'دا اپلیکیشن د الله د رضایت لپاره جوړ شوی دی. له همدې امله، دا به تل بشپړ Ad-Free وي.';
+  825: String get coreFeatures => 'اصلي فیچرونه';
+  829: 'د اصلي فعالیتونو لټون وکړئ چې Al Quran v3 ستاسو د ورځني اسلامي اعمالو لپاره یو اړین وسیله جوړوي:';
+  832: String get prayerTimesTitle => 'د لمانځه وختونه او الرټونه';
+  836: 'د هر ځای لپاره دقیق لمانځه وختونه د مختلفو محاسبې میتودونو په کارولو سره. د اذان نوټیفیکیشنونو سره یادونې سیټ کړئ.';
+  839: String get qiblaDirectionTitle => 'د قبلې لار';
+  843: 'د روښانه او دقیق کمپاس لید سره قبله په اسانۍ ومومئ.';
+  846: String get translationTafsirTitle => 'د قرآن ژباړه او تفسیر';
+  850: 'د 120+ ژباړې کتابونو (په شمول کلمه په کلمه) ته لاسرسی په 69 ژبو کې، او 30+ تفسیر کتابونه.';
+  853: String get wordByWordAudioTitle => 'کلمه په کلمه آډیو او روښانه کول';
+  857: 'د همغږي کلمه په کلمه آډیو تلاوت او روښانه کولو سره تعقیب کړئ د یو غوطه ور تجربه لپاره.';
+  860: String get ayahAudioRecitationTitle => 'د آیت آډیو تلاوت';
+  864: 'د 40+ مشهور قاریانو څخه بشپړ آیت تلاوتونه واورئ.';
+  867: String get notesCloudBackupTitle => 'یادونې د کلاوډ بیک اپ سره';
+  871: 'شخصي یادونې او تفکرات ذخیره کړئ، په خوندي ډول کلاوډ ته بیک اپ (فیچر په پراختیا کې/ژر راځي).';
+  874: String get crossPlatformSupportTitle => 'کراس پلیټفارم ملاتړ';
+  878: 'په Android، ویب، Linux، او Windows کې ملاتړ شوی.';
+  881: String get backgroundAudioPlaybackTitle => 'شاته آډیو پلی بیک';
+  885: 'حتی کله چې اپلیکیشن په شاته کې وي، د قرآن تلاوت اوریدو ته دوام ورکړئ.';
+  888: String get audioDataCachingTitle => 'آډیو او ډاټا کیچینګ';
+  892: 'د ښه پلی بیک او آفلاین قابلیتونو سره قوي آډیو او قرآن ډاټا کیچینګ.';
+  895: String get minimalisticInterfaceTitle => 'مینیمالیستیک او پاک انټرفیس';
+  899: 'د اسان نیویګیشن انټرفیس د کاروونکي تجربه او لوستلو تمرکز سره.';
+  902: String get optimizedPerformanceTitle => 'بهینه شوې کارکردګي او اندازه';
+  906: 'یو فیچر بډایه اپلیکیشن چې لږ وزن او کارکردګي لپاره ډیزاین شوی.';
+  909: String get languageSupport => 'د ژبې ملاتړ';
+  913: 'دا اپلیکیشن د نړیوال لیدونکو لپاره د لاسرسي لپاره ډیزاین شوی دی د لاندې ژبو ملاتړ سره (او نور په دوامداره توګه اضافه کیږي):';
+  916: String get technologyAndResources => 'ټیکنالوژي او وسایل';
+  920: 'دا اپلیکیشن د پرمختللي ټیکنالوژیو او معتبر وسایلو په کارولو جوړ شوی دی:';
+  923: String get flutterFrameworkTitle => 'فلوټر فریم ورک';
+  927: 'د فلوټر سره جوړ شوی د یو ښکلي، په اصلي توګه کمپایل شوي، څو پلیټفارم تجربه لپاره د یوې واحد کوډ بیس څخه.';
+  930: String get advancedAudioEngineTitle => 'پرمختللی آډیو انجن';
+  934: 'د `just_audio` او `just_audio_background` فلوټر پیکیجونو په واسطه ځواکمن شوی د قوي آډیو پلی بیک او کنټرول لپاره.';
+  937: String get reliableQuranDataTitle => 'معتبر قرآن ډاټا';
+  941: 'د القرآن متنونه، ژباړې، تفسیرونه، او آډیو له تصدیق شوي خلاصو APIs او ډاټابیسونو لکه Quran.com او Everyayah.com څخه اخیستل شوي.';
+  944: String get prayerTimeEngineTitle => 'د لمانځه وخت انجن';
+  948: 'د دقیق لمانځه وختونو لپاره تاسیس شوي محاسبې میتودونه کاروي. نوټیفیکیشنونه د `flutter_local_notifications` او شاته کارونو په واسطه اداره کیږي.';
+  951: String get crossPlatformSupport => 'کراس پلیټفارم ملاتړ';
+  955: 'په مختلفو پلیټفارمونو کې بې سیمه لاسرسی خوند واخلئ:';
+  967: String get web => 'ویب';
+  976: String get ourLifetimePromise => 'زموږ د ژوند وعدې';
+  980: 'زه شخصاً وعده کوم چې د دې اپلیکیشن لپاره دوامداره ملاتړ او ساتنه ورکړم په ټول ژوند کې، ان شاء الله. زما هدف دا دی چې دا اپلیکیشن د امت لپاره د کلونو لپاره یو ګټور وسیله پاتې شي.';
+  983: String get fajr => 'فجر';
+  986: String get sunrise => 'لمر ختو';
+  989: String get noon => 'ماسپښین';
+  992: String get dhuhr => 'ظهر';
+  995: String get asr => 'عصر';
+  998: String get sunset => 'لمر لوېدل';
+  1001: String get maghrib => 'مغرب';
+  1004: String get isha => 'عشا';
+  1007: String get midnight => 'نیمه شپه';
+  1010: String get alarm => 'الارم';
+  1013: String get notification => 'نوټیفیکیشن';
+  1021: return '$subAdministrativeArea، $administrativeArea، $country';
+  1025: String get quranScriptTajweed => 'تجوید';
+  1028: String get quranScriptUthmani => 'عثماني';
+  1031: String get quranScriptIndopak => 'انډوپاک';
+  1034: String get sajdaAyah => 'سجده آیت';
+  1037: String get required => 'اړین';
+  1040: String get optional => 'اختیاري';
+  1044: 'یادونه: زمانه شوې نوټیفیکیشن یا یادونه کولی شي د ستاسو د تلیفون OS شاته پروسې محدودیتونو له امله له لاسه ورکړل شي. د مثال په توګه: Vivo\'s Origin OS، Samsung\'s One UI، Oppo\'s ColorOS وغیره ځینې وختونه زمانه شوې نوټیفیکیشن یا یادونه وژني. مهرباني وکړئ خپل OS ترتیبات وګورئ چې اپلیکیشن د شاته پروسې څخه محدود نشي.';
+  1047: String get scrollWithRecitation => 'د تلاوت سره سکرول';
+  1050: String get quickAccess => 'ژر لاسرسی';
+  1053: String get initiallyScrollAyah => 'لومړی آیت ته سکرول';
+  1056: String get tajweedGuide => 'تجوید لارښود';
+  1060: 'کله چې فعال شي، د قرآن آیت به اتومات په آډیو تلاوت سره همغږي سکرول شي.';
+  1077: String get configuration => 'تنظیم';
+  1080: String get restoreFromBackup => 'د بیک اپ څخه بحال کړئ';
+  1083: String get history => 'تاریخ';
+  1086: String get search => 'لټون';
+  1089: String get useAudioStream => 'آډیو سټریم کارول';
+  1093: 'آډیو مستقیم له انټرنیټ څخه سټریم کړئ پر ځای چې ډاونلوډ کړئ.';
+  1097: 'آډیو د آفلاین کارولو لپاره ډاونلوډ کړئ او د ډاټا مصرف کم کړئ.';
+  1100: String get audioSettings => 'آډیو ترتیبات';
+  1103: String get playbackSpeed => 'پلی بیک سرعت';
+  1106: String get playbackSpeedDesc => 'د قرآن تلاوت سرعت تنظیم کړئ.';
+  1110: 'مهرباني وکړئ د اوسني ډاونلوډ پای ته انتظار وکړئ.';
+  1113: String get areYouSure => 'ایا تاسو ډاډه یاست؟';
+  1116: String get checkYourInternetConnection => 'خپل انټرنیټ اتصال وګورئ.';
+  1120: return 'اړتیا ده چې $requiredDownload د $totalVersesCount آیاتونو ډاونلوډ کړئ.';
+  1124: String get download => 'ډاونلوډ';
+  1127: String get audioDownload => 'آډیو ډاونلوډ';
+  1136: String get optimizingQuranScript => 'د قرآن لیک بهینه کول';
+  1139: String get supportOnGithub => 'په GitHub ملاتړ وکړئ';
+  1142: String get forbiddenSalatTimes => 'د لمونځ منع شوي وختونه';
+  1145: String get prayerTimes => 'د لمونځ وختونه';
+  1148: String get hanafi => 'حنفي';
+  1151: String get shafie => 'شافعي';
+  1154: String get suhurEnd => 'د سحری پای';
+  1157: String get iftarStart => 'د افطار پیل';
+  1160: String get tahajjudStart => 'د تهجد پیل';
+  1163: String get tahajjud => 'تهجد';
+  1166: String get dhuha => 'ضحى';
+### lib\l10n\app_localizations_ur.dart
+  22: return '$ayahKey کے لیے تفسیر دستیاب نہیں ہے';
+  27: return 'تفسیر یہاں دستیاب ہے: $anotherAyahLinkKey';
+  32: return '$anotherAyahLinkKey پر جائیں';
+  36: String get hizb => 'حزب';
+  39: String get juz => 'جز';
+  42: String get page => 'صفحہ';
+  45: String get ruku => 'رکوع';
+  48: String get languageSettings => 'زبان کی ترتیبات';
+  57: return '$count آیات';
+  61: String get saveAndDownload => 'محفوظ کریں اور ڈاؤن لوڈ کریں';
+  64: String get appLanguage => 'ایپ کی زبان';
+  67: String get selectAppLanguage => 'ایپ کی زبان منتخب کریں...';
+  70: String get pleaseSelectOne => 'براہ مہربانی ایک منتخب کریں';
+  73: String get quranTranslationLanguage => 'قرآن کا ترجمہ زبان';
+  76: String get selectTranslationLanguage => 'ترجمہ کی زبان منتخب کریں...';
+  79: String get quranTranslationBook => 'قرآن کا ترجمہ کتاب';
+  82: String get selectTranslationBook => 'ترجمہ کی کتاب منتخب کریں...';
+  85: String get quranTafsirLanguage => 'قرآن کی تفسیر زبان';
+  88: String get selectTafsirLanguage => 'تفسیر کی زبان منتخب کریں...';
+  91: String get quranTafsirBook => 'قرآن کی تفسیر کتاب';
+  94: String get selectTafsirBook => 'تفسیر کی کتاب منتخب کریں...';
+  97: String get quranScriptAndStyle => 'قرآن کا رسم الخط اور انداز';
+  100: String get justAMoment => 'ایک لمحہ...';
+  108: String get success => 'کامیابی';
+  111: String get retry => 'دوبارہ کوشش کریں';
+  115: 'وسائل ڈاؤن لوڈ کرنے میں ناکام...\nکچھ غلط ہو گیا';
+  119: 'قرآن کی تقسیم شدہ تلاوت ڈاؤن لوڈ ہو رہی ہے';
+  123: 'قرآن کی تقسیم شدہ تلاوت پر عمل ہو رہا ہے';
+  126: String get footnote => 'فٹ نوٹ';
+  129: String get tafsir => 'تفسیر';
+  132: String get wordByWord => 'لفظ بہ لفظ';
+  136: 'براہ مہربانی مطلوبہ آپشن منتخب کریں';
+  139: String get rememberHomeTab => 'ہوم ٹیب یاد رکھیں';
+  143: 'ایپ ہوم اسکرین میں آخری کھولی گئی ٹیب کو یاد رکھے گی۔';
+  146: String get wakeLock => 'ویک لاک';
+  149: String get wakeLockSubtitle => 'اسکرین کو خود بخود بند ہونے سے روکیں۔';
+  152: String get settings => 'ترتیبات';
+  155: String get appTheme => 'ایپ کا تھیم';
+  158: String get quranStyle => 'قرآن کا انداز';
+  161: String get changeTheme => 'تھیم تبدیل کریں';
+  164: String get verseCount => 'آیات کی تعداد: ';
+  167: String get translation => 'ترجمہ';
+  170: String get tafsirNotFound => 'نہیں ملا';
+  173: String get moreInfo => 'مزید معلومات';
+  176: String get playAudio => 'آڈیو چلائیں';
+  179: String get preview => 'پیش نظارہ';
+  182: String get loading => 'لوڈ ہو رہا ہے...';
+  185: String get errorFetchingAddress => 'پتہ حاصل کرنے میں خرابی';
+  188: String get addressNotAvailable => 'پتہ دستیاب نہیں ہے';
+  191: String get latitude => 'عرض البلد: ';
+  194: String get longitude => 'طول البلد: ';
+  197: String get name => 'نام: ';
+  200: String get location => 'مقام: ';
+  203: String get parameters => 'پیرامیٹرز: ';
+  206: String get selectCalculationMethod => 'حساب کا طریقہ منتخب کریں';
+  209: String get shareSelectAyahs => 'منتخب آیات شیئر کریں';
+  212: String get selectionEmpty => 'انتخاب خالی ہے';
+  216: 'تصویر تیار ہو رہی ہے... براہ مہربانی انتظار کریں';
+  219: String get asImage => 'تصویر کی صورت میں';
+  222: String get asText => 'متن کی صورت میں';
+  225: String get playFromSelectedAyah => 'منتخب آیت سے چلائیں';
+  228: String get toTafsir => 'تفسیر کی طرف';
+  231: String get selectAyah => 'آیت منتخب کریں';
+  234: String get toAyah => 'آیت کی طرف';
+  237: String get searchForASurah => 'سورہ تلاش کریں';
+  240: String get bugReportTitle => 'بگ رپورٹ';
+  243: String get audioCached => 'آڈیو کیچڈ';
+  246: String get others => 'دیگر';
+  250: 'قرآن|ترجمہ|آیت، ایک کو فعال کرنا ضروری ہے';
+  253: String get quranFontSize => 'قرآن کا فونٹ سائز';
+  256: String get quranLineHeight => 'قرآن کی لائن ہائیٹ';
+  259: String get translationAndTafsirFontSize => 'ترجمہ اور تفسیر کا فونٹ سائز';
+  262: String get quranAyah => 'قرآن کی آیت';
+  265: String get topToolbar => 'اوپر کا ٹول بار';
+  268: String get keepOpenWordByWord => 'لفظ بہ لفظ کھلا رکھیں';
+  271: String get wordByWordHighlight => 'لفظ بہ لفظ ہائی لائٹ';
+  274: String get quranScriptSettings => 'قرآن کے رسم الخط کی ترتیبات';
+  282: String get pageNumber => 'صفحہ: ';
+  285: String get quranResources => 'قرآن کے وسائل';
+  289: return 'زبان \'$name\' پہلے سے منتخب ہے۔';
+  293: String get unableToGetCompassData => 'کمپس کا ڈیٹا حاصل کرنے میں ناکام';
+  296: String get deviceDoesNotHaveSensors => 'ڈیوائس میں سینسرز نہیں ہیں!';
+  299: String get north => 'شمال';
+  302: String get east => 'مشرق';
+  305: String get south => 'جنوب';
+  308: String get west => 'مغرب';
+  311: String get address => 'پتہ: ';
+  314: String get change => 'تبدیل کریں';
+  317: String get calculationMethod => 'حساب کا طریقہ: ';
+  320: String get downloadPrayerTime => 'نماز کے اوقات ڈاؤن لوڈ کریں';
+  323: String get calculationMethodsListEmpty => 'حساب کے طریقوں کی فہرست خالی ہے۔';
+  327: 'مقام کے ڈیٹا کے ساتھ کوئی حساب کا طریقہ نہیں ملا۔';
+  330: String get prayerSettings => 'نماز کی ترتیبات';
+  333: String get reminderSettings => 'یاد دہانی کی ترتیبات';
+  336: String get adjustReminderTime => 'یاد دہانی کا وقت ایڈجسٹ کریں';
+  339: String get enforceAlarmSound => 'الارم کی آواز کو نافذ کریں';
+  343: 'اگر فعال ہو تو، یہ فیچر الارم کو یہاں سیٹ کی گئی والیوم پر چلائے گا، چاہے آپ کے فون کی آواز کم ہو۔ یہ یقینی بناتا ہے کہ آپ کم فون والیوم کی وجہ سے الارم مس نہ کریں۔';
+  346: String get volume => 'والیوم';
+  349: String get atPrayerTime => 'نماز کے وقت پر';
+  353: return '$minutes منٹ پہلے';
+  358: return '$minutes منٹ بعد';
+  363: return '$prayerName کا وقت $prayerTime ہے';
+  368: return '$prayerName کا وقت ہے';
+  372: String get stopTheAdhan => 'اذان روکیں';
+  376: return '$date خالی ملا';
+  380: String get today => 'آج';
+  383: String get left => 'باقی';
+  387: return '$prayerName کے لیے یاد دہانی شامل کی گئی';
+  392: 'اس فیچر کو استعمال کرنے کے لیے نوٹیفیکیشن کی اجازت دیں';
+  396: return '$prayerName کے لیے یاد دہانی ہٹا دی گئی';
+  400: String get getPrayerTimesAndQibla => 'نماز کے اوقات اور قبلہ حاصل کریں';
+  404: 'کسی بھی دیے گئے مقام کے لیے نماز کے اوقات اور قبلہ کا حساب لگائیں۔';
+  407: String get getFromGPS => 'جی پی ایس سے حاصل کریں';
+  410: String get or => 'یا';
+  413: String get selectYourCity => 'اپنا شہر منتخب کریں';
+  417: 'نوٹ: اگر آپ جی پی ایس استعمال نہیں کرنا چاہتے یا محفوظ محسوس نہیں کرتے، تو آپ اپنا شہر منتخب کر سکتے ہیں۔';
+  421: 'مقام کے وسائل ڈاؤن لوڈ ہو رہے ہیں...';
+  424: String get somethingWentWrong => 'کچھ غلط ہو گیا';
+  427: String get selectYourCountry => 'اپنا ملک منتخب کریں';
+  430: String get searchForACountry => 'ملک تلاش کریں';
+  433: String get selectYourAdministrator => 'اپنا ایڈمنسٹریٹر منتخب کریں';
+  436: String get searchForAnAdministrator => 'ایڈمنسٹریٹر تلاش کریں';
+  439: String get searchForACity => 'شہر تلاش کریں';
+  443: 'براہ مہربانی مقام کی سروس فعال کریں';
+  446: String get donateUs => 'ہمیں عطیہ دیں';
+  449: String get underDevelopment => 'ترقی کے مراحل میں';
+  452: String get versionLoading => 'لوڈ ہو رہا ہے...';
+  455: String get alQuran => 'القرآن';
+  458: String get mainMenu => 'مین مینو';
+  461: String get notes => 'نوٹس';
+  464: String get pinned => 'پن کیے گئے';
+  467: String get jumpToAyah => 'آیت پر جائیں';
+  470: String get shareMultipleAyah => 'کئی آیات شیئر کریں';
+  473: String get shareThisApp => 'یہ ایپ شیئر کریں';
+  476: String get giveRating => 'ریٹنگ دیں';
+  479: String get bugReport => 'بگ رپورٹ';
+  482: String get privacyPolicy => 'پرائیویسی پالیسی';
+  485: String get aboutTheApp => 'ایپ کے بارے میں';
+  488: String get resetTheApp => 'ایپ ری سیٹ کریں';
+  491: String get resetAppWarningTitle => 'ایپ ڈیٹا ری سیٹ کریں';
+  495: 'کیا آپ واقعی ایپ ری سیٹ کرنا چاہتے ہیں؟ آپ کا تمام ڈیٹا ضائع ہو جائے گا، اور آپ کو ایپ کو شروع سے سیٹ اپ کرنا پڑے گا۔';
+  498: String get cancel => 'منسوخ کریں';
+  501: String get reset => 'ری سیٹ';
+  504: String get shareAppSubject => 'یہ القرآن ایپ چیک کریں!';
+  508: return 'السلام علیکم! یہ القرآن ایپ روزانہ پڑھنے اور غور و فکر کے لیے چیک کریں۔ یہ اللہ کے کلام سے جڑنے میں مدد کرتی ہے۔ یہاں سے ڈاؤن لوڈ کریں: $appLink';
+  512: String get openDrawerTooltip => 'ڈراور کھولیں';
+  515: String get quran => 'قرآن';
+  518: String get prayer => 'نماز';
+  521: String get qibla => 'قبلہ';
+  524: String get audio => 'آڈیو';
+  527: String get surah => 'سورہ';
+  530: String get pages => 'صفحات';
+  533: String get note => 'نوٹ:';
+  536: String get linkedAyahs => 'منسلک آیات:';
+  540: 'یہ نوٹ کلیکشن خالی ہے۔\nیہاں دیکھنے کے لیے کچھ نوٹس شامل کریں۔';
+  544: 'ابھی تک اس کلیکشن میں کوئی آیات پن نہیں کی گئیں۔\nیہاں دیکھنے کے لیے آیات پن کریں۔';
+  547: String get noContentAvailable => 'کوئی مواد دستیاب نہیں ہے۔';
+  551: return 'کلیکشنز لوڈ کرنے میں ناکام: $error';
+  556: return '$collectionType نام سے تلاش کریں...';
+  560: String get sortBy => 'ترتیب سے';
+  564: return 'ابھی تک کوئی $collectionType شامل نہیں کیا گیا';
+  569: return '$count پن کیے گئے آئٹمز';
+  574: return '$count نوٹس';
+  578: String get emptyNameNotAllowed => 'خالی نام کی اجازت نہیں ہے';
+  582: return '$collectionName میں اپ ڈیٹ کیا گیا';
+  586: String get changeName => 'نام تبدیل کریں';
+  589: String get changeColor => 'رنگ تبدیل کریں';
+  592: String get colorUpdated => 'رنگ اپ ڈیٹ ہو گیا';
+  596: return '$collectionName حذف کر دیا گیا';
+  600: String get delete => 'حذف کریں';
+  603: String get save => 'محفوظ کریں';
+  606: String get collectionNameCannotBeEmpty => 'کلیکشن کا نام خالی نہیں ہو سکتا۔';
+  609: String get addedNewCollection => 'نئی کلیکشن شامل کی گئی';
+  613: return '$count آیت';
+  617: String get byNameAtoZ => 'نام A-Z';
+  620: String get byNameZtoA => 'نام Z-A';
+  623: String get byElementNumberAscending => 'عنصر نمبر بڑھتا ہوا';
+  626: String get byElementNumberDescending => 'عنصر نمبر گھٹتا ہوا';
+  629: String get byUpdateDateAscending => 'اپ ڈیٹ کی تاریخ بڑھتی ہوئی';
+  632: String get byUpdateDateDescending => 'اپ ڈیٹ کی تاریخ گھٹتی ہوئی';
+  635: String get byCreateDateAscending => 'تخلیق کی تاریخ بڑھتی ہوئی';
+  638: String get byCreateDateDescending => 'تخلیق کی تاریخ گھٹتی ہوئی';
+  641: String get translationNotFound => 'ترجمہ نہیں ملا';
+  644: String get translationTitle => 'ترجمہ:';
+  647: String get footNoteTitle => 'فٹ نوٹ:';
+  650: String get wordByWordTranslation => 'لفظ بہ لفظ ترجمہ:';
+  653: String get tafsirButton => 'تفسیر';
+  656: String get shareButton => 'شیئر';
+  659: String get addNoteButton => 'نوٹ شامل کریں';
+  662: String get pinToCollectionButton => 'کلیکشن میں پن کریں';
+  665: String get shareAsText => 'متن کی صورت میں شیئر کریں';
+  668: String get copiedWithTafsir => 'تفسیر کے ساتھ کاپی کیا گیا';
+  671: String get shareAsImage => 'تصویر کی صورت میں شیئر کریں';
+  674: String get shareWithTafsir => 'تفسیر کے ساتھ شیئر کریں';
+  677: String get notFound => 'نہیں ملا';
+  680: String get noteContentCannotBeEmpty => 'نوٹ کا مواد خالی نہیں ہو سکتا۔';
+  683: String get noteSavedSuccessfully => 'نوٹ کامیابی سے محفوظ ہو گیا!';
+  686: String get selectCollections => 'کلیکشنز منتخب کریں';
+  689: String get addNote => 'نوٹ شامل کریں';
+  692: String get writeCollectionName => 'کلیکشن کا نام لکھیں...';
+  696: 'ابھی تک کوئی کلیکشن نہیں۔ ایک نئی شامل کریں!';
+  699: String get pleaseWriteYourNoteFirst => 'براہ مہربانی پہلے اپنا نوٹ لکھیں۔';
+  702: String get noCollectionSelected => 'کوئی کلیکشن منتخب نہیں کی گئی';
+  705: String get saveNote => 'نوٹ محفوظ کریں';
+  708: String get nextSelectCollections => 'اگلا: کلیکشنز منتخب کریں';
+  711: String get addToPinned => 'پن کیے گئے میں شامل کریں';
+  714: String get pinnedSavedSuccessfully => 'پن کامیابی سے محفوظ ہو گیا!';
+  717: String get savePinned => 'پن محفوظ کریں';
+  720: String get closeAudioController => 'آڈیو کنٹرولر بند کریں';
+  723: String get previous => 'پچھلا';
+  726: String get rewind => 'پیچھے کریں';
+  729: String get fastForward => 'آگے کریں';
+  732: String get playNextAyah => 'اگلی آیت چلائیں';
+  735: String get repeat => 'دہرائیں';
+  738: String get playAsPlaylist => 'پلے لسٹ کی طرح چلائیں';
+  742: return 'انداز: $style';
+  746: String get stopAndClose => 'روکیں اور بند کریں';
+  749: String get play => 'چلائیں';
+  752: String get pause => 'روکیں';
+  755: String get selectReciter => 'قاری منتخب کریں';
+  759: return 'ماخذ: $source';
+  763: String get newText => 'نیا';
+  766: String get more => 'مزید: ';
+  769: String get cacheNotFound => 'کیچ نہیں ملا';
+  772: String get cacheSize => 'کیچ کا سائز';
+  776: return 'خرابی: $error';
+  780: String get clean => 'صاف کریں';
+  783: String get lastModified => 'آخری ترمیم';
+  786: String get oneYearAgo => '1 سال پہلے';
+  790: return '$number مہینے پہلے';
+  795: return '$number ہفتے پہلے';
+  800: return '$number دن پہلے';
+  805: return '$hour گھنٹے پہلے';
+  809: String get aboutAlQuran => 'القرآن کے بارے میں';
+  812: String get appFullName => 'القرآن (تفسیر، نماز، قبلہ، آڈیو)';
+  816: 'ایک جامع اسلامی ایپلیکیشن اینڈرائیڈ، آئی او ایس، میک او ایس، ویب، لینکس اور ونڈوز کے لیے، جو قرآن کی تفسیر اور متعدد تراجم (بشمول لفظ بہ لفظ) کے ساتھ پڑھنے، دنیا بھر کے نماز کے اوقات نوٹیفیکیشنز کے ساتھ، قبلہ کمپاس، اور سنکرونائزڈ لفظ بہ لفظ آڈیو تلاوت پیش کرتی ہے۔';
+  820: 'نوٹ: قرآن کے متن، تفسیر، تراجم، اور آڈیو وسائل Quran.com، Everyayah.com، اور دیگر تصدیق شدہ اوپن سورس سے لیے گئے ہیں۔';
+  824: 'یہ ایپ اللہ کی خوشنودی حاصل کرنے کے لیے بنائی گئی ہے۔ اس لیے یہ مکمل طور پر اور ہمیشہ ایڈ فری رہے گی۔';
+  827: String get coreFeatures => 'بنیادی فیچرز';
+  831: 'القرآن v3 کے کلیدی فنکشنز کو دریافت کریں جو آپ کی روزانہ اسلامی عبادات کے لیے ایک ناگزیر ٹول بناتے ہیں:';
+  834: String get prayerTimesTitle => 'نماز کے اوقات اور الرٹس';
+  838: 'دنیا بھر کے کسی بھی مقام کے لیے درست نماز کے اوقات مختلف حساب کے طریقوں کا استعمال کرتے ہوئے۔ اذان نوٹیفیکیشنز کے ساتھ یاد دہانیاں سیٹ کریں۔';
+  841: String get qiblaDirectionTitle => 'قبلہ کی سمت';
+  845: 'واضح اور درست کمپاس ویو کے ساتھ قبلہ کی سمت آسانی سے تلاش کریں۔';
+  848: String get translationTafsirTitle => 'قرآن کا ترجمہ اور تفسیر';
+  852: '69 زبانوں میں 120+ ترجمہ کی کتابیں (بشمول لفظ بہ لفظ) اور 30+ تفسیر کی کتابیں حاصل کریں۔';
+  855: String get wordByWordAudioTitle => 'لفظ بہ لفظ آڈیو اور ہائی لائٹنگ';
+  859: 'ایک immersive لرننگ تجربے کے لیے سنکرونائزڈ لفظ بہ لفظ آڈیو تلاوت اور ہائی لائٹنگ کے ساتھ ساتھ چلیں۔';
+  862: String get ayahAudioRecitationTitle => 'آیت کی آڈیو تلاوت';
+  866: '40+ مشہور قاریوں سے مکمل آیت کی تلاوت سنیں۔';
+  869: String get notesCloudBackupTitle => 'نوٹس کلاؤڈ بیک اپ کے ساتھ';
+  873: 'ذاتی نوٹس اور غور و فکر محفوظ کریں، کلاؤڈ پر محفوظ بیک اپ (فیچر ترقی کے مراحل میں/جلد آ رہا ہے)۔';
+  876: String get crossPlatformSupportTitle => 'کراس پلیٹ فارم سپورٹ';
+  880: 'اینڈرائیڈ، ویب، لینکس، اور ونڈوز پر سپورٹڈ۔';
+  883: String get backgroundAudioPlaybackTitle => 'بیک گراؤنڈ آڈیو پلے بیک';
+  887: 'ایپ بیک گراؤنڈ میں ہونے پر بھی قرآن کی تلاوت سنتے رہیں۔';
+  890: String get audioDataCachingTitle => 'آڈیو اور ڈیٹا کیچنگ';
+  894: 'آف لائن صلاحیتوں اور بہتر پلے بیک کے لیے مضبوط آڈیو اور قرآن ڈیٹا کیچنگ۔';
+  897: String get minimalisticInterfaceTitle => 'منیملسٹک اور کلین انٹرفیس';
+  901: 'یوزر تجربے اور پڑھنے کی آسانی پر توجہ کے ساتھ نیویگیٹ کرنے میں آسان انٹرفیس۔';
+  904: String get optimizedPerformanceTitle => 'آپٹمائزڈ پرفارمنس اور سائز';
+  908: 'ایک فیچر سے بھرپور ایپلیکیشن جو ہلکی اور پرفارمنٹ ہونے کے لیے ڈیزائن کی گئی ہے۔';
+  911: String get languageSupport => 'زبان کی سپورٹ';
+  915: 'یہ ایپلیکیشن عالمی سامعین کے لیے قابل رسائی ہونے کے لیے ڈیزائن کی گئی ہے جس میں درج ذیل زبانوں کی سپورٹ ہے (اور مزید مسلسل شامل کی جا رہی ہیں):';
+  918: String get technologyAndResources => 'ٹیکنالوجی اور وسائل';
+  922: 'یہ ایپ جدید ٹیکنالوجیز اور قابل اعتماد وسائل کا استعمال کرتے ہوئے بنائی گئی ہے:';
+  925: String get flutterFrameworkTitle => 'فلٹر فریم ورک';
+  929: 'فلٹر کے ساتھ بنائی گئی ایک خوبصورت، نیٹولی کمپائلڈ، ملٹی پلیٹ فارم تجربے کے لیے ایک سنگل کوڈ بیس سے۔';
+  932: String get advancedAudioEngineTitle => 'ایڈوانسڈ آڈیو انجن';
+  936: 'just_audio اور just_audio_background فلٹر پیکیجز سے چلنے والا مضبوط آڈیو پلے بیک اور کنٹرول۔';
+  939: String get reliableQuranDataTitle => 'قابل اعتماد قرآن ڈیٹا';
+  943: 'القرآن کے متن، تراجم، تفاسیر، اور آڈیو تصدیق شدہ اوپن APIs اور ڈیٹا بیسز جیسے Quran.com اور Everyayah.com سے لیے گئے ہیں۔';
+  946: String get prayerTimeEngineTitle => 'نماز کے وقت کا انجن';
+  950: 'درست نماز کے اوقات کے لیے قائم شدہ حساب کے طریقے استعمال کرتا ہے۔ نوٹیفیکیشنز flutter_local_notifications اور بیک گراؤنڈ ٹاسکس سے ہینڈل کیے جاتے ہیں۔';
+  953: String get crossPlatformSupport => 'کراس پلیٹ فارم سپورٹ';
+  957: 'مختلف پلیٹ فارمز پر بغیر کسی رکاوٹ کے رسائی حاصل کریں:';
+  960: String get android => 'اینڈرائیڈ';
+  963: String get ios => 'آئی او ایس';
+  966: String get macos => 'میک او ایس';
+  969: String get web => 'ویب';
+  972: String get linux => 'لینکس';
+  975: String get windows => 'ونڈوز';
+  978: String get ourLifetimePromise => 'ہمارا لائف ٹائم وعدہ';
+  982: 'میں ذاتی طور پر اس ایپلیکیشن کی لائف ٹائم سپورٹ اور مینٹیننس فراہم کرنے کا وعدہ کرتا ہوں، ان شاء اللہ۔ میرا مقصد یہ یقینی بنانا ہے کہ یہ ایپ امت کے لیے آنے والے سالوں میں ایک مفید وسیلہ رہے۔';
+  985: String get fajr => 'فجر';
+  988: String get sunrise => 'طلوع آفتاب';
+  991: String get noon => 'دوپہر';
+  994: String get dhuhr => 'ظہر';
+  997: String get asr => 'عصر';
+  1000: String get sunset => 'غروب آفتاب';
+  1003: String get maghrib => 'مغرب';
+  1006: String get isha => 'عشاء';
+  1009: String get midnight => 'نصف شب';
+  1012: String get alarm => 'الارم';
+  1015: String get notification => 'نوٹیفیکیشن';
+  1023: return '$subAdministrativeArea، $administrativeArea، $country';
+  1027: String get quranScriptTajweed => 'تجوید';
+  1030: String get quranScriptUthmani => 'عثمانی';
+  1033: String get quranScriptIndopak => 'انڈو پاک';
+  1036: String get sajdaAyah => 'سجدہ کی آیت';
+  1039: String get required => 'ضروری';
+  1042: String get optional => 'اختیاری';
+  1046: 'نوٹ: شیڈولڈ نوٹیفیکیشن یا یاد دہانی آپ کے فون کی OS بیک گراؤنڈ پروسیس پابندیوں کی وجہ سے مس ہو سکتی ہے۔ مثال کے طور پر: Vivo کی Origin OS، Samsung کی One UI، Oppo کی ColorOS وغیرہ کبھی کبھی شیڈولڈ نوٹیفیکیشن یا یاد دہانی کو ختم کر دیتے ہیں۔ براہ مہربانی اپنے OS کی ترتیبات چیک کریں تاکہ ایپ کو بیک گراؤنڈ پروسیس سے محدود نہ کیا جائے۔';
+  1049: String get scrollWithRecitation => 'تلاوت کے ساتھ اسکرول کریں';
+  1052: String get quickAccess => 'فوری رسائی';
+  1055: String get initiallyScrollAyah => 'شروع میں آیت پر اسکرول کریں';
+  1058: String get tajweedGuide => 'تجوید گائیڈ';
+  1062: 'فعال ہونے پر، قرآن کی آیت آڈیو تلاوت کے ساتھ خود بخود اسکرول ہو گی۔';
+  1079: String get configuration => 'کنفیگریشن';
+  1082: String get restoreFromBackup => 'بیک اپ سے بحال کریں';
+  1085: String get history => 'تاریخ';
+  1088: String get search => 'تلاش';
+  1091: String get useAudioStream => 'آڈیو اسٹریم استعمال کریں';
+  1095: 'انٹرنیٹ سے براہ راست آڈیو اسٹریم کریں بجائے ڈاؤن لوڈ کرنے کے۔';
+  1099: 'آف لائن استعمال کے لیے آڈیو ڈاؤن لوڈ کریں اور ڈیٹا کی کھپت کم کریں۔';
+  1102: String get audioSettings => 'آڈیو ترتیبات';
+  1105: String get playbackSpeed => 'پلے بیک کی رفتار';
+  1108: String get playbackSpeedDesc => 'قرآن کی تلاوت کی رفتار ایڈجسٹ کریں۔';
+  1112: 'براہ مہربانی موجودہ ڈاؤن لوڈ ختم ہونے کا انتظار کریں۔';
+  1115: String get areYouSure => 'کیا آپ یقینی ہیں؟';
+  1118: String get checkYourInternetConnection => 'اپنا انٹرنیٹ کنکشن چیک کریں۔';
+  1122: return '$totalVersesCount آیات میں سے $requiredDownload ڈاؤن لوڈ کرنے کی ضرورت ہے۔';
+  1126: String get download => 'ڈاؤن لوڈ';
+  1129: String get audioDownload => 'آڈیو ڈاؤن لوڈ';
+  1132: String get am => 'صبح';
+  1135: String get pm => 'شام';
+  1138: String get optimizingQuranScript => 'قرآن کے رسم الخط کو آپٹمائز کر رہے ہیں';
+  1141: String get supportOnGithub => 'گٹ ہب پر حمایت';
+  1144: String get forbiddenSalatTimes => 'ممنوعہ نماز کے اوقات';
+  1147: String get prayerTimes => 'نماز کے اوقات';
+  1150: String get hanafi => 'حنفی';
+  1153: String get shafie => 'شافعی';
+  1156: String get suhurEnd => 'سحری کا اختتام';
+  1159: String get iftarStart => 'افطار کا وقت';
+  1162: String get tahajjudStart => 'تہجد کی شروعات';
+  1165: String get tahajjud => 'تہجد';
+  1168: String get dhuha => 'چاشت';
+### lib\main.dart
+  801: 'مسح البيانات هيحل المشكلة لكن هيشيل التفاسير والترجمات المحملة',
+### lib\src\core\audio\cubit\ayah_repeat_cubit.dart
+  71: : "تكرار الآية $currentRepetition/$repeatCount";
+  75: : "تكرار النطاق $currentRepetition/$repeatCount";
+### lib\src\core\audio\player\audio_player_manager.dart
+  423: unawaited(_uiBridge?.showPlayerError("فشل تحميل الصوت لهذه الآية. تأكد من اتصال الإنترنت أو جرّب قارئ آخر.") ?? Future<void>.value());
+  450: unawaited(_uiBridge?.showPlayerError("فشل تشغيل الصوت. تأكد من اتصال الإنترنت أو جرّب قارئ آخر.") ?? Future<void>.value());
+  557: unawaited(_uiBridge?.showPlayerError("فشل تشغيل القائمة. تأكد من اتصال الإنترنت أو جرّب قارئ آخر.") ?? Future<void>.value());
+### lib\src\core\audio\services\offline_audio_service.dart
+  69: return metaDataSurah[surahNumber.toString()]?["name"] ?? "سورة $surahNumber";
+  71: return "سورة $surahNumber";
+  183: final errorMsg = skipped404 > 0 ? "تخطي $skipped404 آية غير متاحة" : null;
+### lib\src\core\notifications\khatma_notification_service.dart
+  91: body += "\nلقد توقفت عند الصفحة رقم $lastPage.";
+  131: body += "\nلقد توقفت عند الصفحة رقم $lastPage.";
+### lib\src\core\notifications\wahy_notification_service.dart
+  229: body += "\nتوقفت عند الصفحة $lastPage";
+  271: body += "\nآخر صفحة: $lastPage";
+  338: body: "﴿ إِنَّ مَعَ الْعُسْرِ يُسْرًا ﴾\n📍 الشرح: ٦",
+  710: : "\nالموقع: $locationLabel";
+  712: return "حان الآن وقت ${_prayerName(prayer)}.$suffix".trim();
+  714: return "باقي $minutesBefore دقيقة على ${_prayerName(prayer)}.$suffix"
+### lib\src\core\reading_stats\reading_stats_cubit.dart
+  78: if (hrs > 0) return "$hrs ساعة $remMins دقيقة";
+  79: if (mins > 0) return "$mins دقيقة";
+  80: return "$secondsToday ثانية";
+### lib\src\core\services\ayah_of_the_day_service.dart
+  140: if (time == null) return "٠٠:٠٠";
+  386: const arabics = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+### lib\src\core\services\remote_font_loader.dart
+  43: preview: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+  51: preview: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ',
+  59: preview: 'الرَّحْمَٰنِ الرَّحِيمِ',
+  67: preview: 'مَالِكِ يَوْمِ الدِّينِ',
+  75: preview: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ',
+  83: preview: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ',
+  91: preview: 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ',
+  99: preview: 'غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ',
+  107: preview: 'وَلَا الضَّالِّينَ',
+  115: preview: 'قُلْ هُوَ اللَّهُ أَحَدٌ',
+  284: debugPrint('❌ لم يتم العثور على رابط الخط في CSS');
+  332: debugPrint('❌ لم يتم اختيار ملف');
+  338: debugPrint('❌ مسار الملف غير صالح');
+  387: debugPrint('📥 بدء تحميل خطوط القرآن...');
+  393: debugPrint('✅ انتهى تحميل خطوط القرآن');
+  398: debugPrint('📥 بدء تحميل خطوط التطبيق...');
+  404: debugPrint('✅ انتهى تحميل خطوط التطبيق');
+  479: debugPrint('🗑️ تم حذف كل الخطوط');
+### lib\src\core\unified_quran_settings\quran_settings_bottom_sheet.dart
+  132: subtitle: "اختر من الخلفيات الجاهزة أو أضف خلفيتك الخاصة.",
+  144: "لون إبراز الكلمة أو الآية أثناء التفاعل أو الاستماع.",
+  320: const TextSpan(text: "ٱهْدِنَا "),
+  322: text: "ٱلصِّرَٰطَ",
+  329: const TextSpan(text: " ٱلْمُسْتَقِيمَ"),
+  1136: label: "مخصصة ${i + 1}",
+### lib\src\features\hifz\presentation\hifz_dashboard_screen.dart
+  103: subtitle: '${state.dueForReview.length} ${isRtl ? 'سور' : 'surahs'}',
+  111: subtitle: '${state.allProgress.length} ${isRtl ? 'سور' : 'surahs'}',
+### lib\src\resources\quran_resources\language_resources.dart
+  223: "pashto": "پښتو",
+### lib\src\resources\quran_resources\meaning_of_surah.dart
+  30: if (surahNameLocalization.isEmpty) return "سورة $index";
+  36: if (data == null) return "سورة $index";
+  38: if (index < 1 || index > list.length) return "سورة $index";
+  44: return "سورة $index";
+  47: if (index < 1 || index > list.length) return "سورة $index";
+### lib\src\resources\quran_resources\resource_metadata.dart
+  33: description: "من أشهر التفاسير بالمأثور، يعتمد على الأحاديث والآثار",
+  43: description: "تفسير يركز على الأحكام الفقهية المستنبطة من الآيات",
+  97: description: "تفسیر عصری جو قرآن کی روحانی اور عملی تعلیمات پر زور دیتی ہے",
+  112: description: "عصری تفسیر جو روحانی اور عملی رہنمائی پر زور دیتی ہے",
+  119: description: "تفسیر مختصر معاصر که تفاسیر کلاسیک را خلاصه می‌کند",
+### lib\src\resources\translation\languages.dart
+  151: native: "پښتو",
+### lib\src\screen\about\about_the_app.dart
+  34: () => _appVersion = "الإصدار ${info.version} (${info.buildNumber})",
+  223: "هذا العمل صدقة جارية خالصة لوجه الله تعالى. التطبيق مجاني بالكامل، لا يحتوي على إعلانات، ومتاح للجميع للنفع والانتفاع بكتاب الله.",
+### lib\src\screen\azkar\azkar_categories_screen.dart
+  81: _errorMessage = "حصل خطأ أثناء تحميل الأذكار: $e";
+  259: "$count ذكر",
+### lib\src\screen\azkar\azkar_detail_screen.dart
+  67: "تم الانتهاء من ${widget.categoryName}",
+  126: "الذكر ${_currentIndex + 1} من ${widget.azkarList.length}",
+  446: "اسحب الشريط لتكبير أو تصغير الخط. سيتم حفظ الإعداد تلقائياً.",
+### lib\src\screen\azkar\azkar_share_screen.dart
+  36: elegant('أنيق', 'dark_royal', 'royal', 28, true, false, true),
+  37: minimal('مُبسّط', 'glass_light', 'minimalist', 24, false, false, false),
+  38: viral('ستوري', 'sunset', 'insta_quote', 32, true, true, true),
+  39: classic('كلاسيكي', 'glass_dark', 'classic', 26, true, true, true),
+  40: nature('هادئ', 'emerald_gradient', 'zen', 24, true, false, true);
+  628: content: Text("حصل خطأ: $e", textDirection: TextDirection.rtl),
+  874: "اختيار الخط هنا بيأثر على النص الرئيسي (لو ماحددتش خطوط مختلفة لكل عنصر تحت).",
+  2579: "كبر وصغر واسحب الصورة لمكان مناسب. التعديل بيتحفظ تلقائيًا بعد ما تسيب الزوم.",
+### lib\src\screen\collections\collection_content_view.dart
+  175: "$surahName: الآية $verseNum",
+### lib\src\screen\custom_playlist\custom_playlist_screen.dart
+  246: content: Text("هل تريد حذف \"${playlist.name}\"؟", style: TextStyle(color: text)),
+  342: Text("${playlist.surahNumbers.length} سورة • ${playlist.reciter.name}", style: TextStyle(color: sub, fontSize: 12)),
+### lib\src\screen\location_handler\location_aquire.dart
+  76: "لتجربة متكاملة، يرجى تزويدنا بموقعك الجغرافي. سنقوم بحساب أوقات الصلاة بدقة فائقة وتحديد اتجاه القبلة لمكانك الحالي.",
+  208: "نحتاج للموقع فقط لحساب المواقيت واتجاه القبلة، ولا يتم مشاركته مع أي جهة خارجية.",
+### lib\src\screen\mushaf\index\aya_index_page.dart
+  215: "$surahName: الآية $verseText",
+  332: "$surahName: الآية $verseNumber",
+### lib\src\screen\mushaf\mushaf_pronunciation_extension.dart
+  20: .replaceAll(RegExp(r"[0-9٠-٩]+"), "")
+  111: "يتم تهيئة بيانات الكلمات لأول مرة فقط.\nهذا يحتاج اتصال بالإنترنت وقد يستغرق بضع ثوانٍ.",
+  332: "سورة ${getSurahNameArabic(surah)} • الآية $verse • ${words.length} كلمة",
+### lib\src\screen\mushaf\mushaf_screen.dart
+  1372: Text("الجزء ${_arabicOrdinalLocal(context, juzNumber)}", textDirection: TextDirection.rtl),
+  1385: final hizbLabel = "الحزب ${localizedNumber(context, hizbNumber)}";
+### lib\src\screen\mushaf\mushaf_share_extension.dart
+  5: const arabics = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+### lib\src\screen\mushaf\widgets\bookmarks_sheet.dart
+  100: subtitle = "$time ${getSurahNameArabic(parsed.surah)}: ${localizedNumber(ctx, parsed.verse)} - الصفحة ${localizedNumber(ctx, page)}";
+  102: subtitle = "${getSurahNameArabic(parsed.surah)}: ${localizedNumber(ctx, parsed.verse)} - الصفحة ${localizedNumber(ctx, page)}";
+  104: subtitle = "الصفحة ${localizedNumber(ctx, page)}";
+  186: "${preview.isEmpty ? key : preview}\nالصفحة ${localizedNumber(ctx, page)}",
+### lib\src\screen\mushaf\widgets\image_share\ayah_image_generator.dart
+  445: t = t.replaceAll(RegExp(r"[\s\u06DD\u06DD۝]+$"), "");
+  446: t = t.replaceAll(RegExp(r"[\s0-9٠-٩۰-۹]+$"), "");
+  452: const arabics = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+### lib\src\screen\mushaf\widgets\library_sheet_view.dart
+  105: const arabic = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+  115: r'[\u06D6-\u06ED\u0600-\u0605\u0610-\u061A\u06DE\u06DD\u08D4-\u08E1\u08E3-\u08FF\uFD3E\uFD3F\u06E9۩۞۩]+',
+  123: if (cleaned == '۩' || cleaned == '۞' || cleaned == '\u06E9') return true;
+  140: if (RegExp(r"^[0-9٠-٩]+$").hasMatch(cleaned)) return false;
+  190: .replaceAll("ـ", "")
+  199: .replaceAll(RegExp(r"[إأآٱ]"), "ا")
+  200: .replaceAll("ى", "ي")
+  201: .replaceAll("ؤ", "و")
+  202: .replaceAll("ئ", "ي")
+  203: .replaceAll("ة", "ه");
+  214: "و",
+  215: "ف",
+  216: "ب",
+  217: "ك",
+  218: "ل",
+  219: "س",
+  226: if (base.startsWith("ال") && base.length > 2) {
+  232: yield "$pال$base";
+  234: yield "ال$base";
+  317: "تعذر تحميل ${_wordInfoLabel(kind)} الآن، حاول مرة أخرى.",
+  449: if (RegExp(r"^[0-9٠-٩]+$").hasMatch(cleaned)) continue;
+  798: "اضغط على أي كلمة من الآية لتظهر ترجمتها ومعلوماتها فقط، وستظهر التبويبات تلقائيًا.",
+  919: "فعّل الإعراب والتحليل أولًا من إعدادات المصحف.",
+  1046: "فعّل تبويب الإعراب والتحليل من إعدادات المصحف ليظهر هذا المحتوى مباشرة داخل المكتبة.",
+  1372: message: "لا توجد بيانات متاحة لهذه الكلمة في هذا التبويب.",
+  1381: "الكلمة: ${info!.word}",
+  1426: "جاري تجهيز ${_wordInfoLabel(kind)}",
+  1446: "جاري التحميل... ${(progress * 100).toInt()}%",
+  1457: "تم تحميل ${_formatFileSize(transferredBytes, fallback: "0 MB")} من ${_formatFileSize(totalBytes, fallback: _fallbackSizeLabel(kind))}",
+  1467: "المتبقي ${_formatFileSize(remainingBytes, fallback: _fallbackSizeLabel(kind))}",
+  1505: "تحميل ${_wordInfoLabel(kind)}",
+  1592: "فعّل عرض التفاسير من إعدادات المصحف ليظهر هذا القسم تلقائيًا في المكتبة.",
+  1614: message: "لا توجد تفاسير مفعلة أو محملة لهذه الآية حاليًا.",
+### lib\src\screen\mushaf\widgets\notes_sheet.dart
+  138: "${text.isEmpty ? preview : text}\nالصفحة ${localizedNumber(ctx, page)}",
+### lib\src\screen\mushaf\widgets\rub_list_view.dart
+  135: "ربع ${localizedNumber(context, rubNumber)}",
+  144: "${getSurahNameArabic(surah)}: ${localizedNumber(context, verse)} · الصفحة ${localizedNumber(context, page)}",
+### lib\src\screen\mushaf\widgets\search_sheet.dart
+  236: "ابحث باسم كلمة أو بجزء من النص، وستظهر لك أقرب النتائج فورًا.",
+  301: "تم العثور على ${localizedNumber(context, results.length)} نتيجة",
+  392: "الآية ${localizedNumber(context, result.verse)}",
+### lib\src\screen\mushaf\widgets\starred_sheet.dart
+  110: "${preview.isEmpty ? key : preview}\nالصفحة ${localizedNumber(ctx, page)}",
+### lib\src\screen\mushaf\widgets\wahy_index_sheet.dart
+  177: "الصفحة ${localizedNumber(context, page)} · ${localizedNumber(context, s.versesCount)} آية",
+  421: "ربع ${localizedNumber(context, rubNumber)}",
+  430: "${getSurahNameArabic(surah)}: ${localizedNumber(context, verse)} · الصفحة ${localizedNumber(context, page)}",
+### lib\src\screen\offline_player\offline_player_screen.dart
+  131: "حمّل سور من تاب \"حمّل سورة\" للاستماع أوفلاين",
+  191: "${surahs.length} سورة · ${OfflineAudioService.formatBytes(surahs.fold(0, (sum, s) => sum + s.sizeBytes))}",
+  269: ? "${info.ayahCount} آية · ${OfflineAudioService.formatBytes(info.sizeBytes)}"
+  270: : "غير مكتمل (${info.ayahCount}/$ayahCount)",
+  594: "${entry.value.length} سورة · ${OfflineAudioService.formatBytes(totalBytes)}",
+  731: "سيتم تحميل 114 سورة للقارئ ${reciter.name}. قد يستغرق ذلك وقتاً ومساحة كبيرة.",
+  775: child: Text("عايز تروح للسورة وتشغلها من أولها، ولا تشغلها من مكانك الحالي؟", style: TextStyle(color: _sub(isDark))),
+  837: "سيتم حذف سورة ${qcf.getSurahNameArabic(info.surahNumber)} للقارئ ${info.reciterLabel} من التخزين",
+  867: "سيتم حذف سورة ${qcf.getSurahNameArabic(surahNum)} من التخزين",
+  896: "سيتم حذف جميع السور المحمّلة للقارئ ${reciter.name}",
+  922: "سيتم حذف جميع التلاوات المحمّلة من التخزين. لا يمكن التراجع عن هذا الإجراء.",
+### lib\src\screen\onboarding\premium_onboarding_screen.dart
+  311: "مصحف رقمي متكامل — صُمم بعناية ليكون رفيقك في تلاوة كتاب الله.",
+  553: "اختار خلفية المصحف اللي تريح عينك أثناء القراءة.",
+  642: "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ",
+  670: "ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ ۝ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ۝ مَـٰلِكِ يَوْمِ ٱلدِّينِ",
+  694: "اختار لون التظليل اللي يناسبك لإبراز الآيات أو الكلمات.",
+  744: const TextSpan(text: "إِنَّا أَعْطَيْنَاكَ "),
+  746: text: "ٱلْكَوْثَرَ",
+  751: const TextSpan(text: " ۝"),
+  825: "تفسير مبسّط محمّل مع التطبيق — لا يحتاج إنترنت",
+  907: "تقدر تغيّر كل الإعدادات دي بعدين من الإعدادات.",
+  996: "تقدر تعدّل مواعيد وإعدادات الإشعارات بالتفصيل من شاشة الإعدادات.",
+### lib\src\screen\onboarding\quick_start_demo_page.dart
+  248: "ده مناسب لو بتحب تدور وتقرأ تفسير وترجمة وتستخدم أدوات الآية كتير.",
+  261: body: "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ...",
+  267: line("الافتراضي: آية بآية — تقدر تقلب للمصحف من الهيدر فوق"),
+  269: line("التفسير والترجمة والبحث بيكونوا أقرب وأسهل"),
+  316: "الوضع البسيط (قراءة)",
+  322: "ده مناسب لو هدفك قراءة هادية وورد يومي بدون تشتيت.",
+  341: line("الافتراضي: المصحف — وتقدر تقلب لآية بآية من الهيدر فوق"),
+### lib\src\screen\onboarding\quick_start_onboarding_page.dart
+  130: "اختار النظام اللي يناسبك… وتقدر تغيّره بعدين من الهيدر فوق بسهولة.",
+  144: subtitle: "تدبر، بحث، تفسير، واستدلال — كل الأدوات جاهزة.",
+  147: "أنا بدوّر على آية في موضوع معيّن، وبقرأ التفسير والترجمة وبشاركها — فعايز كل الأدوات تكون قدامي.",
+  164: "أنا بفتح اقرأ وردي اليومي بس، ومش عايز قوائم كتير ولا تفاصيل أثناء القراءة.",
+  245: "اختار الثيم اللي يريح عينك. تقدر تغيّره في أي وقت من الإعدادات.",
+  742: ? "افتراضيًا هتبدأ على آية بآية، وتقدر تقلب للمصحف من زر الهيدر فوق."
+  743: : "افتراضيًا هتبدأ على المصحف، وتقدر تقلب لآية بآية من زر الهيدر فوق.";
+### lib\src\screen\prayer_time\sunnah_prayer_page.dart
+  113: "الصلاة هي الركن الثاني من أركان الإسلام، وهي أول ما يحاسب عليه العبد يوم القيامة. وقد أمر الله تعالى بإقامتها وحث النبي ﷺ على إتقانها وإحسانها.",
+  168: 'عن أبي هريرة رضي الله عنه قال: سمعت رسول الله ﷺ يقول: "أرأيتم لو أن نهراً بباب أحدكم يغتسل منه كل يوم خمس مرات، هل يبقى من درنه شيء؟" قالوا: لا يبقى من درنه شيء. قال: "فذلك مثل الصلوات الخمس، يمحو الله بهن الخطايا"',
+  981: statement: 'قال في كتاب الصلاة: "الصلاة قرة عيون المحبين، وسرور أرواح الموحدين، ولذة نفوس العارفين، وبستان العابدين، ولذة نفوس الخاشعين، وهي محك أحوال الصادقين".',
+  986: statement: 'قال في المجموع: "ينبغي للمصلي أن يحضر قلبه في جميع أقوال الصلاة وأفعالها، ويتدبر ما يقوله ويفعله، فإن ذلك روح الصلاة ولبها".',
+  991: statement: 'قال: "الصلاة عمود الإسلام، وهي الصلة بين العبد وربه، فينبغي للمسلم أن يعتني بها غاية العناية، وأن يؤديها على الوجه الذي شرعه الله تعالى".',
+  996: statement: 'قال: "الصلاة هي أعظم أركان الإسلام بعد الشهادتين، وهي عمود الدين، فمن أقامها فقد أقام الدين، ومن هدمها فقد هدم الدين".',
+  1001: statement: 'قال: "الصلاة أفضل الأعمال بعد الشهادتين، وهي أول ما يحاسب عليه العبد يوم القيامة، فإن صلحت صلح سائر عمله، وإن فسدت فسد سائر عمله".',
+  1006: 'الصلاة نور للمؤمن في الدنيا والآخرة، قال النبي ﷺ: "الصلاة نور" - رواه مسلم',
+  1007: 'الصلاة تنهى عن الفحشاء والمنكر، قال تعالى: "إِنَّ الصَّلَاةَ تَنْهَىٰ عَنِ الْفَحْشَاءِ وَالْمُنكَرِ" [العنكبوت: 45]',
+  1008: 'الصلاة كفارة للذنوب والخطايا، قال النبي ﷺ: "الصلوات الخمس، والجمعة إلى الجمعة، كفارات لما بينهن ما لم تغش الكبائر" - رواه مسلم',
+  1009: 'الصلاة سبب لدخول الجنة، قال النبي ﷺ: "من صلى البردين دخل الجنة" - متفق عليه',
+  1010: 'الصلاة في جماعة أفضل من صلاة الفذ بسبع وعشرين درجة - متفق عليه',
+  1011: 'المحافظة على الصلوات الخمس من علامات الإيمان وحسن الإسلام',
+  1012: 'الصلاة راحة للقلب وطمأنينة للنفس، قال النبي ﷺ: "أرحنا بها يا بلال" - رواه أبو داود',
+  1013: 'السجود أقرب ما يكون العبد من ربه، قال النبي ﷺ: "أقرب ما يكون العبد من ربه وهو ساجد" - رواه مسلم',
+  1014: 'الدعاء في السجود مستجاب، فينبغي الإكثار من الدعاء فيه',
+  1015: 'صلاة الليل شرف المؤمن، قال النبي ﷺ: "عليكم بقيام الليل فإنه دأب الصالحين قبلكم" - رواه الترمذي',
+### lib\src\screen\prayer_time\sunnah_wudu_page.dart
+  145: "الوضوء شرط من شروط صحة الصلاة، وهو طهارة مخصوصة بأعضاء مخصوصة. وقد حث النبي ﷺ على إسباغ الوضوء وإتقانه، وجعل الله تعالى له فضلاً عظيماً.",
+  172: 'قال الله تعالى: "يَا أَيُّهَا الَّذِينَ آمَنُوا إِذَا قُمْتُمْ إِلَى الصَّلَاةِ فَاغْسِلُوا وُجُوهَكُمْ وَأَيْدِيَكُمْ إِلَى الْمَرَافِقِ..." [المائدة: 6]',
+  231: 'عن أبي هريرة رضي الله عنه أن رسول الله ﷺ قال: "إذا توضأ العبد المسلم أو المؤمن فغسل وجهه خرج من وجهه كل خطيئة نظر إليها بعينيه مع الماء أو مع آخر قطر الماء، فإذا غسل يديه خرج من يديه كل خطيئة كان بطشتها يداه مع الماء أو مع آخر قطر الماء، فإذا غسل رجليه خرجت كل خطيئة مشتها رجلاه مع الماء أو مع آخر قطر الماء حتى يخرج نقياً من الذنوب"',
+  908: description: 'يخلل اللحية الكثيفة بالماء ليصل إلى أصول الشعر.',
+  927: evidence: 'قال الله تعالى: "وَامْسَحُوا بِرُءُوسِكُمْ" [المائدة: 6]',
+  960: statement: 'قال في المجموع: "إسباغ الوضوء من تمام الإيمان، وهو إكمال غسل الأعضاء وإيصال الماء إلى جميع ما يجب غسله، والمبالغة في ذلك من غير إسراف".',
+  965: statement: 'قال في زاد المعاد: "كان النبي ﷺ يتوضأ لكل صلاة في غالب أحيانه، وربما صلى الصلوات بوضوء واحد، وكان يتوضأ بالمد تارة وبثلثيه تارة وبأزيد منه تارة".',
+  970: statement: 'قال: "الوضوء عبادة عظيمة، وهو مفتاح الصلاة، فينبغي للمسلم أن يحرص على إتقانه وإحسانه، وأن يتعلم صفته الصحيحة كما جاءت عن النبي ﷺ".',
+  975: statement: 'قال: "من أهم ما ينبغي للمسلم العناية به: إسباغ الوضوء وإتقانه، فإن كثيراً من الناس يتساهلون في ذلك، وقد يخل بعضهم بواجب من واجباته فيبطل وضوؤه".',
+  980: 'الوضوء نور للمؤمن يوم القيامة، قال النبي ﷺ: "إن أمتي يدعون يوم القيامة غراً محجلين من آثار الوضوء" - متفق عليه',
+  981: 'الوضوء يكفر الذنوب والخطايا كما جاء في الحديث الصحيح',
+  982: 'المحافظة على الوضوء من علامات الإيمان وحسن الإسلام',
+  983: 'الوضوء سبب لمحبة الله تعالى، قال تعالى: "إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ وَيُحِبُّ الْمُتَطَهِّرِينَ" [البقرة: 222]',
+  984: 'من نام على وضوء كان في حفظ الله ورعايته تلك الليلة',
+  987: 'الاقتصاد في الماء سنة، والإسراف فيه مكروه حتى لو كان على نهر جار',
+### lib\src\screen\prayer_time\time_list_of_prayers.dart
+  905: state.madhab == Madhab.shafi ? "شافعي" : "حنفي",
+  1466: "${_selectedAlerts.length} من ${_prayers.length}",
+  1537: "سيتم إرسال التنبيهات للصلوات المحددة حسب التوقيت المختار",
+  2071: distance: "${[0.5, 1.2, 2.1][index]} كم",
+  2258: "تقييم $mosqueName",
+  2970: Text("يمكنك تقديم أو تأخير الأذان بالدقائق ليتوافق مع المسجد.", textAlign: TextAlign.right, style: _mutedStyle(isDark)),
+  2981: Text("$tempAdj دقيقة", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+  3034: Text("$tempIqamah دقيقة", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+### lib\src\screen\qibla\ar_qibla_screen.dart
+  279: "هذا الجهاز لا يوفّر حساس اتجاه مناسب لقراءة قبلة دقيقة.",
+  583: ? "ثبّت الهاتف قليلًا، والرمز الموجود أمامك هو اتجاه القبلة الآن."
+  584: : "حرّك الهاتف ببطء نحو ${guidance.turn == QiblaTurn.right ? "اليمين" : "اليسار"} حتى يختفي الفرق ويقترب الرمز من المنتصف.",
+  795: return "اتجه إلى $direction ${math.max(1, guidance.absoluteDifference.round())}°";
+### lib\src\screen\qibla\qibla_direction.dart
+  417: "• لا تعتمد عليها بشكل كامل في تحديد اتجاه القبلة",
+  437: "• سيتم تحسين الدقة في التحديثات القادمة إن شاء الله، إن كان لإدريس عُمر في الدنيا",
+  760: "${_distanceToKaaba.toStringAsFixed(0)} كم",
+  939: "تم تحسين البوصلة بخوارزميات متقدمة لأفضل دقة وسرعة استجابة",
+  962: "معلومات القبلة:\n"
+  963: "الموقع: $latitude, $longitude\n"
+  964: "زاوية القبلة: ${guidance.bearing.round()}°\n"
+  965: "المسافة: ${_distanceToKaaba.toStringAsFixed(0)} كم\n"
+  966: "الدقة: ${_compassAccuracy.toStringAsFixed(1)}%",
+  1076: return "منذ ${diff.inSeconds} ثانية";
+  1078: return "منذ ${diff.inMinutes} دقيقة";
+  1080: return "منذ ${diff.inHours} ساعة";
+  1204: "موقعك: $latitude, $longitude",
+  1442: return "لف يمين ${guidance.absoluteDifference.round()}°";
+  1445: return "لف يسار ${guidance.absoluteDifference.round()}°";
+### lib\src\screen\quran_reader\widgets\ayah_options_sheet.dart
+  447: const arabics = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+### lib\src\screen\quran_reader\widgets\surah_index_sheet.dart
+  268: "${surah.revelationPlace == "makkah" ? "مكية" : "مدنية"} • ${localizedNumber(context, surah.versesCount)} آية",
+  332: "الجزء ${localizedNumber(context, juzNumber)}",
+  392: "الحزب ${localizedNumber(context, hizbNumber)}",
+### lib\src\screen\quran_resources\mutashabihat_resources_view.dart
+  108: "سيتم حذف ${book.name} من الجهاز.",
+  144: : ["${book.totalEntries} مدخل"],
+  178: "آيات متشابهة في المعنى أو اللفظ — فعّل أكثر من مصدر للمقارنة.",
+### lib\src\screen\quran_resources\tafsir_resources_view.dart
+  102: "سيتم حذف تفسير ${book.name} من الجهاز.",
+### lib\src\screen\quran_resources\translation_resources_view.dart
+  103: "سيتم حذف ترجمة ${book.name} من الجهاز.",
+### lib\src\screen\quran_resources\transliteration_resources_view.dart
+  111: "سيتم حذف ${book.name} من الجهاز.",
+  145: badges: downloaded ? [] : ["${book.totalEntries} مدخل"],
+  178: "نطق الآيات والكلمات بالحروف اللاتينية — مفيد لغير الناطقين بالعربية.",
+### lib\src\screen\quran_resources\word_info_resources_view.dart
+  105: cubit.failure("تعذر تحميل ${_label(kind)}", activeResourceId: kind.name);
+  109: content: Text("تعذر تحميل ${_label(kind)} الآن، حاول مرة أخرى."),
+  121: "سيتم حذف ${_label(kind)} من الجهاز.",
+  177: "مصادر لغوية تضيف الإعراب والصرف والقراءات للكلمة المختارة.",
+### lib\src\screen\reading_stats\reading_stats_screen.dart
+  182: "${state.totalPagesAllTime} من 604 صفحة",
+  264: ? "${state.pagesToday} / ${state.dailyGoalPages} صفحة"
+  265: : "${state.ayahsToday} / ${state.dailyGoalAyahs} آية",
+  304: "$pages صفحات",
+### lib\src\screen\search\search_screen.dart
+  416: "• فعّل \"بحث مطابق\" للبحث عن جملة بالضبط\n• اضغط مطولاً على نتيجة لنسخها أو مشاركتها\n• استخدم أيقونة الفلترة لتحديد سورة معينة",
+  462: "السور: $surahsCount, الآيات: $ayahsCount (تكرار الكلمة: $occurrences)",
+  666: "الآيات ${localizedNumber(context, verseCount)}",
+  671: "الصفحة ${localizedNumber(context, qcf.getPageNumber(surahNum, 1))}",
+  782: "الصفحة $pageNumber",
+  856: "$surahName — آية $ayahNumber",
+### lib\src\screen\settings\notification_settings_page_enhanced.dart
+  398: "الوقت: ${_formatTime(time)}",
+### lib\src\screen\settings\settings_page.dart
+  128: subtitle: "تصميم حي، ثيمات، تحديث تلقائي، وآية أو فئة مخصصة.",
+  142: subtitle: "اختيار اللغة الأساسية للتجربة والمحتوى المدعوم.",
+  285: "يبدو أنك تستخدم اللغة ${currentLang.native}. هل تريد تفعيل المكتبة الخاصة بهذه اللغة؟",
+  555: Text("الدفء: ${(state.warmth * 100).round()}%", style: TextStyle(color: isDark ? const Color(0xFFADB5BD) : const Color(0xFF495057), fontWeight: FontWeight.w600)),
+  562: Text("تقليل الإضاءة: ${(state.dimLevel * 100).round()}%", style: TextStyle(color: isDark ? const Color(0xFFADB5BD) : const Color(0xFF495057), fontWeight: FontWeight.w600)),
+### lib\src\screen\settings\widgets\home_widget_studio_screen.dart
+  63: _previewAyahText = "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ العَظِيمِ";
+### lib\src\screen\settings\widgets\prayer_widget_design.dart
+  63: "الصلاة القادمة: $nextPrayerName",
+### lib\src\screen\surah_list_view\surah_list_view.dart
+  224: '۩',
+### lib\src\screen\tafsir_view\tafsir_view.dart
+  681: ? "حمّل كتب المتشابهات من الموارد لعرض بيانات هذه الآية."
+  682: : "لا توجد متشابهات مسجّلة لهذه الآية في الكتب المحملة.",
+  799: _emptyResourceCard("لا توجد بيانات إعراب لهذه الآية. حمّل الإعراب من الموارد."),
+  807: _emptyResourceCard("لا توجد بيانات صرف لهذه الآية. حمّل الصرف من الموارد."),
+  815: _emptyResourceCard("لا توجد بيانات قراءات لهذه الآية. حمّل القراءات من الموارد."),
+  825: ? "حمّل كتب المتشابهات من الموارد لعرض بيانات هذه الآية."
+  826: : "لا توجد متشابهات مسجّلة لهذه الآية في الكتب المحملة.",
+  1057: .replaceAll("بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيمِ", "")
+  1058: .replaceAll("بسم الله الرحمن الرحيم", "")
+### lib\src\utils\quran_resources\quran_irab_function.dart
+  16: "name": "إعراب القرآن (Alrab Al-Quran li-Da'as)",
+### lib\src\utils\quran_resources\quran_tafsir_function.dart
+  469: "المورد غير متاح حالياً على السيرفر — جرب لاحقاً",
+### lib\src\utils\quran_resources\quran_translation_function.dart
+  411: "المورد غير متاح حالياً على السيرفر — جرب لاحقاً",
+### lib\src\utils\reciter_name_translations.dart
+  7: 'Abdul Basit Abdus Samad': 'عبد الباسط عبد الصمد',
+  8: 'Mahmoud Khalil Al-Husary': 'محمود خليل الحصري',
+  9: 'Mahmoud Khalil Al-Husary (Teacher)': 'محمود خليل الحصري (معلم)',
+  13: 'Mohamed Siddiq al-Minshawi': 'محمد صديق المنشاوي',
+  14: 'Mohamed Siddiq al-Minshawi (Teacher)': 'محمد صديق المنشاوي (معلم)',
+  18: "Sa'ud ash-Shuraym": 'سعود الشريم',
+  51: "Nabil Rifa'i": 'نبيل رفاعي',
+### lib\src\widget\audio\ayah_repeat_bottom_sheet.dart
+  103: label: count == 0 ? "∞" : "$count مرات",
+  140: label: count == 0 ? "∞" : "$count مرات",
+### lib\src\widget\audio\reciter_picker_bottom_sheet.dart
+  210: "${_filtered.length} قارئ",
+### lib\src\widget\audio\sleep_timer_bottom_sheet.dart
+  102: label: "$m دقيقة",
+  164: "متبقي: $label",
+### lib\src\widget\ayah_paragraph\ayah_paragraph_card.dart
+  17: const String digits = "٠١٢٣٤٥٦٧٨٩";
+### lib\src\widget\quran_script\script_view\tajweed_view\tajweed_rules.dart
+  42: <p><b>مثال:</b> <span style='font-family:QPC_Hafs'>إِنَّ</span>، <span style='font-family:QPC_Hafs'>ثُمَّ</span></p>
+  94: <p><b>مثال:</b> <span style='font-family:QPC_Hafs'>يَدْعُونَ</span>، <span style='font-family:QPC_Hafs'>خَلَقْنَا</span></p>
+  172: <p><b>مثال:</b> <span style='font-family:QPC_Hafs'>خَوْفٌ</span>، <span style='font-family:QPC_Hafs'>الْبَيْتِ</span></p>
+  275: <p><b>طريقة النطق:</b> تُنطق صوت "آ/ا" الطبيعي بمقدار حركتين عند وجود المد.</p>
+### lib\src\widget\share\unified_share_bottom_sheet.dart
+  246: "النص طويل جداً لإضافة تفسير — الصورة هتكون أكبر من المسموح",
+  301: '٠',
+  302: '١',
+  303: '٢',
+  304: '٣',
+  305: '٤',
+  306: '٥',
+  307: '٦',
+  308: '٧',
+  309: '٨',
+  310: '٩',
+  1397: "مسموح لآية واحدة فقط (للمزيد، يرجى اختيار التفسير الميسر أو المشاركة كنص)",
+### lib\src\widget\surah_info_header\surah_info_header_builder.dart
+  282: ? "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
+  283: : "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",

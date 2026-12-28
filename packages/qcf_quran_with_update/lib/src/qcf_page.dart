@@ -1,0 +1,781 @@
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:qcf_quran/qcf_quran.dart';
+import 'package:qcf_quran/src/helpers/qcf_font_ready.dart';
+// ignore: implementation_imports
+
+///
+/// Use this if you want to build your own [PageView] or layout
+/// and need granular control over each page's state and rendering.
+///
+/// 内容超出页面高度时的处理策略。
+enum QcfPageOverflow {
+  /// 收缩字号以适应页面（旧行为，安全兜底）。
+  shrink,
+
+  /// 保持用户字号，超出部分由页内纵向滚动承接。
+  /// 适用于横向翻页布局（单页/双页），保证"调大字号"始终生效。
+  scroll,
+}
+
+class QcfPage extends StatelessWidget {
+  /// The 1-based page number (1..604).
+  final int pageNumber;
+
+  /// Theme configuration for styling the page.
+  final QcfThemeData theme;
+
+  /// Optional font size override.
+  final double? fontSize;
+
+  /// 内容超出页面高度时的处理策略，默认 [QcfPageOverflow.shrink]。
+  final QcfPageOverflow overflowMode;
+
+  /// 内容渲染高度（逻辑像素，含底部留白）回调。
+  /// 用于外部布局（如连续滚动模式）按内容自适应每页高度。
+  final ValueChanged<double>? onContentHeightChanged;
+
+  /// Scaling factor for screen width/pixel density (default 1.0).
+  /// Used for responsive sizing of fonts and layout.
+  final double sp;
+
+  /// Scaling factor for screen height (default 1.0).
+  /// Used for responsive vertical spacing.
+  final double h;
+
+  /// Callback when a verse is long-pressed.
+  final void Function(int surahNumber, int verseNumber)? onLongPress;
+
+  /// Callback when long-press ends.
+  final void Function(int surahNumber, int verseNumber)? onLongPressUp;
+
+  /// Callback when long-press is cancelled.
+  final void Function(int surahNumber, int verseNumber)? onLongPressCancel;
+
+  /// Callback when long-press starts (includes details).
+  final void Function(
+    int surahNumber,
+    int verseNumber,
+    LongPressStartDetails details,
+  )?
+  onLongPressDown;
+
+  /// Callback when a verse is tapped.
+  final void Function(int surahNumber, int verseNumber)? onTap;
+
+  /// Callback when a verse is double-tapped.
+  final void Function(int surahNumber, int verseNumber)? onDoubleTap;
+
+  /// Callback when a verse is touched down (finger placed).
+  /// Useful for immediate highlighting.
+  final void Function(int surahNumber, int verseNumber, TapDownDetails details)?
+  onTapDown;
+
+  /// Optional callback to customize verse background color dynamically.
+  /// This takes precedence over [theme.verseBackgroundColor] if provided.
+  final Color? Function(int surahNumber, int verseNumber)? verseBackgroundColor;
+
+  /// Whether to render the page using Tajweed colored text.
+  final bool showTajweed;
+
+  /// Callback to get Tajweed words list for a specific verse.
+  final List<String> Function(int surahNumber, int verseNumber)?
+  tajweedWordsBuilder;
+
+  /// Callback to get highlights for a specific verse.
+  final List<HighlightRange> Function(int surahNumber, int verseNumber)?
+  highlightsBuilder;
+
+  const QcfPage({
+    super.key,
+    required this.pageNumber,
+    this.theme = const QcfThemeData(),
+    this.fontSize,
+    this.overflowMode = QcfPageOverflow.shrink,
+    this.onContentHeightChanged,
+    this.sp = 1.0,
+    this.h = 1.0,
+    this.onLongPress,
+    this.onLongPressUp,
+    this.onLongPressCancel,
+    this.onLongPressDown,
+    this.onTap,
+    this.onDoubleTap,
+    this.onTapDown,
+    this.verseBackgroundColor,
+    this.showTajweed = false,
+    this.tajweedWordsBuilder,
+    this.highlightsBuilder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // Validate page number
+    if (pageNumber < 1 || pageNumber > 604) {
+      return Center(child: Text('Invalid page number: $pageNumber'));
+    }
+
+    return QcfFontReady(
+      pages: <int>{1, pageNumber},
+      placeholder: ColoredBox(color: theme.pageBackgroundColor),
+      builder: (context) {
+        final ranges = getPageData(pageNumber);
+        final pageFont = "QCF_P${pageNumber.toString().padLeft(3, '0')}";
+
+        // —— 整页纯文本（用于实测内容高度，见下方"字号自适应上限"）——
+        final StringBuffer measureBuffer = StringBuffer();
+        bool pageHasBasmala = false;
+        for (final r in ranges) {
+          final int mSurah = int.parse(r['surah'].toString());
+          final int mStart = int.parse(r['start'].toString());
+          final int mEnd = int.parse(r['end'].toString());
+          for (int v = mStart; v <= mEnd; v++) {
+            if (v == mStart && v == 1) {
+              if (theme.showBasmala &&
+                  pageNumber != 1 &&
+                  pageNumber != 187 &&
+                  mSurah != 95 &&
+                  mSurah != 97) {
+                pageHasBasmala = true;
+              }
+            }
+            measureBuffer.write(getVerseQCF(mSurah, v, verseEndSymbol: false));
+            measureBuffer.write(getVerseNumberQCF(mSurah, v));
+          }
+        }
+        final String measureText = measureBuffer.toString();
+
+        // 字号自适应上限需要页面实际尺寸，LayoutBuilder 提前到内容构建之前。
+        return LayoutBuilder(
+          builder: (context, constraints) {
+        final size = MediaQuery.sizeOf(context);
+        final isTablet = size.shortestSide >= 600;
+        final contentScale = theme.contentScale.clamp(0.92, 1.16);
+
+        final double baselineWidth = isTablet ? 640 : 470;
+        final double fontScale = isTablet ? 1.30 : 1.18;
+        final double baseFontSize =
+            (fontSize ?? getFontSize(pageNumber, baselineWidth)) * fontScale;
+
+        // 注意：不要用屏幕宽度派生字号下限（如 size.width * 0.045）。
+        // 画布宽度是固定的（baselineWidth，再由 FittedBox fitWidth 归一化），
+        // 随屏宽增长的下限会在横屏手机/平板/桌面上超过 baseFontSize，
+        // 把用户滑块的大半区间钳死成同一个值（表现为"调大字号无效"）。
+        // 改用绝对保护范围：只防退化极小值，并给放大留足空间。
+        final double minFontSize = (pageNumber == 1 || pageNumber == 2)
+            ? 24.0
+            : 18.0;
+        final double finalFontSize = baseFontSize.clamp(minFontSize, 60.0);
+        final bool isFirstPages = pageNumber == 1 || pageNumber == 2;
+        final double finalHeight =
+            isFirstPages
+                ? 2.15
+                : (theme.verseHeight * (isTablet ? 0.93 : 0.96));
+        final adjustedBaselineWidth = baselineWidth / contentScale;
+
+        // —— 画布缩放系数：只按宽度比缩放（fitWidth 语义），高度约束不参与 ——
+        final double pageW = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : adjustedBaselineWidth;
+        final double pageH = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : 800.0;
+        final double fitScale = pageW > 0
+            ? math.min(1.0, pageW / adjustedBaselineWidth)
+            : 1.0;
+
+        // —— 每页字号自适应上限 ——
+        // 画布宽固定时，字号变大 ⇒ 行数变多 ⇒ 内容高度近似按平方增长。
+        // 用 TextPainter 实测当前字号下的内容高度，若渲染后超出页面高度，
+        // 按 sqrt(可用高度/实测高度) 收缩字号，保证整页经文可见、不被裁切。
+        double measureCanvasHeight(double fontSize) {
+          final TextPainter tp = TextPainter(
+            text: TextSpan(
+              text: measureText,
+              style: TextStyle(
+                fontFamily: pageFont,
+                fontSize: fontSize,
+                height: finalHeight,
+                color: theme.verseTextColor,
+                letterSpacing: theme.letterSpacing,
+                wordSpacing: theme.wordSpacing,
+              ),
+            ),
+            textDirection: TextDirection.rtl,
+            locale: const Locale("ar"),
+          )..layout(maxWidth: adjustedBaselineWidth - 8.0);
+          final double height = tp.height;
+          tp.dispose();
+          return height;
+        }
+
+        double effectiveFontSize = finalFontSize;
+        final double firstPagesSpacerFactor =
+            (pageNumber == 1 || pageNumber == 2)
+            ? theme.firstPagesTopSpacerFactor
+            : 0.0;
+        double extraFixedHeight =
+            (pageHasBasmala ? effectiveFontSize * finalHeight : 0) +
+            firstPagesSpacerFactor * MediaQuery.sizeOf(context).height;
+        double measuredCanvasHeight =
+            measureCanvasHeight(effectiveFontSize) + extraFixedHeight;
+        // shrink 模式：超页时收缩字号适应页面；
+        // scroll 模式：不收缩，保持用户字号，超出部分由页内滚动承接。
+        if (overflowMode == QcfPageOverflow.shrink &&
+            constraints.maxHeight.isFinite &&
+            measuredCanvasHeight > 0) {
+          // 与旧 FittedBox 行为对齐：可用高度 = 页面高度 − 画布底部 padding。
+          final double usableHeight = pageH - 15.0 * fitScale;
+          for (var i = 0; i < 3; i++) {
+            final double rendered = measuredCanvasHeight * fitScale;
+            if (rendered <= usableHeight) break;
+            effectiveFontSize *= math.sqrt(usableHeight / rendered);
+            extraFixedHeight =
+                (pageHasBasmala ? effectiveFontSize * finalHeight : 0) +
+                firstPagesSpacerFactor * MediaQuery.sizeOf(context).height;
+            measuredCanvasHeight =
+                measureCanvasHeight(effectiveFontSize) + extraFixedHeight;
+          }
+        }
+
+        final verseSpans = <InlineSpan>[];
+        final firstPagesSpacer =
+            (pageNumber == 1 || pageNumber == 2)
+                ? theme.firstPagesTopSpacerFactor
+                : 0.0;
+        if (firstPagesSpacer > 0) {
+          verseSpans.add(
+            WidgetSpan(
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * firstPagesSpacer,
+              ),
+            ),
+          );
+        }
+        for (final r in ranges) {
+          final surah = int.parse(r['surah'].toString());
+          final start = int.parse(r['start'].toString());
+          final end = int.parse(r['end'].toString());
+
+          for (int v = start; v <= end; v++) {
+            if (v == start && v == 1) {
+              if (theme.showHeader) {
+                verseSpans.add(
+                  WidgetSpan(
+                    child: HeaderWidget(suraNumber: surah, theme: theme),
+                  ),
+                );
+              }
+              if (theme.showBasmala && pageNumber != 1 && pageNumber != 187) {
+                // Check for custom Basmala builder
+                if (theme.basmalaBuilder != null) {
+                  verseSpans.add(
+                    WidgetSpan(
+                      child: theme.basmalaBuilder!(surah),
+                      alignment: PlaceholderAlignment.middle,
+                    ),
+                  );
+                  // Add a newline after custom builder to maintain layout flow if needed
+                  // or let the builder handle it. Usually basmala is a block.
+                  // We'll add a newline ensuring separation.
+                  verseSpans.add(const TextSpan(text: "\n"));
+                } else {
+                  if (surah != 97 && surah != 95) {
+                    verseSpans.add(
+                      TextSpan(
+                        text: " ﱁ  ﱂﱃﱄ\n",
+                        style: TextStyle(
+                          fontFamily: "QCF_P001",
+                          fontSize:
+                              getScreenType(context) == ScreenType.large
+                                  ? (theme.basmalaFontSizeLarge * sp).sp
+                                  : (theme.basmalaFontSizeSmall * sp).sp,
+                          color: theme.basmalaColor,
+                        ),
+                      ),
+                    );
+                  } else {
+                    verseSpans.add(
+                      TextSpan(
+                        text: "齃𧻓𥳐龎\n",
+                        style: TextStyle(
+                          fontFamily: "QCF_BSML",
+                          package: 'qcf_quran',
+                          fontSize:
+                              getScreenType(context) == ScreenType.large
+                                  ? (theme.basmalaSpecialFontSizeLarge * sp).sp
+                                  : (theme.basmalaSpecialFontSizeSmall * sp).sp,
+                          color: theme.basmalaColor,
+                        ),
+                      ),
+                    );
+                  }
+                }
+              }
+            }
+
+            // Gesture Handling
+            GestureRecognizer? recognizer;
+            final bool hasAnyGesture =
+                onTap != null ||
+                onTapDown != null ||
+                onDoubleTap != null ||
+                onLongPress != null ||
+                onLongPressDown != null ||
+                onLongPressUp != null ||
+                onLongPressCancel != null;
+            if (hasAnyGesture) {
+              recognizer = _VerseGestureRecognizer(
+                onTap: onTap != null ? () => onTap!.call(surah, v) : null,
+                onDoubleTap:
+                    onDoubleTap != null
+                        ? () => onDoubleTap!.call(surah, v)
+                        : null,
+                onTapDown:
+                    onTapDown != null
+                        ? (d) => onTapDown!.call(surah, v, d)
+                        : null,
+                onLongPress:
+                    onLongPress != null
+                        ? () => onLongPress!.call(surah, v)
+                        : null,
+                onLongPressDown:
+                    onLongPressDown != null
+                        ? (d) => onLongPressDown!.call(surah, v, d)
+                        : null,
+                onLongPressUp:
+                    onLongPressUp != null
+                        ? () => onLongPressUp!.call(surah, v)
+                        : null,
+                onLongPressCancel:
+                    onLongPressCancel != null
+                        ? () => onLongPressCancel!.call(surah, v)
+                        : null,
+              );
+            }
+
+            final verseBgColor =
+                theme.verseBackgroundColor?.call(surah, v) ??
+                verseBackgroundColor?.call(surah, v);
+
+            // Verse Number Logic
+            InlineSpan verseNumberSpan;
+            if (theme.verseNumberBuilder != null) {
+              verseNumberSpan = theme.verseNumberBuilder!(
+                surah,
+                v,
+                getVerseNumberQCF(surah, v),
+              );
+            } else {
+              verseNumberSpan = TextSpan(
+                text: getVerseNumberQCF(surah, v),
+                style: TextStyle(
+                  fontFamily: pageFont,
+                  color: theme.verseNumberColor,
+                  height: (theme.verseNumberHeight * h).h,
+                  backgroundColor:
+                      theme.verseNumberBackgroundColor ?? verseBgColor,
+                ),
+              );
+            }
+
+            if (showTajweed && tajweedWordsBuilder != null) {
+              final words = tajweedWordsBuilder!(surah, v);
+
+              // Important: if tajweed words aren't available (empty), fallback to
+              // standard QCF rendering. Otherwise only the verse number glyph will
+              // be rendered which makes the mushaf look like "numbers only".
+              if (words.isNotEmpty) {
+                final isLightMode =
+                    Theme.of(context).brightness == Brightness.light;
+                final defaultStyle = TextStyle(
+                  fontFamily: "QPC_Hafs",
+                  fontSize: effectiveFontSize,
+                  height: finalHeight.h,
+                  color: theme.verseTextColor,
+                );
+
+                final highlights = highlightsBuilder?.call(surah, v);
+                final spans = List<InlineSpan>.generate(words.length, (index) {
+                  final hl =
+                      highlights
+                          ?.where((h) => h.wordIndex == index)
+                          .firstOrNull;
+
+                  final tajweedSpan = parseTajweedWord(
+                    wordWithTajweed: words[index],
+                    wordIndex: index,
+                    baseStyle: defaultStyle.copyWith(
+                      backgroundColor: hl?.color,
+                    ),
+                    isLight: isLightMode,
+                    enableTajweed: true, // It is already checked by showTajweed
+                  );
+
+                  return TextSpan(
+                    children: [tajweedSpan, const TextSpan(text: " ")],
+                    recognizer: recognizer,
+                    style:
+                        verseBgColor != null
+                            ? TextStyle(backgroundColor: verseBgColor)
+                            : null,
+                  );
+                });
+
+                verseSpans.addAll(spans);
+              } else {
+                final highlights = highlightsBuilder?.call(surah, v);
+                final rawQcf = getVerseQCF(surah, v, verseEndSymbol: false);
+                final isFirstVerseOnPage = (v == ranges[0]["start"]);
+                final String qcfText =
+                    isFirstVerseOnPage
+                        ? "${rawQcf.substring(0, 1)}\u200A${rawQcf.substring(1)}"
+                        : rawQcf;
+
+                if (highlights != null && highlights.isNotEmpty) {
+                  int charIndex = 0;
+                  for (int i = 0; i < qcfText.length; i++) {
+                    final char = qcfText[i];
+                    final isSpacer = isFirstVerseOnPage && i == 1;
+                    final hl =
+                        isSpacer
+                            ? null
+                            : highlights
+                                .where((h) => h.wordIndex == charIndex)
+                                .firstOrNull;
+
+                    verseSpans.add(
+                      TextSpan(
+                        text: char,
+                        recognizer: recognizer,
+                        style: TextStyle(
+                          fontFamily: pageFont,
+                          fontSize: effectiveFontSize,
+                          color: theme.verseTextColor,
+                          height: finalHeight,
+                          backgroundColor: hl?.color ?? verseBgColor,
+                        ),
+                      ),
+                    );
+
+                    if (!isSpacer) {
+                      charIndex++;
+                    }
+                  }
+                } else {
+                  verseSpans.add(
+                    TextSpan(
+                      text: qcfText,
+                      recognizer: recognizer,
+                      style: TextStyle(
+                        fontFamily: pageFont,
+                        fontSize: effectiveFontSize,
+                        color: theme.verseTextColor,
+                        height: finalHeight,
+                        backgroundColor: verseBgColor,
+                      ),
+                    ),
+                  );
+                }
+              }
+            } else {
+              final highlights = highlightsBuilder?.call(surah, v);
+              final rawQcf = getVerseQCF(surah, v, verseEndSymbol: false);
+              final isFirstVerseOnPage = (v == ranges[0]['start']);
+              final String qcfText =
+                  isFirstVerseOnPage
+                      ? "${rawQcf.substring(0, 1)}\u200A${rawQcf.substring(1)}"
+                      : rawQcf;
+
+              if (highlights != null && highlights.isNotEmpty) {
+                // Since QCF font maps 1 char to 1 word approximately, we split by characters.
+                int charIndex = 0;
+                for (int i = 0; i < qcfText.length; i++) {
+                  final char = qcfText[i];
+                  // If it's the zero-width space we added for the first verse, skip highlight indexing
+                  final isSpacer = isFirstVerseOnPage && i == 1;
+                  final hl =
+                      isSpacer
+                          ? null
+                          : highlights
+                              .where((h) => h.wordIndex == charIndex)
+                              .firstOrNull;
+
+                  verseSpans.add(
+                    TextSpan(
+                      text: char,
+                      recognizer: recognizer,
+                      style: TextStyle(
+                        fontFamily: pageFont,
+                        fontSize: effectiveFontSize,
+                        color: theme.verseTextColor,
+                        height: finalHeight,
+                        backgroundColor: hl?.color ?? verseBgColor,
+                      ),
+                    ),
+                  );
+
+                  if (!isSpacer) {
+                    charIndex++;
+                  }
+                }
+              } else {
+                verseSpans.add(
+                  TextSpan(
+                    text: qcfText,
+                    recognizer: recognizer,
+                    style: TextStyle(
+                      fontFamily: pageFont,
+                      fontSize: effectiveFontSize,
+                      color: theme.verseTextColor,
+                      height: finalHeight,
+                      backgroundColor: verseBgColor,
+                    ),
+                  ),
+                );
+              }
+            }
+
+            verseSpans.add(verseNumberSpan);
+          }
+        }
+
+        final pageOverlayTop = theme.pageTopOverlayBuilder?.call(
+          pageNumber,
+          int.parse(ranges.first['surah'].toString()),
+          int.parse(ranges.first['start'].toString()),
+        );
+
+        final pageOverlayBottom = theme.pageBottomOverlayBuilder?.call(
+          pageNumber,
+          int.parse(ranges.first['surah'].toString()),
+          int.parse(ranges.first['start'].toString()),
+        );
+
+        // —— 核心修复 ——
+        // 旧实现：FittedBox 的目标尺寸受页面高度约束（constrainSizeAndAttempt-
+        // ToPreserveAspectRatio），内容一旦高于页面，整个画布被等比缩小，字号
+        // 增大的效果被完全抵消——表现为"调大字号无效、每行只剩几个字"。
+        // 现在画布只按宽度比（fitScale）缩放：
+        //   · shrink 模式：字号自适应收缩以适应页面（安全兜底）；
+        //   · scroll 模式：保持用户字号，超出部分由页内纵向滚动承接。
+        final double renderedContentHeight =
+            (measuredCanvasHeight + 15.0) * fitScale;
+        // scroll 模式下视口避开页头/页尾悬浮层（pageOverlayTop/Bottom），
+        // 滚动内容不会与页头页尾重叠。
+        const double overlayTopInset = 64.0;
+        const double overlayBottomInset = 28.0;
+        final double viewportHeight =
+            overflowMode == QcfPageOverflow.scroll
+            ? pageH - overlayTopInset - overlayBottomInset
+            : pageH;
+        final bool contentFitsVertically =
+            renderedContentHeight <= viewportHeight;
+        final bool useInnerScroll =
+            !contentFitsVertically && overflowMode == QcfPageOverflow.scroll;
+
+        // 向外部布局（连续滚动模式）上报内容渲染高度，供其自适应每页高度。
+        final ValueChanged<double>? heightCallback = onContentHeightChanged;
+        if (heightCallback != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            heightCallback(renderedContentHeight);
+          });
+        }
+
+        final Widget canvas = ColoredBox(
+          color: theme.pageBackgroundColor,
+          child: Padding(
+            padding: const EdgeInsets.only(
+              left: 4.0,
+              right: 4.0,
+              bottom: 15.0,
+            ),
+            child: ExcludeSemantics(
+              child: Text.rich(
+                TextSpan(children: verseSpans),
+                locale: const Locale("ar"),
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.rtl,
+                style: TextStyle(
+                  fontSize: effectiveFontSize,
+                  color: theme.verseTextColor,
+                  height: finalHeight,
+                  letterSpacing: theme.letterSpacing,
+                  wordSpacing: theme.wordSpacing,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final Widget pageContent = useInnerScroll
+            ? // 页内纵向滚动：字号完整保留用户设定，上下滑动阅读整页。
+                SingleChildScrollView(
+                  child: ColoredBox(
+                    color: theme.pageBackgroundColor,
+                    child: SizedBox(
+                      width: pageW,
+                      height: renderedContentHeight,
+                      child: FittedBox(
+                        fit: BoxFit.fitWidth,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: adjustedBaselineWidth,
+                          child: canvas,
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+            : ClipRect(
+                child: SizedBox(
+                  width: pageW,
+                  height: viewportHeight,
+                  child: OverflowBox(
+                    // 完整容纳时保持旧版"垂直居中略偏下"的观感；
+                    // 万一仍溢出则从顶部开始，保证页首经文可见。
+                    alignment: contentFitsVertically
+                        ? const Alignment(0.0, 0.1)
+                        : Alignment.topCenter,
+                    minWidth: 0,
+                    maxWidth: pageW,
+                    minHeight: 0,
+                    maxHeight: double.infinity,
+                    child: FittedBox(
+                      fit: BoxFit.fitWidth,
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: adjustedBaselineWidth,
+                        child: canvas,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+
+        // scroll 模式：整个内容视口从页头下方开始、页尾上方结束。
+        final Widget insetPageContent =
+            overflowMode == QcfPageOverflow.scroll
+            ? Padding(
+                padding: const EdgeInsets.only(
+                  top: overlayTopInset,
+                  bottom: overlayBottomInset,
+                ),
+                child: pageContent,
+              )
+            : pageContent;
+
+        return ColoredBox(
+          color: theme.pageBackgroundColor,
+          child: SizedBox.expand(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                insetPageContent,
+                if (pageOverlayTop != null)
+                  Positioned(
+                    top:
+                        45.0, // Push Surah/Juz down permanently below notch
+                    left: 0,
+                    right: 0,
+                    child: pageOverlayTop,
+                  ),
+                if (pageOverlayBottom != null)
+                  Positioned(
+                    bottom: 8.0, // Push Page Number down explicitly
+                    left: 0,
+                    right: 0,
+                    child: pageOverlayBottom,
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+      },
+    );
+  }
+}
+
+class _VerseGestureRecognizer extends GestureRecognizer {
+  final VoidCallback? onTap;
+  final VoidCallback? onDoubleTap;
+  final GestureTapDownCallback? onTapDown;
+  final VoidCallback? onLongPress;
+  final GestureLongPressStartCallback? onLongPressDown;
+  final VoidCallback? onLongPressUp;
+  final VoidCallback? onLongPressCancel;
+
+  late final TapGestureRecognizer _tap;
+  late final DoubleTapGestureRecognizer _doubleTap;
+  late final LongPressGestureRecognizer _longPress;
+  late final GestureArenaTeam _team;
+
+  _VerseGestureRecognizer({
+    this.onTap,
+    this.onDoubleTap,
+    this.onTapDown,
+    this.onLongPress,
+    this.onLongPressDown,
+    this.onLongPressUp,
+    this.onLongPressCancel,
+  }) {
+    _team = GestureArenaTeam();
+
+    _tap =
+        TapGestureRecognizer()
+          ..team = _team
+          ..onTap = onTap
+          ..onTapDown = onTapDown;
+
+    _doubleTap = DoubleTapGestureRecognizer()..onDoubleTap = onDoubleTap;
+
+    _longPress =
+        LongPressGestureRecognizer(duration: const Duration(milliseconds: 160))
+          ..team = _team
+          ..onLongPress = onLongPress
+          ..onLongPressStart = onLongPressDown
+          ..onLongPressUp = onLongPressUp
+          ..onLongPressCancel = onLongPressCancel;
+  }
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    _tap.addPointer(event);
+    _doubleTap.addPointer(event);
+    _longPress.addPointer(event);
+  }
+
+  @override
+  void acceptGesture(int pointer) {
+    // No-op: inner recognizers participate in the arena.
+  }
+
+  @override
+  void rejectGesture(int pointer) {
+    // No-op: inner recognizers participate in the arena.
+  }
+
+  void handleEvent(PointerEvent event) {
+    // no-op: inner recognizers handle events
+  }
+
+  void didStopTrackingLastPointer(int pointer) {
+    // no-op
+  }
+
+  @override
+  void dispose() {
+    _tap.dispose();
+    _doubleTap.dispose();
+    _longPress.dispose();
+    super.dispose();
+  }
+
+  @override
+  String get debugDescription => '_VerseGestureRecognizer';
+}

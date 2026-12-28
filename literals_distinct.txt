@@ -1,0 +1,366 @@
+6	"قال: "	3files
+6	"٠"	6files
+6	"١"	6files
+6	"٢"	6files
+6	"٣"	6files
+6	"٤"	6files
+6	"٥"	6files
+6	"٦"	6files
+6	"٧"	6files
+6	"٨"	6files
+6	"٩"	6files
+5	"سورة $index"	1files
+5	" - رواه مسلم"	2files
+3	"قال في المجموع: "	3files
+3	" - متفق عليه"	3files
+2	"ختمة شهر (29 يوماً)"	1files
+2	"الصلاة هي الركن الثاني من أركان الإسلام، وهي أول ما يحاسب عليه العبد يوم القيامة. وقد أمر الله تعالى بإقامتها وحث النبي ﷺ على إتقانها وإحسانها."	2files
+2	"قال في كتاب الصلاة: "	2files
+2	"الصلاة نور للمؤمن في الدنيا والآخرة، قال النبي ﷺ: "	2files
+2	"الصلاة تنهى عن الفحشاء والمنكر، قال تعالى: "	2files
+2	" [العنكبوت: 45]"	2files
+2	"الصلاة كفارة للذنوب والخطايا، قال النبي ﷺ: "	2files
+2	"الصلاة سبب لدخول الجنة، قال النبي ﷺ: "	2files
+2	"الصلاة في جماعة أفضل من صلاة الفذ بسبع وعشرين درجة - متفق عليه"	2files
+2	"عن أبي هريرة رضي الله عنه قال: سمعت رسول الله ﷺ يقول: "	2files
+2	" قالوا: لا يبقى من درنه شيء. قال: "	2files
+2	"سورة $surahNumber"	1files
+2	"\\nلقد توقفت عند الصفحة رقم $lastPage."	1files
+2	"$mins دقيقة"	2files
+2	"حذف الختمة"	1files
+2	"لا توجد متشابهات مسجّلة لهذه الآية في الكتب المحملة."	1files
+2	"الورد اليومي: \\${localizedNumber(context, 21)} صفحة تقريباً"	1files
+2	"$count مرات"	1files
+2	"${book.totalEntries} مدخل"	2files
+2	"سيتم حذف ${book.name} من الجهاز."	2files
+2	" [المائدة: 6]"	1files
+2	"قال الله تعالى: "	1files
+2	"${getSurahNameArabic(surah)}: ${localizedNumber(context, verse)} · الصفحة ${localizedNumber(context, page)}"	2files
+2	"ربع ${localizedNumber(context, rubNumber)}"	2files
+2	"و"	1files
+2	"المورد غير متاح حالياً على السيرفر — جرب لاحقاً"	2files
+2	"ي"	1files
+2	"حمّل كتب المتشابهات من الموارد لعرض بيانات هذه الآية."	1files
+2	"^[0-9٠-٩]+$"	1files
+2	"۩"	2files
+2	"${preview.isEmpty ? key : preview}\\nالصفحة ${localizedNumber(ctx, page)}"	2files
+2	"الحزب ${localizedNumber(context, hizbNumber)}"	2files
+2	"پښتو"	2files
+2	"سور"	1files
+2	"شعبان"	2files
+2	"بدء الختمة من"	1files
+1	"$secondsToday ثانية"	1files
+1	"٠٠:٠٠"	1files
+1	"بلور سائل"	1files
+1	"زجاج مصنفر"	1files
+1	"بسيط"	1files
+1	"ذهبي إسلامي"	1files
+1	"تحديث جديد متاح"	1files
+1	"عشاء"	1files
+1	"EEEE، d MMMM yyyy"	1files
+1	"$hrs ساعة $remMins دقيقة"	1files
+1	"يُستثنى من ذلك الصلوات ذات الأسباب كتحية المسجد وصلاة الكسوف"	1files
+1	"ربيع الآخر"	1files
+1	"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"	1files
+1	"الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ"	1files
+1	"الرَّحْمَٰنِ الرَّحِيمِ"	1files
+1	"مَالِكِ يَوْمِ الدِّينِ"	1files
+1	"إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ"	1files
+1	"اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ"	1files
+1	"صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ"	1files
+1	"غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ"	1files
+1	"وَلَا الضَّالِّينَ"	1files
+1	"قُلْ هُوَ اللَّهُ أَحَدٌ"	1files
+1	"❌ لم يتم العثور على رابط الخط في CSS"	1files
+1	"❌ لم يتم اختيار ملف"	1files
+1	"❌ مسار الملف غير صالح"	1files
+1	"📥 بدء تحميل خطوط القرآن..."	1files
+1	"✅ انتهى تحميل خطوط القرآن"	1files
+1	"📥 بدء تحميل خطوط التطبيق..."	1files
+1	"✅ انتهى تحميل خطوط التطبيق"	1files
+1	"🗑️ تم حذف كل الخطوط"	1files
+1	"اختر من الخلفيات الجاهزة أو أضف خلفيتك الخاصة."	1files
+1	"لون إبراز الكلمة أو الآية أثناء التفاعل أو الاستماع."	1files
+1	"ٱهْدِنَا "	1files
+1	"ٱلصِّرَٰطَ"	1files
+1	" ٱلْمُسْتَقِيمَ"	1files
+1	"مخصصة ${i + 1}"	1files
+1	"باقي $minutesBefore دقيقة على ${_prayerName(prayer)}.$suffix"	1files
+1	"حان الآن وقت ${_prayerName(prayer)}.$suffix"	1files
+1	"تطبيق الفرقان للقرآن الكريم"	1files
+1	"من أشهر التفاسير بالمأثور، يعتمد على الأحاديث والآثار"	1files
+1	"تفسير يركز على الأحكام الفقهية المستنبطة من الآيات"	1files
+1	"تفسیر عصری جو قرآن کی روحانی اور عملی تعلیمات پر زور دیتی ہے"	1files
+1	"عصری تفسیر جو روحانی اور عملی رہنمائی پر زور دیتی ہے"	1files
+1	"تفسیر مختصر معاصر که تفاسیر کلاسیک را خلاصه می‌کند"	1files
+1	"الإصدار ${info.version} (${info.buildNumber})"	1files
+1	"هذا العمل صدقة جارية خالصة لوجه الله تعالى. التطبيق مجاني بالكامل، لا يحتوي على إعلانات، ومتاح للجميع للنفع والانتفاع بكتاب الله."	1files
+1	"حصل خطأ أثناء تحميل الأذكار: $e"	1files
+1	"$count ذكر"	1files
+1	"تم الانتهاء من ${widget.categoryName}"	1files
+1	"الذكر ${_currentIndex + 1} من ${widget.azkarList.length}"	1files
+1	"}— أذكار المسلم"	1files
+1	"اسحب الشريط لتكبير أو تصغير الخط. سيتم حفظ الإعداد تلقائياً."	1files
+1	"أنيق"	1files
+1	"مُبسّط"	1files
+1	"ستوري"	1files
+1	"كلاسيكي"	1files
+1	"هادئ"	1files
+1	"حصل خطأ: $e"	1files
+1	"اختيار الخط هنا بيأثر على النص الرئيسي (لو ماحددتش خطوط مختلفة لكل عنصر تحت)."	1files
+1	"كبر وصغر واسحب الصورة لمكان مناسب. التعديل بيتحفظ تلقائيًا بعد ما تسيب الزوم."	1files
+1	"$surahName: الآية $verseNum"	1files
+1	"هل تريد حذف \\"	1files
+1	"؟"	1files
+1	"${playlist.surahNumbers.length} سورة • ${playlist.reciter.name}"	1files
+1	"لتجربة متكاملة، يرجى تزويدنا بموقعك الجغرافي. سنقوم بحساب أوقات الصلاة بدقة فائقة وتحديد اتجاه القبلة لمكانك الحالي."	1files
+1	"نحتاج للموقع فقط لحساب المواقيت واتجاه القبلة، ولا يتم مشاركته مع أي جهة خارجية."	1files
+1	"$surahName: الآية $verseText"	1files
+1	"$surahName: الآية $verseNumber"	1files
+1	"[0-9٠-٩]+"	1files
+1	"يتم تهيئة بيانات الكلمات لأول مرة فقط.\\nهذا يحتاج اتصال بالإنترنت وقد يستغرق بضع ثوانٍ."	1files
+1	"الكل"	1files
+1	"الجزء ${_arabicOrdinalLocal(context, juzNumber)}"	1files
+1	"\\nالموقع: $locationLabel"	1files
+1	"$time ${getSurahNameArabic(parsed.surah)}: ${localizedNumber(ctx, parsed.verse)} - الصفحة ${localizedNumber(ctx, page)}"	1files
+1	"${getSurahNameArabic(parsed.surah)}: ${localizedNumber(ctx, parsed.verse)} - الصفحة ${localizedNumber(ctx, page)}"	1files
+1	"الصفحة ${localizedNumber(ctx, page)}"	1files
+1	"﴿ إِنَّ مَعَ الْعُسْرِ يُسْرًا ﴾\\n📍 الشرح: ٦"	1files
+1	"[\\s\\u06DD\\u06DD۝]+$"	1files
+1	"[\\s0-9٠-٩۰-۹]+$"	1files
+1	"[\\u06D6-\\u06ED\\u0600-\\u0605\\u0610-\\u061A\\u06DE\\u06DD\\u08D4-\\u08E1\\u08E3-\\u08FF\\uFD3E\\uFD3F\\u06E9۩۞۩]+"	1files
+1	"\\nآخر صفحة: $lastPage"	1files
+1	"۞"	1files
+1	"\\nتوقفت عند الصفحة $lastPage"	1files
+1	"ـ"	1files
+1	"[إأآٱ]"	1files
+1	"ا"	1files
+1	"ى"	1files
+1	"تخطي $skipped404 آية غير متاحة"	1files
+1	"ؤ"	1files
+1	"فشل تشغيل القائمة. تأكد من اتصال الإنترنت أو جرّب قارئ آخر."	1files
+1	"ئ"	1files
+1	"ة"	1files
+1	"ه"	1files
+1	"ف"	1files
+1	"ب"	1files
+1	"ك"	1files
+1	"ل"	1files
+1	"س"	1files
+1	"ال"	1files
+1	"$pال$base"	1files
+1	"ال$base"	1files
+1	"تعذر تحميل ${_wordInfoLabel(kind)} الآن، حاول مرة أخرى."	1files
+1	"اضغط على أي كلمة من الآية لتظهر ترجمتها ومعلوماتها فقط، وستظهر التبويبات تلقائيًا."	1files
+1	"فعّل الإعراب والتحليل أولًا من إعدادات المصحف."	1files
+1	"فعّل تبويب الإعراب والتحليل من إعدادات المصحف ليظهر هذا المحتوى مباشرة داخل المكتبة."	1files
+1	"لا توجد بيانات متاحة لهذه الكلمة في هذا التبويب."	1files
+1	"الكلمة: ${info!.word}"	1files
+1	"جاري تجهيز ${_wordInfoLabel(kind)}"	1files
+1	"جاري التحميل... ${(progress * 100).toInt()}%"	1files
+1	"تم تحميل ${_formatFileSize(transferredBytes, fallback: "	1files
+1	")} من ${_formatFileSize(totalBytes, fallback: _fallbackSizeLabel(kind))}"	1files
+1	"المتبقي ${_formatFileSize(remainingBytes, fallback: _fallbackSizeLabel(kind))}"	1files
+1	"تحميل ${_wordInfoLabel(kind)}"	1files
+1	"فعّل عرض التفاسير من إعدادات المصحف ليظهر هذا القسم تلقائيًا في المكتبة."	1files
+1	"لا توجد تفاسير مفعلة أو محملة لهذه الآية حاليًا."	1files
+1	"${text.isEmpty ? preview : text}\\nالصفحة ${localizedNumber(ctx, page)}"	1files
+1	"فشل تشغيل الصوت. تأكد من اتصال الإنترنت أو جرّب قارئ آخر."	1files
+1	"فشل تحميل الصوت لهذه الآية. تأكد من اتصال الإنترنت أو جرّب قارئ آخر."	1files
+1	"ابحث باسم كلمة أو بجزء من النص، وستظهر لك أقرب النتائج فورًا."	1files
+1	"تم العثور على ${localizedNumber(context, results.length)} نتيجة"	1files
+1	"الآية ${localizedNumber(context, result.verse)}"	1files
+1	"الصفحة ${localizedNumber(context, page)} · ${localizedNumber(context, s.versesCount)} آية"	1files
+1	"حمّل سور من تاب \\"	1files
+1	" للاستماع أوفلاين"	1files
+1	"${surahs.length} سورة · ${OfflineAudioService.formatBytes(surahs.fold(0, (sum, s) => sum + s.sizeBytes))}"	1files
+1	"${info.ayahCount} آية · ${OfflineAudioService.formatBytes(info.sizeBytes)}"	1files
+1	"غير مكتمل (${info.ayahCount}/$ayahCount)"	1files
+1	"${entry.value.length} سورة · ${OfflineAudioService.formatBytes(totalBytes)}"	1files
+1	"سيتم تحميل 114 سورة للقارئ ${reciter.name}. قد يستغرق ذلك وقتاً ومساحة كبيرة."	1files
+1	"عايز تروح للسورة وتشغلها من أولها، ولا تشغلها من مكانك الحالي؟"	1files
+1	"سيتم حذف سورة ${qcf.getSurahNameArabic(info.surahNumber)} للقارئ ${info.reciterLabel} من التخزين"	1files
+1	"سورة ${getSurahNameArabic(surah)} • الآية $verse • ${words.length} كلمة"	1files
+1	"سيتم حذف جميع السور المحمّلة للقارئ ${reciter.name}"	1files
+1	"سيتم حذف جميع التلاوات المحمّلة من التخزين. لا يمكن التراجع عن هذا الإجراء."	1files
+1	"مصحف رقمي متكامل — صُمم بعناية ليكون رفيقك في تلاوة كتاب الله."	1files
+1	"اختار خلفية المصحف اللي تريح عينك أثناء القراءة."	1files
+1	"بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"	1files
+1	"ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ ۝ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ۝ مَـٰلِكِ يَوْمِ ٱلدِّينِ"	1files
+1	"اختار لون التظليل اللي يناسبك لإبراز الآيات أو الكلمات."	1files
+1	"إِنَّا أَعْطَيْنَاكَ "	1files
+1	"ٱلْكَوْثَرَ"	1files
+1	" ۝"	1files
+1	"تفسير مبسّط محمّل مع التطبيق — لا يحتاج إنترنت"	1files
+1	"تقدر تغيّر كل الإعدادات دي بعدين من الإعدادات."	1files
+1	"تقدر تعدّل مواعيد وإعدادات الإشعارات بالتفصيل من شاشة الإعدادات."	1files
+1	"ده مناسب لو بتحب تدور وتقرأ تفسير وترجمة وتستخدم أدوات الآية كتير."	1files
+1	"اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ..."	1files
+1	"الافتراضي: آية بآية — تقدر تقلب للمصحف من الهيدر فوق"	1files
+1	"التفسير والترجمة والبحث بيكونوا أقرب وأسهل"	1files
+1	"الوضع البسيط (قراءة)"	1files
+1	"ده مناسب لو هدفك قراءة هادية وورد يومي بدون تشتيت."	1files
+1	"الافتراضي: المصحف — وتقدر تقلب لآية بآية من الهيدر فوق"	1files
+1	"اختار النظام اللي يناسبك… وتقدر تغيّره بعدين من الهيدر فوق بسهولة."	1files
+1	"تدبر، بحث، تفسير، واستدلال — كل الأدوات جاهزة."	1files
+1	"أنا بدوّر على آية في موضوع معيّن، وبقرأ التفسير والترجمة وبشاركها — فعايز كل الأدوات تكون قدامي."	1files
+1	"أنا بفتح اقرأ وردي اليومي بس، ومش عايز قوائم كتير ولا تفاصيل أثناء القراءة."	1files
+1	"اختار الثيم اللي يريح عينك. تقدر تغيّره في أي وقت من الإعدادات."	1files
+1	"افتراضيًا هتبدأ على آية بآية، وتقدر تقلب للمصحف من زر الهيدر فوق."	1files
+1	"افتراضيًا هتبدأ على المصحف، وتقدر تقلب لآية بآية من زر الهيدر فوق."	1files
+1	"المحافظة على الصلوات الخمس من علامات الإيمان وحسن الإسلام"	1files
+1	"الصلاة راحة للقلب وطمأنينة للنفس، قال النبي ﷺ: "	1files
+1	" - رواه أبو داود"	1files
+1	"السجود أقرب ما يكون العبد من ربه، قال النبي ﷺ: "	1files
+1	"الدعاء في السجود مستجاب، فينبغي الإكثار من الدعاء فيه"	1files
+1	"صلاة الليل شرف المؤمن، قال النبي ﷺ: "	1files
+1	" - رواه الترمذي"	1files
+1	"الوضوء شرط من شروط صحة الصلاة، وهو طهارة مخصوصة بأعضاء مخصوصة. وقد حث النبي ﷺ على إسباغ الوضوء وإتقانه، وجعل الله تعالى له فضلاً عظيماً."	1files
+1	"تكرار النطاق $currentRepetition/$repeatCount"	1files
+1	"تكرار الآية $currentRepetition/$repeatCount"	1files
+1	"عن أبي هريرة رضي الله عنه أن رسول الله ﷺ قال: "	1files
+1	"يخلل اللحية الكثيفة بالماء ليصل إلى أصول الشعر."	1files
+1	"قال في زاد المعاد: "	1files
+1	"الوضوء نور للمؤمن يوم القيامة، قال النبي ﷺ: "	1files
+1	"الوضوء يكفر الذنوب والخطايا كما جاء في الحديث الصحيح"	1files
+1	"المحافظة على الوضوء من علامات الإيمان وحسن الإسلام"	1files
+1	"الوضوء سبب لمحبة الله تعالى، قال تعالى: "	1files
+1	" [البقرة: 222]"	1files
+1	"من نام على وضوء كان في حفظ الله ورعايته تلك الليلة"	1files
+1	"الاقتصاد في الماء سنة، والإسراف فيه مكروه حتى لو كان على نهر جار"	1files
+1	"شافعي"	1files
+1	"حنفي"	1files
+1	"${_selectedAlerts.length} من ${_prayers.length}"	1files
+1	"سيتم إرسال التنبيهات للصلوات المحددة حسب التوقيت المختار"	1files
+1	"${[0.5, 1.2, 2.1][index]} كم"	1files
+1	"تقييم $mosqueName"	1files
+1	"يمكنك تقديم أو تأخير الأذان بالدقائق ليتوافق مع المسجد."	1files
+1	"$tempAdj دقيقة"	1files
+1	"$tempIqamah دقيقة"	1files
+1	"هذا الجهاز لا يوفّر حساس اتجاه مناسب لقراءة قبلة دقيقة."	1files
+1	"ثبّت الهاتف قليلًا، والرمز الموجود أمامك هو اتجاه القبلة الآن."	1files
+1	"حرّك الهاتف ببطء نحو ${guidance.turn == QiblaTurn.right ? "	1files
+1	"اليسار"	1files
+1	"بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ"	1files
+1	"• لا تعتمد عليها بشكل كامل في تحديد اتجاه القبلة"	1files
+1	"• سيتم تحسين الدقة في التحديثات القادمة إن شاء الله، إن كان لإدريس عُمر في الدنيا"	1files
+1	"${_distanceToKaaba.toStringAsFixed(0)} كم"	1files
+1	"تم تحسين البوصلة بخوارزميات متقدمة لأفضل دقة وسرعة استجابة"	1files
+1	"معلومات القبلة:\\n"	1files
+1	"الموقع: $latitude, $longitude\\n"	1files
+1	"زاوية القبلة: ${guidance.bearing.round()}°\\n"	1files
+1	"المسافة: ${_distanceToKaaba.toStringAsFixed(0)} كم\\n"	1files
+1	"الدقة: ${_compassAccuracy.toStringAsFixed(1)}%"	1files
+1	"منذ ${diff.inSeconds} ثانية"	1files
+1	"منذ ${diff.inMinutes} دقيقة"	1files
+1	"منذ ${diff.inHours} ساعة"	1files
+1	"موقعك: $latitude, $longitude"	1files
+1	"لف يمين ${guidance.absoluteDifference.round()}°"	1files
+1	"لف يسار ${guidance.absoluteDifference.round()}°"	1files
+1	"مكية"	1files
+1	"مدنية"	1files
+1	"الجزء ${localizedNumber(context, juzNumber)}"	1files
+1	"مسح البيانات هيحل المشكلة لكن هيشيل التفاسير والترجمات المحملة"	1files
+1	"لاحقاً"	1files
+1	"آيات متشابهة في المعنى أو اللفظ — فعّل أكثر من مصدر للمقارنة."	1files
+1	"سيتم حذف تفسير ${book.name} من الجهاز."	1files
+1	"سيتم حذف ترجمة ${book.name} من الجهاز."	1files
+1	"نطق الآيات والكلمات بالحروف اللاتينية — مفيد لغير الناطقين بالعربية."	1files
+1	"تعذر تحميل ${_label(kind)}"	1files
+1	"تعذر تحميل ${_label(kind)} الآن، حاول مرة أخرى."	1files
+1	"سيتم حذف ${_label(kind)} من الجهاز."	1files
+1	"مصادر لغوية تضيف الإعراب والصرف والقراءات للكلمة المختارة."	1files
+1	"${state.totalPagesAllTime} من 604 صفحة"	1files
+1	"${state.pagesToday} / ${state.dailyGoalPages} صفحة"	1files
+1	"${state.ayahsToday} / ${state.dailyGoalAyahs} آية"	1files
+1	"$pages صفحات"	1files
+1	"• فعّل \\"	1files
+1	" للبحث عن جملة بالضبط\\n• اضغط مطولاً على نتيجة لنسخها أو مشاركتها\\n• استخدم أيقونة الفلترة لتحديد سورة معينة"	1files
+1	"السور: $surahsCount, الآيات: $ayahsCount (تكرار الكلمة: $occurrences)"	1files
+1	"الآيات ${localizedNumber(context, verseCount)}"	1files
+1	"الصفحة ${localizedNumber(context, qcf.getPageNumber(surahNum, 1))}"	1files
+1	"الصفحة $pageNumber"	1files
+1	"$surahName — آية $ayahNumber"	1files
+1	"يجب إعادة تشغيل التطبيق لتطبيق التغييرات بالكامل."	1files
+1	"الوقت: ${_formatTime(time)}"	1files
+1	"تصميم حي، ثيمات، تحديث تلقائي، وآية أو فئة مخصصة."	1files
+1	"اختيار اللغة الأساسية للتجربة والمحتوى المدعوم."	1files
+1	"يبدو أنك تستخدم اللغة ${currentLang.native}. هل تريد تفعيل المكتبة الخاصة بهذه اللغة؟"	1files
+1	"الدفء: ${(state.warmth * 100).round()}%"	1files
+1	"تقليل الإضاءة: ${(state.dimLevel * 100).round()}%"	1files
+1	"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ العَظِيمِ"	1files
+1	"الصلاة القادمة: $nextPrayerName"	1files
+1	"ص"	1files
+1	"م"	1files
+1	"مستخدمون نشطون"	1files
+1	"هل أنت متأكد من حذف الختمة الحالية ومسح جميع بيانات تقدمك؟"	1files
+1	"إلغاء"	1files
+1	"حذف"	1files
+1	"من \\${getSurahNameArabic(ss)}: \\${localizedNumber(context, sv)}\\\\nإلى \\${getSurahNameArabic(es)}: \\${localizedNumber(context, ev)}"	1files
+1	"القائمة الرئيسية"	1files
+1	"حدد وردك اليومي أو المدة التي تريد ختم القرآن فيها، وتابع ختمتك في شهر رمضان وطوال العام."	1files
+1	"بدء ختمة جديدة"	1files
+1	"ختمة جديدة"	1files
+1	"ختمة مقترحة"	1files
+1	"اتجه إلى $direction ${math.max(1, guidance.absoluteDifference.round())}°"	1files
+1	"مستخدمون جدد"	1files
+1	"أخرى"	1files
+1	"ختمة مقسمة بالمعنى"	1files
+1	"ختمة مقسمة بالأجزاء والأرباع"	1files
+1	"برنامج الختمة"	1files
+1	"ختمة شهرين (60 يوماً)"	1files
+1	"الورد اليومي: \\${localizedNumber(context, 10)} صفحات تقريباً"	1files
+1	"ختمة أسبوع (7 أيام)"	1files
+1	"الورد اليومي: \\${localizedNumber(context, 5)} أجزاء تقريباً"	1files
+1	"فرد"	1files
+1	"بداية المصحف"	1files
+1	"ورد محدد"	1files
+1	"إحصائيات الختمة"	1files
+1	"الختمة"	1files
+1	"اليوم"	1files
+1	"مكتمل"	1files
+1	"جاري"	1files
+1	"الالتزام"	1files
+1	"أيام باقية"	1files
+1	"صفحات قرأت"	1files
+1	"باقي (ص)"	1files
+1	"ورد اليوم"	1files
+1	"أمس"	1files
+1	"أكملت هذا الورد"	1files
+1	"تذكير"	1files
+1	"الورد اليومي"	1files
+1	"تجرية الإشعار الآن"	1files
+1	"جميع الأوراد"	1files
+1	"ورد اليوم \\${localizedNumber(context, dayIdx + 1)}"	1files
+1	"موضوع"	1files
+1	"استخدم حجم إنستجرام للقصص، ومربع للمنشورات العادية"	1files
+1	"لا توجد بيانات إعراب لهذه الآية. حمّل الإعراب من الموارد."	1files
+1	"لا توجد بيانات صرف لهذه الآية. حمّل الصرف من الموارد."	1files
+1	"لا توجد بيانات قراءات لهذه الآية. حمّل القراءات من الموارد."	1files
+1	"بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيمِ"	1files
+1	"بسم الله الرحمن الرحيم"	1files
+1	"السعدي"	1files
+1	"السعدی"	1files
+1	"إعراب القرآن (Alrab Al-Quran li-Da"	1files
+1	"لون التذييل"	1files
+1	"عبد الباسط عبد الصمد"	1files
+1	"محمود خليل الحصري"	1files
+1	"محمود خليل الحصري (معلم)"	1files
+1	"محمد صديق المنشاوي"	1files
+1	"محمد صديق المنشاوي (معلم)"	1files
+1	"سعود الشريم"	1files
+1	"نبيل رفاعي"	1files
+1	"حجم الوصف"	1files
+1	"${_filtered.length} قارئ"	1files
+1	"$m دقيقة"	1files
+1	"$hrs ساعة ${rem > 0 ? "	1files
+1	"متبقي: $label"	1files
+1	"٠١٢٣٤٥٦٧٨٩"	1files
+1	">إِنَّ</span>، <span style="	1files
+1	">يَدْعُونَ</span>، <span style="	1files
+1	">خَوْفٌ</span>، <span style="	1files
+1	"آ/ا"	1files
+1	"النص طويل جداً لإضافة تفسير — الصورة هتكون أكبر من المسموح"	1files
+1	"مسموح لآية واحدة فقط (للمزيد، يرجى اختيار التفسير الميسر أو المشاركة كنص)"	1files
+1	"بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"	1files
+1	"سيتم حذف سورة ${qcf.getSurahNameArabic(surahNum)} من التخزين"	1files

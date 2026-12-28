@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">古兰经诵读</string>
+    <string name="widget_ayah_label">每日经文</string>
+    <string name="widget_ayah_desc">桌面展示每日古兰经经文或赞词</string>
+    <string name="widget_word_label">每日赞词（精简）</string>
+    <string name="widget_word_desc">小尺寸卡片，展示每日赞词或经文</string>
+    <string name="widget_prayer_label">礼拜时间</string>
+    <string name="widget_prayer_desc">展示今日各次礼拜时间与下一次礼拜</string>
+</resources>
