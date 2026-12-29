@@ -1,6 +1,8 @@
+import "package:al_furkan/src/core/audio/services/idrisium_audio_tracker.dart";
 import "package:al_furkan/src/core/unified_quran_settings/cubit/quran_settings_cubit.dart";
 import "package:al_furkan/src/resources/quran_resources/models/translation_book_model.dart";
 import "package:al_furkan/src/screen/quran_reader/widgets/ayah_options_sheet.dart";
+import "package:al_furkan/src/screen/quran_script_view/cubit/ayah_to_highlight.dart";
 import "package:al_furkan/src/screen/settings/cubit/quran_script_view_cubit.dart";
 import "package:al_furkan/src/screen/settings/cubit/quran_script_view_state.dart";
 import "package:al_furkan/src/theme/controller/theme_state.dart";
@@ -153,50 +155,89 @@ class _AyahParagraphCardState extends State<AyahParagraphCard> {
     QuranViewState quranViewState,
     String quranFontFamily,
   ) {
-    final List<InlineSpan> spans = <InlineSpan>[];
-    for (final String ayahKey in widget.ayahKeys) {
-      final (int surahNumber, int ayahNumber) = _splitKey(ayahKey);
-      final String ayahText = _plainAyahText(
-        quranViewState.quranScriptType,
-        surahNumber,
-        ayahNumber,
-      );
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color highlightColor = context
+        .watch<QuranSettingsCubit>()
+        .state
+        .highlightColor;
+    final Set<String> keysInCard = widget.ayahKeys.toSet();
 
-      final TapGestureRecognizer recognizer = TapGestureRecognizer()
-        ..onTap = () {
-          AyahOptionsSheet.show(
-            context: context,
-            ayahKey: ayahKey,
-            ayahText: ayahText,
-          );
-        };
-      _recognizers.add(recognizer);
+    return BlocBuilder<AudioAyahHighlightCubit, AudioAyahHighlightState>(
+      buildWhen: (previous, current) =>
+          previous.activeAyahKey != current.activeAyahKey &&
+          (keysInCard.contains(previous.activeAyahKey) ||
+              keysInCard.contains(current.activeAyahKey)),
+      builder: (context, audioHighlight) {
+        return BlocBuilder<AyahToHighlight, String?>(
+          buildWhen: (previous, current) =>
+              previous != current &&
+              (keysInCard.contains(previous) || keysInCard.contains(current)),
+          builder: (context, manualHighlight) {
+            final String? effectiveHighlight =
+                audioHighlight.activeAyahKey ?? manualHighlight;
+            final List<InlineSpan> spans = <InlineSpan>[];
+            for (final String ayahKey in widget.ayahKeys) {
+              final (int surahNumber, int ayahNumber) = _splitKey(ayahKey);
+              final String ayahText = _plainAyahText(
+                quranViewState.quranScriptType,
+                surahNumber,
+                ayahNumber,
+              );
+              final bool isHighlighted = effectiveHighlight == ayahKey;
+              final TextStyle? hlStyle = isHighlighted
+                  ? TextStyle(
+                      backgroundColor: highlightColor.withValues(
+                        alpha: isDark ? 0.26 : 0.22,
+                      ),
+                    )
+                  : null;
 
-      spans.add(TextSpan(text: "$ayahText ", recognizer: recognizer));
-      spans.add(
-        TextSpan(
-          text: "﴿${_arabicIndicDigits(ayahNumber)}﴾ ",
-          style: TextStyle(
-            color: widget.themeState.primary,
-            fontSize: (quranViewState.fontSize - 3).clamp(12.0, 60.0),
-          ),
-        ),
-      );
-    }
+              final TapGestureRecognizer recognizer = TapGestureRecognizer()
+                ..onTap = () {
+                  AyahOptionsSheet.show(
+                    context: context,
+                    ayahKey: ayahKey,
+                    ayahText: ayahText,
+                  );
+                };
+              _recognizers.add(recognizer);
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Text.rich(
-        TextSpan(
-          children: spans,
-          style: TextStyle(
-            fontFamily: quranFontFamily,
-            fontSize: quranViewState.fontSize,
-            height: quranViewState.lineHeight,
-          ),
-        ),
-        textAlign: TextAlign.justify,
-      ),
+              spans.add(
+                TextSpan(
+                  text: "$ayahText ",
+                  style: hlStyle,
+                  recognizer: recognizer,
+                ),
+              );
+              spans.add(
+                TextSpan(
+                  text: "﴿${_arabicIndicDigits(ayahNumber)}﴾ ",
+                  style: TextStyle(
+                    color: widget.themeState.primary,
+                    fontSize: (quranViewState.fontSize - 3).clamp(12.0, 60.0),
+                    backgroundColor: hlStyle?.backgroundColor,
+                  ),
+                ),
+              );
+            }
+
+            return Directionality(
+              textDirection: TextDirection.rtl,
+              child: Text.rich(
+                TextSpan(
+                  children: spans,
+                  style: TextStyle(
+                    fontFamily: quranFontFamily,
+                    fontSize: quranViewState.fontSize,
+                    height: quranViewState.lineHeight,
+                  ),
+                ),
+                textAlign: TextAlign.justify,
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

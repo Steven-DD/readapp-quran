@@ -2,6 +2,8 @@
 // Enum to represent different calculation methods for prayer times
 // Mirrors functionality that was likely present in the local package or legacy code.
 import "package:adhan_dart/adhan_dart.dart";
+import "package:al_furkan/src/utils/ui_l10n.dart";
+import "package:flutter/widgets.dart";
 
 enum CalculationMethodEnum {
   muslimWorldLeague,
@@ -85,5 +87,7 @@ extension CalculationMethodEnumExt on CalculationMethodEnum {
         return "Other"; 
     }
   }
+
+  String localizedName(BuildContext context) => UiL10n.t(context, fullName);
 }
 

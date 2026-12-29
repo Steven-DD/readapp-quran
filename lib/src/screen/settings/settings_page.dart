@@ -11,6 +11,7 @@ import "package:flutter_screenutil/flutter_screenutil.dart";
 import "package:gap/gap.dart";
 import "package:al_furkan/src/core/hifz/hifz_cubit.dart";
 import "package:al_furkan/src/core/night_mode/night_reading_cubit.dart";
+import "package:hive_ce_flutter/hive_flutter.dart";
 
 import "../../theme/controller/theme_cubit.dart";
 import "../../theme/controller/theme_state.dart";
@@ -30,6 +31,9 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
   @override
   void initState() {
     super.initState();
+    _autoScrollEnabled =
+        Hive.box("user").get("wahy_auto_scroll_enabled", defaultValue: true) ==
+        true;
     _animController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
@@ -364,7 +368,10 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
             ),
             Switch.adaptive(
               value: _autoScrollEnabled,
-              onChanged: (v) => setState(() => _autoScrollEnabled = v),
+              onChanged: (v) {
+                setState(() => _autoScrollEnabled = v);
+                Hive.box("user").put("wahy_auto_scroll_enabled", v);
+              },
               activeThumbColor: themeState.primary,
             ),
           ],

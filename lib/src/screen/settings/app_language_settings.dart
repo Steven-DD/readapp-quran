@@ -21,6 +21,41 @@ class AppLanguageSettings extends StatefulWidget {
 class _AppLanguageSettingsState extends State<AppLanguageSettings> {
   ScrollController scrollController = ScrollController();
 
+  Future<void> _onSelectLanguage(
+    MyAppLocalization current,
+    bool changed,
+  ) async {
+    await context.read<LanguageCubit>().changeLanguage(current);
+    if (!mounted || !changed) return;
+
+    final bool? restartNow = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(UiL10n.t(dialogContext, "تم تغيير لغة التطبيق")),
+        content: Text(
+          UiL10n.t(
+            dialogContext,
+            "يجب إعادة تشغيل التطبيق لتطبيق التغييرات بالكامل.",
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(UiL10n.t(dialogContext, "لاحقاً")),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(UiL10n.t(dialogContext, "إعادة التشغيل الآن")),
+          ),
+        ],
+      ),
+    );
+    if (restartNow == true && mounted) {
+      RestartWidget.restartApp(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -41,7 +76,7 @@ class _AppLanguageSettingsState extends State<AppLanguageSettings> {
         title: Text(l10n.languageSettings),
       ),
       body: BlocBuilder<LanguageCubit, MyAppLocalization>(
-        builder: (context, languageState) {
+        builder: (_, languageState) {
           return Scrollbar(
             controller: scrollController,
             thickness: 10,
@@ -50,7 +85,7 @@ class _AppLanguageSettingsState extends State<AppLanguageSettings> {
             child: ListView.builder(
               controller: scrollController,
               itemCount: usedAppLanguageMap.length,
-              itemBuilder: (context, index) {
+              itemBuilder: (_, index) {
                 final MyAppLocalization current = usedAppLanguageMap[index];
                 return Container(
                   color:
@@ -68,48 +103,11 @@ class _AppLanguageSettingsState extends State<AppLanguageSettings> {
                           : Icons.circle_outlined,
                       color: themeState.primary,
                     ),
-                    onTap: () async {
+                    onTap: () {
                       final bool changed =
                           languageState.locale.languageCode !=
                           current.locale.languageCode;
-                      await context.read<LanguageCubit>().changeLanguage(
-                            current,
-                          );
-                      if (!mounted) return;
-                      if (changed) {
-                        final bool? restartNow = await showDialog<bool>(
-                          context: context,
-                          barrierDismissible: false,
-                          builder: (dialogContext) => AlertDialog(
-                            title: Text(
-                              UiL10n.t(context, "تم تغيير لغة التطبيق"),
-                            ),
-                            content: Text(
-                              UiL10n.t(
-                                context,
-                                UiL10n.t(context, "يجب إعادة تشغيل التطبيق لتطبيق التغييرات بالكامل."),
-                              ),
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () =>
-                                    Navigator.pop(dialogContext, false),
-                                child: Text(UiL10n.t(context, "لاحقاً")),
-                              ),
-                              FilledButton(
-                                onPressed: () =>
-                                    Navigator.pop(dialogContext, true),
-                                child: Text(
-                                  UiL10n.t(context, "إعادة التشغيل الآن"),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                        if (restartNow == true && mounted) {
-                          RestartWidget.restartApp(context);
-                        }
-                      }
+                      _onSelectLanguage(current, changed);
                     },
                   ),
                 );

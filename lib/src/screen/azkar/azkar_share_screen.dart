@@ -743,6 +743,7 @@ class _AzkarShareScreenState extends State<AzkarShareScreen>
 
   Future<void> _export({required bool share}) async {
     if (_isSharing) return;
+    final shareText = UiL10n.t(context, 'مشاركة من أذكار المسلم');
     setState(() => _isSharing = true);
     try {
       await _cleanupOldTempShareImages();
@@ -751,7 +752,7 @@ class _AzkarShareScreenState extends State<AzkarShareScreen>
         final file = await _writeTempPng(bytes);
         await SharePlus.instance.share(
           ShareParams(
-            text: UiL10n.t(context, 'مشاركة من أذكار المسلم'),
+            text: shareText,
             files: [XFile(file.path)],
           ),
         );
@@ -2664,9 +2665,25 @@ class _AzkarShareScreenState extends State<AzkarShareScreen>
                                   fit: BoxFit.contain,
                                   child: AzkarShareDesign(
                                     zekr: widget.zekr['zekr'] ?? "",
-                                    description: widget.zekr['description'],
-                                    reference: widget.zekr['reference'],
-                                    categoryName: widget.categoryName,
+                                    description: UiL10n.zhEnabled &&
+                                            (widget.zekr['description_zh']
+                                                    ?.toString()
+                                                    .trim()
+                                                    .isNotEmpty ??
+                                                false)
+                                        ? widget.zekr['description_zh']
+                                        : widget.zekr['description'],
+                                    reference: UiL10n.zhEnabled &&
+                                            (widget.zekr['reference_zh']
+                                                    ?.toString()
+                                                    .trim()
+                                                    .isNotEmpty ??
+                                                false)
+                                        ? widget.zekr['reference_zh']
+                                        : widget.zekr['reference'],
+                                    categoryName: UiL10n.zhEnabled
+                                        ? UiL10n.t(context, widget.categoryName)
+                                        : widget.categoryName,
                                     primaryColor: primary,
                                     themeId: _themeId,
                                     templateType: _templateType,

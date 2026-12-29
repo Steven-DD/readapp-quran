@@ -3,8 +3,12 @@
     <string name="app_name">古兰经诵读</string>
     <string name="widget_ayah_label">每日经文</string>
     <string name="widget_ayah_desc">桌面展示每日古兰经经文或赞词</string>
+    <string name="widget_ayah_study_label">每日经文 · 译注</string>
+    <string name="widget_ayah_study_desc">桌面展示每日经文并附马坚译本与简明注解</string>
     <string name="widget_word_label">每日赞词（精简）</string>
     <string name="widget_word_desc">小尺寸卡片，展示每日赞词或经文</string>
     <string name="widget_prayer_label">礼拜时间</string>
-    <string name="widget_prayer_desc">展示今日各次礼拜时间与下一次礼拜</string>
+    <string name="widget_prayer_desc">展示今日六次礼拜时刻表与下一次礼拜</string>
+    <string name="widget_next_prayer_label">下次礼拜</string>
+    <string name="widget_next_prayer_desc">方形倒计时卡片，聚焦展示下一次礼拜与进度</string>
 </resources>

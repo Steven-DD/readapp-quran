@@ -1,14 +1,16 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:qcf_quran/qcf_quran.dart';
 
 import '../../../core/constants/app_fonts.dart';
 import '../../../core/services/ayah_of_the_day_service.dart';
-import 'premium_widget_design.dart';
+import 'package:al_furkan/src/utils/ui_l10n.dart';
+import 'ayah_study_widget_design.dart';
+import 'next_prayer_widget_design.dart';
 import 'prayer_widget_design.dart';
-import "package:al_furkan/src/utils/ui_l10n.dart";
+import 'premium_widget_design.dart';
 
 class HomeWidgetStudioScreen extends StatefulWidget {
   const HomeWidgetStudioScreen({super.key});
@@ -17,30 +19,45 @@ class HomeWidgetStudioScreen extends StatefulWidget {
   State<HomeWidgetStudioScreen> createState() => _HomeWidgetStudioScreenState();
 }
 
-class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with TickerProviderStateMixin {
+class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen>
+    with TickerProviderStateMixin {
+  static const int _sampleSurah = 55;
+  static const int _sampleVerse = 13;
+  static const String _fallbackTranslationZh = "你们究竟否认你们的主的哪一件恩典呢？";
+  static const String _fallbackTafsirZh =
+      "安拉多次反问人类与精灵：他在天地间赐予你们的种种明显与隐微的恩典，你们到底要否认哪一件呢？";
+
   late final Box _userBox;
   bool _isLoading = true;
 
   String _contentType = "quran";
-  String _themeId = PremiumWidgetDesign.availableThemes.first.id;
+  String _themeId = "midnight_ocean";
+  String _styleId = WidgetVisualStyle.iosEditorial.id;
+  String _studyMode = "translation";
   String _fontFamily = "";
   double _fontSizeMultiplier = 1.0;
-  String _prayerDisplayMode = "all";
-  
-  // Data for preview
+
+  // Preview data
   String _previewSurahName = "";
   String _previewAyahText = "";
+  String _previewStudyAyahText = "";
+  String _previewStudySurahName = "";
+  String? _previewTranslation;
+  String? _previewTranslationSource;
+  String? _previewTafsir;
+  String? _previewTafsirSource;
+  String _previewHijri = "";
 
   late TabController _tabController;
-  
+
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     _userBox = Hive.box("user");
     _loadSettings();
   }
-  
+
   @override
   void dispose() {
     _tabController.dispose();
@@ -48,37 +65,79 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
   }
 
   Future<void> _loadSettings() async {
-    _contentType = _userBox.get("widget_content_type", defaultValue: "quran") as String;
-    _themeId = _userBox.get("widget_theme", defaultValue: PremiumWidgetDesign.availableThemes.first.id) as String;
-    _fontFamily = _userBox.get("widget_font_family", defaultValue: "") as String;
-    _prayerDisplayMode = _userBox.get("widget_prayer_mode", defaultValue: "all") as String;
-    _fontSizeMultiplier = _userBox.get("widget_font_size", defaultValue: 1.0) as double;
-    
+    _contentType =
+        _userBox.get("widget_content_type", defaultValue: "quran") as String;
+    _themeId =
+        _userBox.get("widget_theme", defaultValue: "midnight_ocean") as String;
+    _styleId = _userBox.get(
+      "widget_visual_style",
+      defaultValue: WidgetVisualStyle.iosEditorial.id,
+    ) as String;
+    _studyMode = _userBox.get(
+      "widget_study_mode",
+      defaultValue: "translation",
+    ) as String;
+    _fontFamily =
+        _userBox.get("widget_font_family", defaultValue: "") as String;
+    _fontSizeMultiplier =
+        (_userBox.get("widget_font_size", defaultValue: 1.0) as num).toDouble();
+
+    _previewHijri = AyahOfTheDayService.formatHijriDateStatic();
     await _generatePreviewData();
-    setState(() => _isLoading = false);
+    await _loadStudyPreview();
+    if (mounted) setState(() => _isLoading = false);
   }
 
   Future<void> _generatePreviewData() async {
     if (_contentType == "azkar") {
       _previewAyahText = "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ العَظِيمِ";
-      _previewSurahName = UiL10n.t(context, "ذكر مستحب");
+      _previewSurahName = UiL10n.tStatic("ذكر مستحب");
     } else {
       _previewAyahText = AyahOfTheDayService.formatAyahTextForWidget(
-        getVerse(55, 13, verseEndSymbol: false), 
+        getVerse(_sampleSurah, _sampleVerse, verseEndSymbol: false),
       );
-      _previewSurahName = AyahOfTheDayService.buildWidgetSurahName(55, 13);
+      _previewSurahName =
+          AyahOfTheDayService.buildWidgetSurahName(_sampleSurah, _sampleVerse);
     }
   }
 
-  Future<void> _saveSettingsAndRefresh() async {
+  Future<void> _loadStudyPreview() async {
+    _previewStudyAyahText = AyahOfTheDayService.formatAyahTextForWidget(
+      getVerse(_sampleSurah, _sampleVerse, verseEndSymbol: false),
+    );
+    _previewStudySurahName =
+        AyahOfTheDayService.buildWidgetSurahName(_sampleSurah, _sampleVerse);
+    final snippet =
+        await AyahOfTheDayService.loadAyahStudyData(_sampleSurah, _sampleVerse);
+    _previewTranslation = snippet.translation ??
+        (UiL10n.zhEnabled ? _fallbackTranslationZh : null);
+    _previewTranslationSource =
+        snippet.translationSource ?? UiL10n.tStatic("ترجمة ما جيان");
+    _previewTafsir =
+        snippet.tafsir ?? (UiL10n.zhEnabled ? _fallbackTafsirZh : null);
+    _previewTafsirSource =
+        snippet.tafsirSource ?? UiL10n.tStatic("تفسير مختصر");
+  }
+
+  Future<void> _saveSettingsAndRefresh({bool showToast = false}) async {
     await _userBox.put("widget_content_type", _contentType);
     await _userBox.put("widget_theme", _themeId);
+    await _userBox.put("widget_visual_style", _styleId);
+    await _userBox.put("widget_study_mode", _studyMode);
     await _userBox.put("widget_font_family", _fontFamily);
-    await _userBox.put("widget_prayer_mode", _prayerDisplayMode);
     await _userBox.put("widget_font_size", _fontSizeMultiplier);
 
-    // This updates the widgets silently mapped to background isolate equivalent logic
-    AyahOfTheDayService.updateWidget(forceRefresh: true);
+    await AyahOfTheDayService.updateWidget(forceRefresh: true);
+    if (showToast && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            UiL10n.t(context, "تم تحديث جميع ويدجيت الشاشة الرئيسية"),
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   @override
@@ -88,7 +147,7 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF0F0F0F) : const Color(0xFFF7F7F7);
+    final bgColor = isDark ? const Color(0xFF0F0F0F) : const Color(0xFFF6F7F6);
     final cardColor = isDark ? const Color(0xFF1C1C1C) : Colors.white;
 
     return Scaffold(
@@ -98,7 +157,10 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_rounded, color: isDark ? Colors.white : Colors.black87),
+          icon: Icon(
+            Icons.arrow_back_ios_rounded,
+            color: isDark ? Colors.white : Colors.black87,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -110,17 +172,34 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
           ),
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            tooltip: UiL10n.t(context, "تحديث الويدجيت"),
+            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF2D7A5F)),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              _saveSettingsAndRefresh(showToast: true);
+            },
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
-          labelColor: const Color(0xFF33B18E),
+          isScrollable: true,
+          tabAlignment: TabAlignment.center,
+          labelColor: const Color(0xFF2D7A5F),
           unselectedLabelColor: Colors.grey,
-          labelStyle: const TextStyle(fontFamily: "NotoSans", fontSize: 16),
-          indicatorColor: Color(0xFF33B18E),
+          labelStyle: const TextStyle(
+            fontFamily: "NotoSans",
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+          indicatorColor: const Color(0xFF2D7A5F),
           indicatorWeight: 3,
-          indicatorSize: TabBarIndicatorSize.tab,
           tabs: [
-            Tab(text: UiL10n.t(context, "الآيات والأذكار")),
+            Tab(text: UiL10n.t(context, "الآية اليومية")),
+            Tab(text: UiL10n.t(context, "آية وتفسير")),
             Tab(text: UiL10n.t(context, "مواقيت الصلاة")),
+            Tab(text: UiL10n.t(context, "الصلاة القادمة")),
           ],
         ),
       ),
@@ -128,84 +207,240 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
         child: TabBarView(
           controller: _tabController,
           children: [
-            _buildAyahTab(bgColor, cardColor, isDark),
-            _buildPrayerTab(bgColor, cardColor, isDark),
+            _buildAyahTab(cardColor, isDark),
+            _buildStudyTab(cardColor, isDark),
+            _buildPrayerTab(cardColor, isDark),
+            _buildNextPrayerTab(cardColor, isDark),
           ],
         ),
       ),
     );
   }
 
-  // --- AYAH & ZEKR TAB ---
-  Widget _buildAyahTab(Color bgColor, Color cardColor, bool isDark) {
+  // --- 1. DAILY AYAH / ZEKR TAB ---
+  Widget _buildAyahTab(Color cardColor, bool isDark) {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       physics: const BouncingScrollPhysics(),
       children: [
-        _buildAyahLivePreview(bgColor),
+        _buildAyahLivePreview(),
         const SizedBox(height: 24),
-        
         _buildSectionTitle(UiL10n.t(context, "المحتوى الأساسي"), isDark),
         _buildContentCard(cardColor, isDark),
-        
-        const SizedBox(height: 32),
+        const SizedBox(height: 24),
+        _buildSectionTitle(UiL10n.t(context, "نمط التصميم"), isDark),
+        _buildStyleSelector(cardColor, isDark),
+        const SizedBox(height: 24),
         _buildSectionTitle(UiL10n.t(context, "حجم الخط"), isDark),
         _buildFontSizeCard(cardColor, isDark),
-
-        const SizedBox(height: 32),
+        const SizedBox(height: 24),
         _buildSectionTitle(UiL10n.t(context, "الخط العربي"), isDark),
         _buildFontCard(cardColor, isDark),
-        
-        const SizedBox(height: 32),
+        const SizedBox(height: 24),
         _buildSectionTitle(UiL10n.t(context, "المظهر الجمالي"), isDark),
         _buildThemesGrid(),
-        
-        const SizedBox(height: 40),
+        const SizedBox(height: 20),
+        _buildHintFooter(cardColor, isDark),
+        const SizedBox(height: 36),
       ],
     );
   }
 
-  // --- PRAYER TAB ---
-  Widget _buildPrayerTab(Color bgColor, Color cardColor, bool isDark) {
+  // --- 2. DAILY AYAH + TRANSLATION / TAFSIR TAB ---
+  Widget _buildStudyTab(Color cardColor, bool isDark) {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       physics: const BouncingScrollPhysics(),
       children: [
-        _buildPrayerLivePreview(bgColor, isDark),
+        _buildStudyLivePreview(),
         const SizedBox(height: 24),
-        
-        _buildSectionTitle(UiL10n.t(context, "طريقة العرض"), isDark),
-        _buildPrayerCard(cardColor, isDark),
-        
-        const SizedBox(height: 32),
+        _buildSectionTitle(UiL10n.t(context, "محتوى التفسير والترجمة"), isDark),
+        _buildStudyModeCard(cardColor, isDark),
+        const SizedBox(height: 24),
+        _buildSectionTitle(UiL10n.t(context, "نمط التصميم"), isDark),
+        _buildStyleSelector(cardColor, isDark),
+        const SizedBox(height: 24),
+        _buildSectionTitle(UiL10n.t(context, "حجم الخط"), isDark),
+        _buildFontSizeCard(cardColor, isDark),
+        const SizedBox(height: 24),
+        _buildSectionTitle(UiL10n.t(context, "الخط العربي"), isDark),
+        _buildFontCard(cardColor, isDark),
+        const SizedBox(height: 24),
         _buildSectionTitle(UiL10n.t(context, "المظهر الجمالي"), isDark),
         _buildThemesGrid(),
-        
-        const SizedBox(height: 40),
+        const SizedBox(height: 20),
+        _buildHintFooter(cardColor, isDark),
+        const SizedBox(height: 36),
       ],
     );
   }
 
-  Widget _buildAyahLivePreview(Color bgColor) {
+  // --- 3. FULL PRAYER SCHEDULE TAB ---
+  Widget _buildPrayerTab(Color cardColor, bool isDark) {
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      physics: const BouncingScrollPhysics(),
+      children: [
+        _buildPrayerLivePreview(),
+        const SizedBox(height: 24),
+        _buildSectionTitle(UiL10n.t(context, "نمط التصميم"), isDark),
+        _buildStyleSelector(cardColor, isDark),
+        const SizedBox(height: 24),
+        _buildSectionTitle(UiL10n.t(context, "المظهر الجمالي"), isDark),
+        _buildThemesGrid(),
+        const SizedBox(height: 20),
+        _buildHintFooter(cardColor, isDark),
+        const SizedBox(height: 36),
+      ],
+    );
+  }
+
+  // --- 4. COMPACT NEXT PRAYER TAB ---
+  Widget _buildNextPrayerTab(Color cardColor, bool isDark) {
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      physics: const BouncingScrollPhysics(),
+      children: [
+        _buildNextPrayerLivePreview(),
+        const SizedBox(height: 24),
+        _buildSectionTitle(UiL10n.t(context, "نمط التصميم"), isDark),
+        _buildStyleSelector(cardColor, isDark),
+        const SizedBox(height: 24),
+        _buildSectionTitle(UiL10n.t(context, "المظهر الجمالي"), isDark),
+        _buildThemesGrid(),
+        const SizedBox(height: 20),
+        _buildHintFooter(cardColor, isDark),
+        const SizedBox(height: 36),
+      ],
+    );
+  }
+
+  Widget _buildAyahLivePreview() {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 400),
-      switchInCurve: Curves.easeOutBack,
-      switchOutCurve: Curves.easeIn,
-      child: ClipRRect(
-        key: ValueKey("ayah-$_contentType-$_themeId-$_fontFamily-$_fontSizeMultiplier"),
-        borderRadius: BorderRadius.circular(24),
-        child: FittedBox(
-          fit: BoxFit.contain,
-          child: SizedBox(
-            width: PremiumWidgetDesign.canvasSize.width,
-            height: PremiumWidgetDesign.canvasSize.height,
-            child: PremiumWidgetDesign(
-              ayahText: _previewAyahText,
-              surahName: _previewSurahName,
-              fontFamily: _fontFamily,
-              themeId: _themeId,
-              contentType: _contentType,
-              fontSizeMultiplier: _fontSizeMultiplier,
+      duration: const Duration(milliseconds: 300),
+      child: FittedBox(
+        key: ValueKey(
+          "ayah-$_contentType-$_themeId-$_styleId-$_fontFamily-$_fontSizeMultiplier",
+        ),
+        fit: BoxFit.contain,
+        child: SizedBox(
+          width: PremiumWidgetDesign.canvasSize.width,
+          height: PremiumWidgetDesign.canvasSize.height,
+          child: PremiumWidgetDesign(
+            ayahText: _previewAyahText,
+            surahName: _previewSurahName,
+            fontFamily: _fontFamily,
+            themeId: _themeId,
+            styleId: _styleId,
+            contentType: _contentType,
+            fontSizeMultiplier: _fontSizeMultiplier,
+            hijriDate: _previewHijri,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStudyLivePreview() {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      child: FittedBox(
+        key: ValueKey(
+          "study-$_studyMode-$_themeId-$_styleId-$_fontFamily-$_fontSizeMultiplier",
+        ),
+        fit: BoxFit.contain,
+        child: SizedBox(
+          width: AyahStudyWidgetDesign.canvasSize.width,
+          height: AyahStudyWidgetDesign.canvasSize.height,
+          child: AyahStudyWidgetDesign(
+            ayahText: _previewStudyAyahText,
+            surahName: _previewStudySurahName,
+            translationText: _previewTranslation,
+            translationSource: _previewTranslationSource,
+            tafsirText: _previewTafsir,
+            tafsirSource: _previewTafsirSource,
+            studyMode: _studyMode,
+            fontFamily: _fontFamily,
+            themeId: _themeId,
+            styleId: _styleId,
+            fontSizeMultiplier: _fontSizeMultiplier,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Map<String, String> _mockPrayerTimes() {
+    return UiL10n.zhEnabled
+        ? {
+            UiL10n.tStatic("الفجر"): "04:30",
+            UiL10n.tStatic("الشروق"): "06:05",
+            UiL10n.tStatic("الظهر"): "12:00",
+            UiL10n.tStatic("العصر"): "15:30",
+            UiL10n.tStatic("المغرب"): "18:15",
+            UiL10n.tStatic("العشاء"): "19:40",
+          }
+        : {
+            UiL10n.tStatic("الفجر"): "٠٤:٣٠ ص",
+            UiL10n.tStatic("الشروق"): "٠٦:٠٥ ص",
+            UiL10n.tStatic("الظهر"): "١٢:٠٠ م",
+            UiL10n.tStatic("العصر"): "٠٣:٣٠ م",
+            UiL10n.tStatic("المغرب"): "٠٦:١٥ م",
+            UiL10n.tStatic("العشاء"): "٠٧:٤٠ م",
+          };
+  }
+
+  Widget _buildPrayerLivePreview() {
+    final mockTimes = _mockPrayerTimes();
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      child: FittedBox(
+        key: ValueKey("prayer-$_themeId-$_styleId"),
+        fit: BoxFit.contain,
+        child: SizedBox(
+          width: PrayerWidgetDesign.canvasSize.width,
+          height: PrayerWidgetDesign.canvasSize.height,
+          child: PrayerWidgetDesign(
+            themeId: _themeId,
+            styleId: _styleId,
+            prayerDisplayMode: "all",
+            prayerTimes: mockTimes,
+            nextPrayerName: UiL10n.tStatic("العصر"),
+            nextPrayerTime: UiL10n.zhEnabled ? "15:30" : "٠٣:٣٠ م",
+            nextPrayerKey: "asr",
+            remainingMinutes: 85,
+            hijriDate: _previewHijri,
+            passedPrayerKeys: const {"fajr", "sunrise", "dhuhr"},
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNextPrayerLivePreview() {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 230),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: FittedBox(
+            key: ValueKey("next-prayer-$_themeId-$_styleId"),
+            fit: BoxFit.contain,
+            child: SizedBox(
+              width: NextPrayerWidgetDesign.canvasSize.width,
+              height: NextPrayerWidgetDesign.canvasSize.height,
+              child: NextPrayerWidgetDesign(
+                themeId: _themeId,
+                styleId: _styleId,
+                nextPrayerName: UiL10n.tStatic("العصر"),
+                nextPrayerTime: UiL10n.zhEnabled ? "15:30" : "٠٣:٣٠ م",
+                nextPrayerKey: "asr",
+                currentPrayerName: UiL10n.tStatic("الظهر"),
+                currentPrayerTime: UiL10n.zhEnabled ? "12:00" : "١٢:٠٠ م",
+                progress: 0.62,
+                remainingMinutes: 85,
+                hijriDate: _previewHijri,
+              ),
             ),
           ),
         ),
@@ -213,58 +448,64 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
     );
   }
 
-  Widget _buildPrayerLivePreview(Color bgColor, bool isDark) {
-    final mockTimes = UiL10n.zhEnabled
-        ? {
-            UiL10n.t(context, "الفجر"): "04:30",
-            UiL10n.t(context, "الشروق"): "06:05",
-            UiL10n.t(context, "الظهر"): "12:00",
-            UiL10n.t(context, "العصر"): "15:30",
-            UiL10n.t(context, "المغرب"): "18:15",
-            UiL10n.t(context, "العشاء"): "19:40",
-          }
-        : {
-            UiL10n.t(context, "الفجر"): "٠٤:٣٠ ص",
-            UiL10n.t(context, "الشروق"): "٠٦:٠٥ ص",
-            UiL10n.t(context, "الظهر"): "١٢:٠٠ م",
-            UiL10n.t(context, "العصر"): "٠٣:٣٠ م",
-            UiL10n.t(context, "المغرب"): "٠٦:١٥ م",
-            UiL10n.t(context, "العشاء"): "٠٧:٤٠ م",
-          };
-    
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 400),
-      switchInCurve: Curves.easeOutBack,
-      switchOutCurve: Curves.easeIn,
-      child: ClipRRect(
-        key: ValueKey("prayer-$_prayerDisplayMode-$_themeId"),
-        borderRadius: BorderRadius.circular(42), // Reflect underlying design rounding
-        child: FittedBox(
-          fit: BoxFit.contain,
-          child: SizedBox(
-            width: PrayerWidgetDesign.canvasSize.width,
-            height: PrayerWidgetDesign.canvasSize.height,
-            child: PrayerWidgetDesign(
-              themeId: _themeId,
-              prayerDisplayMode: _prayerDisplayMode,
-              prayerTimes: mockTimes,
-              nextPrayerName: UiL10n.t(context, "العصر"),
-              isDark: isDark,
+  Widget _buildStyleSelector(Color cardColor, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: _cardDecoration(cardColor, isDark),
+      child: Row(
+        children: WidgetVisualStyle.values.map((style) {
+          final isSelected = _styleId == style.id;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _styleId = style.id);
+                _saveSettingsAndRefresh();
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFF2D7A5F)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    style.localizedLabel,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: "NotoSans",
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: isSelected
+                          ? Colors.white
+                          : (isDark ? Colors.white70 : Colors.black87),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        }).toList(),
       ),
     );
   }
 
   Widget _buildSectionTitle(String title, bool isDark) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Text(
         title,
         style: TextStyle(
           fontFamily: "NotoSans",
-          fontSize: 18,
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
           color: isDark ? Colors.white : Colors.black87,
         ),
       ),
@@ -284,6 +525,7 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
               HapticFeedback.selectionClick();
               setState(() => _contentType = "quran");
               await _generatePreviewData();
+              if (mounted) setState(() {});
               _saveSettingsAndRefresh();
             },
           ),
@@ -296,9 +538,38 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
               HapticFeedback.selectionClick();
               setState(() => _contentType = "azkar");
               await _generatePreviewData();
+              if (mounted) setState(() {});
               _saveSettingsAndRefresh();
             },
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStudyModeCard(Color cardColor, bool isDark) {
+    final modes = <(String, IconData, String)>[
+      ("translation", Icons.translate_rounded, UiL10n.t(context, "الترجمة فقط")),
+      ("tafsir", Icons.menu_book_rounded, UiL10n.t(context, "التفسير المختصر فقط")),
+      ("both", Icons.view_agenda_rounded, UiL10n.t(context, "الترجمة + التفسير المختصر")),
+    ];
+    return Container(
+      decoration: _cardDecoration(cardColor, isDark),
+      child: Column(
+        children: [
+          for (int i = 0; i < modes.length; i++) ...[
+            _buildOptionTile(
+              icon: modes[i].$2,
+              title: modes[i].$3,
+              isSelected: _studyMode == modes[i].$1,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _studyMode = modes[i].$1);
+                _saveSettingsAndRefresh();
+              },
+            ),
+            if (i < modes.length - 1) _divider(isDark),
+          ],
         ],
       ),
     );
@@ -307,68 +578,38 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
   Widget _buildFontSizeCard(Color cardColor, bool isDark) {
     return Container(
       decoration: _cardDecoration(cardColor, isDark),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          const Text("A-", style: TextStyle(fontFamily: "NotoSans", fontSize: 16, color: Colors.grey)),
+          const Text(
+            "A-",
+            style: TextStyle(
+              fontFamily: "NotoSans",
+              fontSize: 15,
+              color: Colors.grey,
+            ),
+          ),
           Expanded(
             child: Slider(
-              value: _fontSizeMultiplier,
+              value: _fontSizeMultiplier.clamp(0.6, 1.8),
               min: 0.6,
-              max: 2.0,
-              activeColor: const Color(0xFF33B18E),
+              max: 1.8,
+              activeColor: const Color(0xFF2D7A5F),
               inactiveColor: isDark ? Colors.white24 : Colors.black12,
-              onChanged: (val) {
-                setState(() => _fontSizeMultiplier = val);
-              },
+              onChanged: (val) => setState(() => _fontSizeMultiplier = val),
               onChangeEnd: (_) {
                 HapticFeedback.lightImpact();
                 _saveSettingsAndRefresh();
               },
             ),
           ),
-          const Text("A+", style: TextStyle(fontFamily: "NotoSans", fontSize: 20, color: Colors.grey)),
-        ],
-      ),
-    );
-  }
-  
-  Widget _buildPrayerCard(Color cardColor, bool isDark) {
-    return Container(
-      decoration: _cardDecoration(cardColor, isDark),
-      child: Column(
-        children: [
-          _buildOptionTile(
-            icon: Icons.access_time_rounded,
-            title: UiL10n.t(context, "إظهار الصلاة القادمة فقط"),
-            isSelected: _prayerDisplayMode == "next",
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() => _prayerDisplayMode = "next");
-              _saveSettingsAndRefresh();
-            },
-          ),
-          _divider(isDark),
-          _buildOptionTile(
-            icon: Icons.view_column_rounded,
-            title: UiL10n.t(context, "إظهار كافة مواقيت الصلاة"),
-            isSelected: _prayerDisplayMode == "all",
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() => _prayerDisplayMode = "all");
-              _saveSettingsAndRefresh();
-            },
-          ),
-          _divider(isDark),
-          _buildOptionTile(
-            icon: Icons.visibility_off_rounded,
-            title: UiL10n.t(context, "تخفي"),
-            isSelected: _prayerDisplayMode == "none",
-            onTap: () {
-              HapticFeedback.selectionClick();
-              setState(() => _prayerDisplayMode = "none");
-              _saveSettingsAndRefresh();
-            },
+          const Text(
+            "A+",
+            style: TextStyle(
+              fontFamily: "NotoSans",
+              fontSize: 19,
+              color: Colors.grey,
+            ),
           ),
         ],
       ),
@@ -376,6 +617,7 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
   }
 
   Widget _buildThemesGrid() {
+    final themes = PremiumWidgetDesign.availableThemes;
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -383,13 +625,13 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: 2.2,
+        childAspectRatio: 2.35,
       ),
-      itemCount: PremiumWidgetDesign.availableThemes.length,
+      itemCount: themes.length,
       itemBuilder: (context, index) {
-        final theme = PremiumWidgetDesign.availableThemes[index];
+        final theme = themes[index];
         final isSelected = _themeId == theme.id;
-        
+
         return GestureDetector(
           onTap: () {
             HapticFeedback.lightImpact();
@@ -397,31 +639,57 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
             _saveSettingsAndRefresh();
           },
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
+            duration: const Duration(milliseconds: 240),
             curve: Curves.fastOutSlowIn,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
-              color: theme.backgroundColor,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [theme.backgroundColor, theme.gradientEnd],
+              ),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isSelected ? const Color(0xFF33B18E) : theme.borderColor,
-                width: isSelected ? 3 : 1,
+                color: isSelected
+                    ? const Color(0xFF2D7A5F)
+                    : theme.borderColor,
+                width: isSelected ? 2.5 : 1.0,
               ),
               boxShadow: isSelected
-                  ? [BoxShadow(color: const Color(0xFF33B18E).withValues(alpha: 0.2), blurRadius: 10)]
-                  : [],
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFF2D7A5F).withValues(alpha: 0.25),
+                        blurRadius: 10,
+                      ),
+                    ]
+                  : const [],
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(color: theme.surahColor, shape: BoxShape.circle),
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: theme.accentColor,
+                    shape: BoxShape.circle,
+                  ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  theme.name,
-                  style: TextStyle(fontFamily: "NotoSans", fontSize: 13, color: theme.textColor),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      theme.name,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: "NotoSans",
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: theme.textColor,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -466,6 +734,38 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
     );
   }
 
+  Widget _buildHintFooter(Color cardColor, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDecoration(cardColor, isDark),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.widgets_outlined,
+            size: 18,
+            color: Color(0xFF2D7A5F),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              UiL10n.t(
+                context,
+                "يمكنك إضافة كل ويدجيت بشكل مستقل من قائمة الإضافات في الشاشة الرئيسية (الآية اليومية، آية وتفسير، مواقيت الصلاة، الصلاة القادمة، والذكر المصغر).",
+              ),
+              style: TextStyle(
+                fontFamily: "NotoSans",
+                fontSize: 12,
+                height: 1.5,
+                color: isDark ? Colors.white70 : Colors.black54,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildOptionTile({
     required IconData icon,
     required String title,
@@ -473,23 +773,27 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
     required VoidCallback onTap,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              Icon(icon, size: 20, color: isSelected ? const Color(0xFF33B18E) : Colors.grey),
-              const SizedBox(width: 16),
+              Icon(
+                icon,
+                size: 20,
+                color: isSelected ? const Color(0xFF2D7A5F) : Colors.grey,
+              ),
+              const SizedBox(width: 14),
               Expanded(
                 child: AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 200),
                   style: TextStyle(
                     fontFamily: "NotoSans",
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                     fontSize: 15,
                     color: isDark ? Colors.white : Colors.black87,
                   ),
@@ -500,25 +804,40 @@ class _HomeWidgetStudioScreenState extends State<HomeWidgetStudioScreen> with Ti
                 duration: const Duration(milliseconds: 200),
                 scale: isSelected ? 1.0 : 0.8,
                 child: isSelected
-                  ? const Icon(Icons.check_circle_rounded, color: Color(0xFF33B18E), size: 22)
-                  : Icon(Icons.circle_outlined, color: isDark ? Colors.white24 : Colors.black12, size: 22),
-              )
+                    ? const Icon(
+                        Icons.check_circle_rounded,
+                        color: Color(0xFF2D7A5F),
+                        size: 22,
+                      )
+                    : Icon(
+                        Icons.circle_outlined,
+                        color: isDark ? Colors.white24 : Colors.black12,
+                        size: 22,
+                      ),
+              ),
             ],
           ),
         ),
       ),
     );
   }
-  
+
   BoxDecoration _cardDecoration(Color cardColor, bool isDark) {
     return BoxDecoration(
       color: cardColor,
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.05)),
+      border: Border.all(
+        color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.06),
+      ),
     );
   }
-  
+
   Widget _divider(bool isDark) {
-    return Divider(height: 1, indent: 56, endIndent: 16, color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.05));
+    return Divider(
+      height: 1,
+      indent: 52,
+      endIndent: 16,
+      color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.05),
+    );
   }
 }

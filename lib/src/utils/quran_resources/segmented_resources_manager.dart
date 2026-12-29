@@ -178,24 +178,28 @@ class SegmentedResourcesManager {
     BuildContext context,
     String url,
   ) async {
+    final AppLocalizations appLocalizations = AppLocalizations.of(context);
+    final ResourcesProgressCubit progressCubit =
+        context.read<ResourcesProgressCubit>();
+    final String reciterJson =
+        context.read<SegmentedQuranReciterCubit>().state.toJson();
+
     if (await isAlreadyDownloaded(url)) {
       return true;
     }
 
     final String? bundledAsset = bundledAssetFor(url);
     if (bundledAsset != null) {
+      if (!context.mounted) return false;
       return _installBundledSegments(context, url, bundledAsset);
     }
 
-    // ignore: use_build_context_synchronously
-    final AppLocalizations appLocalizations = AppLocalizations.of(context);
     final fullUrl = ApisUrls.base + url;
     final response = await dio.Dio().get(fullUrl);
     final String boxName = praseStringToBoxName(fullUrl);
     if (response.statusCode == 200) {
       _segmentsBox = await Hive.openBox(boxName);
-      // ignore: use_build_context_synchronously
-      context.read<ResourcesProgressCubit>().updateProgress(
+      progressCubit.updateProgress(
         null,
         appLocalizations.processingSegmentedQuranRecitation,
       );
@@ -207,11 +211,7 @@ class SegmentedResourcesManager {
       for (final ayahKey in segmentsInfo.keys) {
         await _segmentsBox!.put(ayahKey, segmentsInfo[ayahKey]);
       }
-      await _segmentsBox?.put(
-        _metaKey,
-        // ignore: use_build_context_synchronously
-        context.read<SegmentedQuranReciterCubit>().state.toJson(),
-      );
+      await _segmentsBox?.put(_metaKey, reciterJson);
       await changeSelectedBox(praseStringToBoxName(url));
       return true;
     } else {

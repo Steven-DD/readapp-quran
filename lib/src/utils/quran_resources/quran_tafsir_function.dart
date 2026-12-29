@@ -489,7 +489,7 @@ class QuranTafsirFunction {
           name: "downloadResources",
         );
         cubit.failure(
-          UiL10n.t(context, "المورد غير متاح حالياً على السيرفر — جرب لاحقاً"),
+          UiL10n.tStatic("المورد غير متاح حالياً على السيرفر — جرب لاحقاً"),
           activeResourceId: tafsirBook.fullPath,
         );
         if (tafsirBox.isOpen) await tafsirBox.close();

@@ -142,7 +142,10 @@ class PageviewQuranState extends State<PageviewQuran> {
 
   // ── Virtual pagination state ──
   final List<int> _subPageCounts = List<int>.filled(totalPagesCount, 1);
-  final Map<int, List<QcfPageSlice>> _sliceCache = {};
+  final Map<int, QcfPageVirtualLayout> _layoutCache = {};
+  final Set<int> _exactLayoutPages = {};
+  ({int page, int surah, int verse, int? wordIndex, bool animate})?
+  _pendingTarget;
   late int _currentPhysicalPage;
   int _currentSubPage = 0;
   double? _lastPageW;
@@ -205,6 +208,7 @@ class PageviewQuranState extends State<PageviewQuran> {
   /// Jump or animate directly to a 1-based physical Mushaf page (sub-page 0).
   void jumpToMushafPage(int pageNumber, {bool animate = false}) {
     final clamped = pageNumber.clamp(1, totalPagesCount);
+    _pendingTarget = null;
     if (!_isVirtual) {
       if (!_controller.hasClients) return;
       final targetIndex = clamped - 1;
@@ -220,17 +224,78 @@ class PageviewQuranState extends State<PageviewQuran> {
       return;
     }
 
-    _currentPhysicalPage = clamped;
-    _currentSubPage = 0;
     unawaited(_preloadFontsAround(clamped));
-    if (!_controller.hasClients) return;
+    if (!_controller.hasClients) {
+      _currentPhysicalPage = clamped;
+      _currentSubPage = 0;
+      return;
+    }
     final targetIndex = _virtualStartOf(clamped);
-    final currentIndex = _controller.page?.round() ?? targetIndex;
+    final currentIndex =
+        _controller.page?.round() ??
+        (_virtualStartOf(_currentPhysicalPage) + _currentSubPage);
     if (currentIndex == targetIndex) return;
     if (animate && (targetIndex - currentIndex).abs() <= 4) {
       _controller.animateToPage(
         targetIndex,
         duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _controller.jumpToPage(targetIndex);
+    }
+  }
+
+  /// Jump or animate directly to a specific verse (and optional 0-based word)
+  /// inside virtual pagination, landing on the exact virtual sub-page.
+  void jumpToAyah(
+    int surah,
+    int verse, {
+    int? wordIndex,
+    bool animate = true,
+  }) {
+    final page = getPageNumber(surah, verse).clamp(1, totalPagesCount);
+    if (!_isVirtual) {
+      jumpToMushafPage(page, animate: animate);
+      return;
+    }
+
+    unawaited(_preloadFontsAround(page));
+    final layout = _layoutCache[page];
+    final targetSub =
+        layout?.subPageFor(surah, verse, wordIndex: wordIndex) ?? 0;
+
+    if (!_exactLayoutPages.contains(page)) {
+      _pendingTarget = (
+        page: page,
+        surah: surah,
+        verse: verse,
+        wordIndex: wordIndex,
+        animate: animate,
+      );
+    } else {
+      _pendingTarget = null;
+    }
+
+    if (!_controller.hasClients) {
+      _currentPhysicalPage = page;
+      _currentSubPage = targetSub;
+      return;
+    }
+
+    final targetIndex = (_virtualStartOf(page) + targetSub).clamp(
+      0,
+      _totalVirtualPages - 1,
+    );
+    final currentIndex =
+        _controller.page?.round() ??
+        (_virtualStartOf(_currentPhysicalPage) + _currentSubPage);
+    if (currentIndex == targetIndex) return;
+
+    if (animate && (targetIndex - currentIndex).abs() <= 4) {
+      _controller.animateToPage(
+        targetIndex,
+        duration: const Duration(milliseconds: 320),
         curve: Curves.easeOutCubic,
       );
     } else {
@@ -319,9 +384,10 @@ class PageviewQuranState extends State<PageviewQuran> {
     double shortestSide,
   ) {
     if (!mounted || !_isVirtual) return;
+    if (_exactLayoutPages.contains(pageNumber)) return;
     final effectiveTheme = widget.theme ?? const QcfThemeData();
     final fontSize = widget.fontSize ?? getFontSize(pageNumber, shortestSide >= 600 ? 640 : 470);
-    final slices = computeQcfPageSlices(
+    final layout = computeQcfPageLayout(
       pageNumber: pageNumber,
       fontSize: fontSize,
       pageWidth: pageW,
@@ -331,8 +397,48 @@ class PageviewQuranState extends State<PageviewQuran> {
       sp: widget.sp,
       h: widget.h,
     );
-    _sliceCache[pageNumber] = slices;
-    _updateSubPageCount(pageNumber, slices.length);
+    _layoutCache[pageNumber] = layout;
+    _updateSubPageCount(pageNumber, layout.slices.length);
+  }
+
+  void _handleExactVirtualLayout(
+    int pageNumber,
+    QcfPageVirtualLayout layout,
+  ) {
+    if (!mounted || !_isVirtual) return;
+    _layoutCache[pageNumber] = layout;
+    _exactLayoutPages.add(pageNumber);
+    _updateSubPageCount(pageNumber, layout.slices.length);
+
+    final pending = _pendingTarget;
+    if (pending != null && pending.page == pageNumber) {
+      _pendingTarget = null;
+      final targetSub = layout.subPageFor(
+        pending.surah,
+        pending.verse,
+        wordIndex: pending.wordIndex,
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_controller.hasClients) return;
+        final targetIndex = (_virtualStartOf(pageNumber) + targetSub).clamp(
+          0,
+          _totalVirtualPages - 1,
+        );
+        final currentIndex =
+            _controller.page?.round() ??
+            (_virtualStartOf(_currentPhysicalPage) + _currentSubPage);
+        if (currentIndex == targetIndex) return;
+        if (pending.animate && (targetIndex - currentIndex).abs() <= 4) {
+          _controller.animateToPage(
+            targetIndex,
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+          );
+        } else {
+          _controller.jumpToPage(targetIndex);
+        }
+      });
+    }
   }
 
   void _updateSubPageCount(int pageNumber, int newCount) {
@@ -391,7 +497,8 @@ class PageviewQuranState extends State<PageviewQuran> {
 
     _layoutEpoch++;
     final anchorPage = _currentPhysicalPage;
-    _sliceCache.clear();
+    _layoutCache.clear();
+    _exactLayoutPages.clear();
     for (int i = 0; i < totalPagesCount; i++) {
       _subPageCounts[i] = 1;
     }
@@ -502,7 +609,9 @@ class PageviewQuranState extends State<PageviewQuran> {
                     overflowMode: QcfPageOverflow.virtualPage,
                     subPageIndex: resolved.subPage,
                     subPageCount: _subPageCounts[pageNumber - 1],
-                    precomputedSlices: _sliceCache[pageNumber],
+                    precomputedSlices: _layoutCache[pageNumber]?.slices,
+                    reportVirtualLayout: !_exactLayoutPages.contains(pageNumber),
+                    onVirtualLayoutComputed: _handleExactVirtualLayout,
                     onSubPageCountChanged: (p, count) {
                       _updateSubPageCount(p, count);
                     },

@@ -409,7 +409,7 @@ class QuranTranslationFunction {
           name: "downloadResources",
         );
         cubit.failure(
-          UiL10n.t(context, "المورد غير متاح حالياً على السيرفر — جرب لاحقاً"),
+          UiL10n.tStatic("المورد غير متاح حالياً على السيرفر — جرب لاحقاً"),
           activeResourceId: translationBook.fullPath,
         );
         if (newTranslationBox.isOpen) await newTranslationBox.close();

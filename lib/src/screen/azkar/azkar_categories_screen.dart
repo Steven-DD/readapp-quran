@@ -22,11 +22,37 @@ class _AzkarCategoriesScreenState extends State<AzkarCategoriesScreen> {
   List<String> _categories = [];
   bool _hasAutoOpened = false;
   String? _errorMessage;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
     _loadAzkarData();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<String> _filteredCategories(BuildContext context) {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return _categories;
+    return _categories.where((cat) {
+      final localized = UiL10n.t(context, cat).toLowerCase();
+      if (localized.contains(query) || cat.toLowerCase().contains(query)) {
+        return true;
+      }
+      return _allAzkar.any((e) {
+        if (e['category'] != cat) return false;
+        final zh = e['translation_zh']?.toString().toLowerCase() ?? '';
+        final descZh = e['description_zh']?.toString().toLowerCase() ?? '';
+        final ar = e['zekr']?.toString().toLowerCase() ?? '';
+        return zh.contains(query) || descZh.contains(query) || ar.contains(query);
+      });
+    }).toList();
   }
 
   Future<void> _loadAzkarData() async {
@@ -147,40 +173,139 @@ class _AzkarCategoriesScreenState extends State<AzkarCategoriesScreen> {
                       ],
                     ),
                   )
-                : Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: ListView.separated(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.only(top: 10, bottom: 40),
-                  itemCount: _categories.length,
-                  separatorBuilder: (context, index) => const Gap(12),
-                  itemBuilder: (context, index) {
-                    final category = _categories[index];
-                    final count = _allAzkar.where((e) => e['category'] == category).length;
-                    
-                    return _buildCategoryCard(
-                      category: category,
-                      count: count,
-                      primary: primary,
-                      cardColor: cardColor,
-                      textColor: textColor,
-                      onTap: () {
-                        final filteredList = _allAzkar.where((e) => e['category'] == category).toList();
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => AzkarDetailScreen(
-                              categoryName: category,
-                              azkarList: filteredList,
-                              primary: primary,
+                : Builder(
+                    builder: (context) {
+                      final filteredCategories = _filteredCategories(context);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        child: Column(
+                          children: [
+                            const Gap(4),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: cardColor,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.03),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: TextField(
+                                controller: _searchController,
+                                onChanged: (val) =>
+                                    setState(() => _searchQuery = val),
+                                style: TextStyle(
+                                  fontFamily: "NotoSans",
+                                  color: textColor,
+                                  fontSize: 15,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: UiL10n.zhEnabled
+                                      ? "搜索赞词分类或中文内容..."
+                                      : "ابحث في الأذكار...",
+                                  hintStyle: TextStyle(
+                                    fontFamily: "NotoSans",
+                                    color: textColor.withValues(alpha: 0.45),
+                                    fontSize: 14,
+                                  ),
+                                  prefixIcon: Icon(
+                                    Icons.search_rounded,
+                                    color: primary,
+                                  ),
+                                  suffixIcon: _searchQuery.isNotEmpty
+                                      ? IconButton(
+                                          icon: Icon(
+                                            Icons.close_rounded,
+                                            color: textColor.withValues(
+                                              alpha: 0.5,
+                                            ),
+                                          ),
+                                          onPressed: () {
+                                            _searchController.clear();
+                                            setState(() => _searchQuery = '');
+                                          },
+                                        )
+                                      : null,
+                                  border: InputBorder.none,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 14,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
+                            const Gap(12),
+                            Expanded(
+                              child: filteredCategories.isEmpty
+                                  ? Center(
+                                      child: Text(
+                                        UiL10n.zhEnabled
+                                            ? "未找到匹配的赞词"
+                                            : "لا توجد نتائج.",
+                                        style: TextStyle(
+                                          fontFamily: "NotoSans",
+                                          fontSize: 15,
+                                          color: textColor.withValues(
+                                            alpha: 0.6,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  : ListView.separated(
+                                      physics: const BouncingScrollPhysics(),
+                                      padding: const EdgeInsets.only(
+                                        top: 2,
+                                        bottom: 40,
+                                      ),
+                                      itemCount: filteredCategories.length,
+                                      separatorBuilder: (context, index) =>
+                                          const Gap(12),
+                                      itemBuilder: (context, index) {
+                                        final category =
+                                            filteredCategories[index];
+                                        final count = _allAzkar
+                                            .where(
+                                              (e) => e['category'] == category,
+                                            )
+                                            .length;
+
+                                        return _buildCategoryCard(
+                                          category: category,
+                                          count: count,
+                                          primary: primary,
+                                          cardColor: cardColor,
+                                          textColor: textColor,
+                                          onTap: () {
+                                            final filteredList = _allAzkar
+                                                .where(
+                                                  (e) =>
+                                                      e['category'] == category,
+                                                )
+                                                .toList();
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) =>
+                                                    AzkarDetailScreen(
+                                                  categoryName: category,
+                                                  azkarList: filteredList,
+                                                  primary: primary,
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        );
+                                      },
+                                    ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
       ),
     );
   }
@@ -193,23 +318,23 @@ class _AzkarCategoriesScreenState extends State<AzkarCategoriesScreen> {
     required Color textColor,
     required VoidCallback onTap,
   }) {
-    // Generate icons dynamically based on category names
+    // Generate icons dynamically based on raw Arabic category names
     IconData iconData = Icons.book_rounded;
-    if (category.contains(UiL10n.t(context, "الصباح"))) {
+    if (category.contains("الصباح")) { // ui_l10n:skip
       iconData = Icons.wb_sunny_rounded;
-    } else if (category.contains(UiL10n.t(context, "المساء"))) {
+    } else if (category.contains("المساء")) { // ui_l10n:skip
       iconData = Icons.nights_stay_rounded;
-    } else if (category.contains(UiL10n.t(context, "النوم"))) {
+    } else if (category.contains("النوم")) { // ui_l10n:skip
       iconData = Icons.bedtime_rounded;
-    } else if (category.contains(UiL10n.t(context, "الصلاة"))) {
+    } else if (category.contains("الصلاة")) { // ui_l10n:skip
       iconData = Icons.mosque_rounded;
-    } else if (category.contains(UiL10n.t(context, "الأذان"))) {
+    } else if (category.contains("الأذان")) { // ui_l10n:skip
       iconData = Icons.wb_twilight_rounded;
-    } else if (category.contains(UiL10n.t(context, "الوضوء")) || category.contains(UiL10n.t(context, "الطهارة"))) {
+    } else if (category.contains("الوضوء") || category.contains("الطهارة")) { // ui_l10n:skip
       iconData = Icons.water_drop_rounded;
-    } else if (category.contains(UiL10n.t(context, "المنزل")) || category.contains(UiL10n.t(context, "البيت"))) {
+    } else if (category.contains("المنزل") || category.contains("البيت")) { // ui_l10n:skip
       iconData = Icons.home_rounded;
-    } else if (category.contains(UiL10n.t(context, "الخروج")) || category.contains(UiL10n.t(context, "السفر"))) {
+    } else if (category.contains("الخروج") || category.contains("السفر")) { // ui_l10n:skip
       iconData = Icons.pan_tool_rounded;
     }
 
@@ -252,6 +377,7 @@ class _AzkarCategoriesScreenState extends State<AzkarCategoriesScreen> {
                       Text(
                         UiL10n.t(context, category),
                         style: TextStyle(
+                          fontFamily: "NotoSans",
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                           color: textColor,
@@ -261,6 +387,7 @@ class _AzkarCategoriesScreenState extends State<AzkarCategoriesScreen> {
                       Text(
                         UiL10n.fmt(context, "{count} ذكر", {"count": count}),
                         style: TextStyle(
+                          fontFamily: "NotoSans",
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: primary.withValues(alpha: 0.8),

@@ -30,10 +30,6 @@ Widget getReciterWidget({
     audioTabScreenState.name,
     locale,
   );
-  final translatedStyle = ReciterNameTranslations.getArabicStyle(
-    audioTabScreenState.style ?? "",
-    locale,
-  );
 
   return Material(
     color: Colors.transparent,

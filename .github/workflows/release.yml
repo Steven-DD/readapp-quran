@@ -85,18 +85,24 @@ jobs:
         run: flutter pub get
 
       - name: Build Android Universal APK
+        env:
+          AMAP_WEB_KEY: ${{ secrets.AMAP_WEB_KEY }}
         run: |
           flutter build apk --release \
+            --dart-define=AMAP_WEB_KEY="${AMAP_WEB_KEY}" \
             --build-name="${{ steps.ver.outputs.version_name }}" \
             --build-number="${{ steps.ver.outputs.build_number }}"
           cp build/app/outputs/flutter-apk/app-release.apk \
             "dist/readapp-quran-${{ steps.ver.outputs.tag }}-android-universal.apk"
 
       - name: Build Android arm64-v8a APK
+        env:
+          AMAP_WEB_KEY: ${{ secrets.AMAP_WEB_KEY }}
         run: |
           flutter build apk --release \
             --split-per-abi \
             --target-platform android-arm64 \
+            --dart-define=AMAP_WEB_KEY="${AMAP_WEB_KEY}" \
             --build-name="${{ steps.ver.outputs.version_name }}" \
             --build-number="${{ steps.ver.outputs.build_number }}"
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
@@ -150,8 +156,11 @@ jobs:
         run: flutter pub get
 
       - name: Build iOS app (no codesign)
+        env:
+          AMAP_WEB_KEY: ${{ secrets.AMAP_WEB_KEY }}
         run: |
           flutter build ios --release --no-codesign \
+            --dart-define=AMAP_WEB_KEY="${AMAP_WEB_KEY}" \
             --build-name="${{ steps.ver.outputs.ios_build_name }}" \
             --build-number="${{ steps.ver.outputs.build_number }}"
 

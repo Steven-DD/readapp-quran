@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:qcf_quran/qcf_quran.dart';
-import "package:al_furkan/src/utils/ui_l10n.dart";
 
 /// Double-page (side-by-side) Mushaf layout.
 ///
@@ -54,13 +53,14 @@ class DoublePageMushaf extends StatefulWidget {
   });
 
   @override
-  State<DoublePageMushaf> createState() => _DoublePageMushafState();
+  State<DoublePageMushaf> createState() => DoublePageMushafState();
 }
 
-class _DoublePageMushafState extends State<DoublePageMushaf> {
+class DoublePageMushafState extends State<DoublePageMushaf> {
   /// Number of spreads: page 1 alone, then pairs (2-3, 4-5, ...).
   /// Total spreads = 1 + ceil((604 - 1) / 2) = 1 + 302 = 303
   static const int _totalSpreads = 303;
+  late final PageController _spreadController;
 
   /// Convert a 1-based page number to a 0-based spread index.
   static int pageToSpread(int pageNumber) {
@@ -78,19 +78,42 @@ class _DoublePageMushafState extends State<DoublePageMushaf> {
     return (rightPage, leftPage > 604 ? null : leftPage);
   }
 
+  void jumpToMushafPage(int pageNumber, {bool animate = true}) {
+    if (!_spreadController.hasClients) return;
+    final targetSpread = pageToSpread(pageNumber.clamp(1, 604));
+    final currentSpread = _spreadController.page?.round() ?? targetSpread;
+    if (currentSpread == targetSpread) return;
+    if (animate && (targetSpread - currentSpread).abs() <= 4) {
+      _spreadController.animateToPage(
+        targetSpread,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _spreadController.jumpToPage(targetSpread);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _spreadController = PageController(
+      initialPage: pageToSpread(widget.initialPageNumber),
+    );
+  }
+
+  @override
+  void dispose() {
+    _spreadController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: UiL10n.rtl(context),
+      textDirection: TextDirection.rtl,
       child: PageView.builder(
-        controller: PageController(
-          initialPage: pageToSpread(widget.initialPageNumber),
-        ),
+        controller: _spreadController,
         physics: const ClampingScrollPhysics(),
         itemCount: _totalSpreads,
         onPageChanged: (spreadIndex) {
@@ -215,19 +238,58 @@ class ContinuousScrollMushaf extends StatefulWidget {
   });
 
   @override
-  State<ContinuousScrollMushaf> createState() => _ContinuousScrollMushafState();
+  State<ContinuousScrollMushaf> createState() => ContinuousScrollMushafState();
 }
 
-class _ContinuousScrollMushafState extends State<ContinuousScrollMushaf> {
+class ContinuousScrollMushafState extends State<ContinuousScrollMushaf> {
   late final ScrollController _scrollController;
   int _lastReportedPage = 1;
 
   static const double _estimatedPageHeight = 680.0;
+  static const double _separatorHeight = 24.0;
 
   /// 每页实测内容高度（页码 → 渲染高度）。
   /// QcfPage 构建后回调上报，页高随之收敛到内容实际高度，
   /// 使"放大字号"在连续滚动模式下表现为页面自然变长。
   final Map<int, double> _measuredHeights = <int, double>{};
+
+  double _offsetForPage(int pageNumber) {
+    final target = pageNumber.clamp(1, 604);
+    double offset = 0.0;
+    for (int p = 1; p < target; p++) {
+      offset += (_measuredHeights[p] ?? _estimatedPageHeight) + _separatorHeight;
+    }
+    return offset;
+  }
+
+  int _pageForOffset(double offset) {
+    if (offset <= 0) return 1;
+    double cursor = 0.0;
+    for (int p = 1; p <= 604; p++) {
+      final step = (_measuredHeights[p] ?? _estimatedPageHeight) + _separatorHeight;
+      if (offset < cursor + step) return p;
+      cursor += step;
+    }
+    return 604;
+  }
+
+  void jumpToMushafPage(int pageNumber, {bool animate = true}) {
+    final target = pageNumber.clamp(1, 604);
+    if (!_scrollController.hasClients) return;
+    if (target == _lastReportedPage) return;
+    final rawOffset = _offsetForPage(target);
+    final maxExtent = _scrollController.position.maxScrollExtent;
+    final targetOffset = rawOffset.clamp(0.0, maxExtent);
+    if (animate && (target - _lastReportedPage).abs() <= 3) {
+      _scrollController.animateTo(
+        targetOffset,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _scrollController.jumpTo(targetOffset);
+    }
+  }
 
   void _updatePageHeight(int pageNumber, double height) {
     final double current = _measuredHeights[pageNumber] ?? -1;
@@ -242,18 +304,14 @@ class _ContinuousScrollMushafState extends State<ContinuousScrollMushaf> {
     _lastReportedPage = widget.initialPageNumber;
     // Use a reasonable default for initial offset; will be corrected on first build.
     _scrollController = ScrollController(
-      initialScrollOffset: (widget.initialPageNumber - 1) * 680.0,
+      initialScrollOffset: _offsetForPage(widget.initialPageNumber),
     );
     _scrollController.addListener(_onScroll);
   }
 
   void _onScroll() {
     if (!_scrollController.hasClients) return;
-    final offset = _scrollController.offset;
-    // Estimate page from scroll offset using a reasonable average height.
-    // The exact page is detected by the QcfPage overlay anyway.
-    final estimatedPage = (offset / _estimatedPageHeight).floor() + 1;
-    final currentPage = estimatedPage.clamp(1, 604);
+    final currentPage = _pageForOffset(_scrollController.offset);
     if (currentPage != _lastReportedPage) {
       _lastReportedPage = currentPage;
       widget.onPageChanged?.call(currentPage);
@@ -270,7 +328,7 @@ class _ContinuousScrollMushafState extends State<ContinuousScrollMushaf> {
   @override
   Widget build(BuildContext context) {
     const pageH = _estimatedPageHeight;
-    const separatorHeight = 24.0;
+    const separatorHeight = _separatorHeight;
 
     return ListView.builder(
       scrollCacheExtent: ScrollCacheExtent.pixels(pageH * 2),

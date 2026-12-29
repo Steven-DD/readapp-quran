@@ -318,7 +318,9 @@ extension ImageSizeExtension on ImageSize {
         return UiL10n.tStatic('تويتر (1200×675)');
       case ImageSize.custom:
         final s = _customSize;
-        return 'x)';
+        return UiL10n.zhEnabled
+            ? '自定义 (${s.width.toInt()}×${s.height.toInt()})'
+            : 'مخصص (${s.width.toInt()}×${s.height.toInt()})';
     }
   }
 

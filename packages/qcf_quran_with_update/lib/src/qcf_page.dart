@@ -18,6 +18,161 @@ class QcfPageSlice {
   double get height => math.max(0.0, bottom - top);
 }
 
+/// Complete virtual pagination layout for a Mushaf page, including slice
+/// geometry and the 0-based sub-page index for each word of each verse.
+class QcfPageVirtualLayout {
+  final List<QcfPageSlice> slices;
+
+  /// Map from `"surah:verse"` to the 0-based sub-page index for each 0-based word.
+  final Map<String, List<int>> wordSubPages;
+
+  const QcfPageVirtualLayout({
+    required this.slices,
+    required this.wordSubPages,
+  });
+
+  int subPageFor(int surah, int verse, {int? wordIndex}) {
+    if (slices.length <= 1) return 0;
+    final list = wordSubPages["$surah:$verse"];
+    if (list == null || list.isEmpty) return 0;
+    if (wordIndex == null) return list.first.clamp(0, slices.length - 1);
+    final safeWord = wordIndex.clamp(0, list.length - 1);
+    return list[safeWord].clamp(0, slices.length - 1);
+  }
+}
+
+bool _isNonWordQcfChar(String char, {required bool isSpacer}) =>
+    isSpacer || char == '\n' || char == '\r' || char.trim().isEmpty;
+
+final RegExp _qcfInlineMarkPattern = RegExp(r'[\u06D6-\u06DB\u06E9]');
+final Map<String, List<int>> _spokenWordToGlyphCache = {};
+
+/// Maps 0-based spoken word index (from audio segments) to 0-based QCF glyph
+/// index (excluding newlines, spacers, and verse-end symbol).
+List<int> mapSpokenWordsToQcfGlyphIndices(
+  String verseContent,
+  int totalGlyphs,
+) {
+  if (totalGlyphs <= 0) return const [];
+  final tokens = verseContent
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((t) => t.isNotEmpty)
+      .toList();
+  if (tokens.isEmpty) {
+    return List<int>.generate(totalGlyphs, (i) => i);
+  }
+
+  final exactMap = <int>[];
+  int glyphCursor = 0;
+  for (final token in tokens) {
+    final bool isStandaloneMarker =
+        token == '۞' ||
+        token == '۩' ||
+        (token.length == 1 && _qcfInlineMarkPattern.hasMatch(token));
+    if (isStandaloneMarker) {
+      glyphCursor += 1;
+      continue;
+    }
+    exactMap.add(glyphCursor);
+    glyphCursor += 1;
+    glyphCursor += _qcfInlineMarkPattern.allMatches(token).length;
+  }
+
+  if (exactMap.isNotEmpty && glyphCursor == totalGlyphs) {
+    return exactMap;
+  }
+
+  final spokenCount = exactMap.isNotEmpty ? exactMap.length : tokens.length;
+  if (spokenCount <= 1) return const [0];
+  return List<int>.generate(spokenCount, (i) {
+    final mapped = ((i * (totalGlyphs - 1)) / (spokenCount - 1)).round();
+    return mapped.clamp(0, totalGlyphs - 1);
+  });
+}
+
+List<int> _spokenWordToGlyphMapForVerse(
+  int surah,
+  int verse,
+  int totalGlyphs,
+) {
+  final cacheKey = "$surah:$verse:$totalGlyphs";
+  return _spokenWordToGlyphCache.putIfAbsent(cacheKey, () {
+    final content = getVerse(surah, verse, verseEndSymbol: false);
+    return mapSpokenWordsToQcfGlyphIndices(content, totalGlyphs);
+  });
+}
+
+List<int> _mapWordOffsetsToSpokenWords(
+  int surah,
+  int verse,
+  List<int> glyphOffsets,
+) {
+  if (glyphOffsets.isEmpty) return const [];
+  final map = _spokenWordToGlyphMapForVerse(surah, verse, glyphOffsets.length);
+  return [
+    for (final gIdx in map) glyphOffsets[gIdx.clamp(0, glyphOffsets.length - 1)],
+  ];
+}
+
+int _sliceIndexForY(List<QcfPageSlice> slices, double y) {
+  if (slices.isEmpty) return 0;
+  for (int i = 0; i < slices.length; i++) {
+    if (y < slices[i].bottom) return i;
+  }
+  return slices.length - 1;
+}
+
+int _inlineSpanUtf16Length(InlineSpan span) {
+  if (span is WidgetSpan) return 1;
+  if (span is TextSpan) {
+    int len = span.text?.length ?? 0;
+    final children = span.children;
+    if (children != null) {
+      for (final child in children) {
+        len += _inlineSpanUtf16Length(child);
+      }
+    }
+    return len;
+  }
+  return 0;
+}
+
+Map<String, List<int>> _computeWordSubPages(
+  TextPainter tp,
+  List<QcfPageSlice> slices,
+  Map<String, List<int>> verseWordOffsets,
+) {
+  final result = <String, List<int>>{};
+  if (slices.length <= 1) {
+    for (final entry in verseWordOffsets.entries) {
+      result[entry.key] = List<int>.filled(entry.value.length, 0);
+    }
+    return result;
+  }
+  for (final entry in verseWordOffsets.entries) {
+    final offsets = entry.value;
+    final subPages = <int>[];
+    for (final charOffset in offsets) {
+      final boxes = tp.getBoxesForSelection(
+        TextSelection(baseOffset: charOffset, extentOffset: charOffset + 1),
+      );
+      final double y;
+      if (boxes.isNotEmpty) {
+        final box = boxes.first;
+        y = (box.top + box.bottom) * 0.5;
+      } else {
+        y = tp
+            .getOffsetForCaret(TextPosition(offset: charOffset), Rect.zero)
+            .dy;
+      }
+      subPages.add(_sliceIndexForY(slices, y));
+    }
+    result[entry.key] = subPages;
+  }
+  return result;
+}
+
 const double qcfOverlayTopInset = 64.0;
 const double qcfOverlayBottomInset = 28.0;
 
@@ -67,8 +222,34 @@ List<QcfPageSlice> computeQcfPageSlices({
   double sp = 1.0,
   double h = 1.0,
 }) {
+  return computeQcfPageLayout(
+    pageNumber: pageNumber,
+    fontSize: fontSize,
+    pageWidth: pageWidth,
+    pageHeight: pageHeight,
+    shortestSide: shortestSide,
+    theme: theme,
+    sp: sp,
+    h: h,
+  ).slices;
+}
+
+/// Computes line-aligned virtual sub-page slices and per-word sub-page mappings.
+QcfPageVirtualLayout computeQcfPageLayout({
+  required int pageNumber,
+  required double fontSize,
+  required double pageWidth,
+  required double pageHeight,
+  required double shortestSide,
+  required QcfThemeData theme,
+  double sp = 1.0,
+  double h = 1.0,
+}) {
   if (pageNumber < 1 || pageNumber > 604) {
-    return const [QcfPageSlice(top: 0.0, bottom: 1.0)];
+    return const QcfPageVirtualLayout(
+      slices: [QcfPageSlice(top: 0.0, bottom: 1.0)],
+      wordSubPages: {},
+    );
   }
   final ranges = getPageData(pageNumber);
   final pageFont = "QCF_P${pageNumber.toString().padLeft(3, '0')}";
@@ -91,6 +272,8 @@ List<QcfPageSlice> computeQcfPageSlices({
 
   final spans = <InlineSpan>[];
   final placeholders = <PlaceholderDimensions>[];
+  final verseWordOffsets = <String, List<int>>{};
+  int utf16Offset = 0;
   final double headerHeight =
       ((isTablet ? theme.headerWidthLarge : theme.headerWidthSmall) *
               theme.headerScale *
@@ -107,6 +290,7 @@ List<QcfPageSlice> computeQcfPageSlices({
           spans.add(
             const WidgetSpan(child: SizedBox.shrink()),
           );
+          utf16Offset += 1;
           placeholders.add(
             PlaceholderDimensions(
               size: Size(adjustedBaselineWidth - 8.0, headerHeight),
@@ -115,9 +299,10 @@ List<QcfPageSlice> computeQcfPageSlices({
           );
         }
         if (theme.showBasmala && pageNumber != 1 && pageNumber != 187) {
+          const basmalaText = " ﱁ  ﱂﱃﱄ\n";
           spans.add(
             TextSpan(
-              text: " ﱁ  ﱂﱃﱄ\n",
+              text: basmalaText,
               style: TextStyle(
                 fontFamily: "QCF_P001",
                 fontSize: (isTablet
@@ -128,13 +313,28 @@ List<QcfPageSlice> computeQcfPageSlices({
               ),
             ),
           );
+          utf16Offset += basmalaText.length;
         }
       }
       final rawQcf = getVerseQCF(surah, v, verseEndSymbol: false);
       final isFirstVerseOnPage = (v == ranges[0]['start']);
-      final String qcfText = isFirstVerseOnPage && rawQcf.length > 1
+      final bool hasFirstVerseSpacer = isFirstVerseOnPage && rawQcf.length > 1;
+      final String qcfText = hasFirstVerseSpacer
           ? "${rawQcf.substring(0, 1)}\u200A${rawQcf.substring(1)}"
           : rawQcf;
+      final glyphOffsets = <int>[];
+      for (int i = 0; i < qcfText.length; i++) {
+        final char = qcfText[i];
+        final isSpacer = hasFirstVerseSpacer && i == 1;
+        if (!_isNonWordQcfChar(char, isSpacer: isSpacer)) {
+          glyphOffsets.add(utf16Offset + i);
+        }
+      }
+      verseWordOffsets["$surah:$v"] = _mapWordOffsetsToSpokenWords(
+        surah,
+        v,
+        glyphOffsets,
+      );
       spans.add(
         TextSpan(
           text: qcfText,
@@ -146,9 +346,11 @@ List<QcfPageSlice> computeQcfPageSlices({
           ),
         ),
       );
+      utf16Offset += qcfText.length;
+      final verseNumText = getVerseNumberQCF(surah, v);
       spans.add(
         TextSpan(
-          text: getVerseNumberQCF(surah, v),
+          text: verseNumText,
           style: TextStyle(
             fontFamily: pageFont,
             fontSize: effectiveFontSize,
@@ -157,6 +359,7 @@ List<QcfPageSlice> computeQcfPageSlices({
           ),
         ),
       );
+      utf16Offset += verseNumText.length;
     }
   }
 
@@ -177,13 +380,15 @@ List<QcfPageSlice> computeQcfPageSlices({
   tp.layout(maxWidth: adjustedBaselineWidth - 8.0);
   final metrics = tp.computeLineMetrics();
   final totalHeight = tp.height;
-  tp.dispose();
-
-  return _groupLineMetricsIntoSlices(
+  final slices = _groupLineMetricsIntoSlices(
     metrics,
     maxCanvasSliceHeight,
     totalHeight + 15.0,
   );
+  final wordSubPages = _computeWordSubPages(tp, slices, verseWordOffsets);
+  tp.dispose();
+
+  return QcfPageVirtualLayout(slices: slices, wordSubPages: wordSubPages);
 }
 
 ///
@@ -227,6 +432,13 @@ class QcfPage extends StatelessWidget {
 
   /// 虚拟翻页模式下子页总数变化回调。
   final void Function(int pageNumber, int count)? onSubPageCountChanged;
+
+  /// 是否在本次排版后计算并上报精确的 [QcfPageVirtualLayout]。
+  final bool reportVirtualLayout;
+
+  /// 虚拟翻页模式下精确切片及逐词子页映射回调。
+  final void Function(int pageNumber, QcfPageVirtualLayout layout)?
+  onVirtualLayoutComputed;
 
   /// 内容渲染高度（逻辑像素，含底部留白）回调。
   /// 用于外部布局（如连续滚动模式）按内容自适应每页高度。
@@ -293,6 +505,8 @@ class QcfPage extends StatelessWidget {
     this.subPageCount = 1,
     this.precomputedSlices,
     this.onSubPageCountChanged,
+    this.reportVirtualLayout = false,
+    this.onVirtualLayoutComputed,
     this.onContentHeightChanged,
     this.sp = 1.0,
     this.h = 1.0,
@@ -445,12 +659,26 @@ class QcfPage extends StatelessWidget {
                     0.15)
                 .clamp(46.0, 96.0);
         final verseSpans = <InlineSpan>[];
+        final bool shouldTrackWordOffsets =
+            overflowMode == QcfPageOverflow.virtualPage &&
+            reportVirtualLayout &&
+            onVirtualLayoutComputed != null;
+        final verseWordOffsets = <String, List<int>>{};
+        int utf16Offset = 0;
+
+        void addVerseSpan(InlineSpan span) {
+          verseSpans.add(span);
+          if (shouldTrackWordOffsets) {
+            utf16Offset += _inlineSpanUtf16Length(span);
+          }
+        }
+
         final firstPagesSpacer =
             (pageNumber == 1 || pageNumber == 2)
                 ? theme.firstPagesTopSpacerFactor
                 : 0.0;
         if (firstPagesSpacer > 0) {
-          verseSpans.add(
+          addVerseSpan(
             WidgetSpan(
               child: SizedBox(
                 height: MediaQuery.of(context).size.height * firstPagesSpacer,
@@ -466,7 +694,7 @@ class QcfPage extends StatelessWidget {
           for (int v = start; v <= end; v++) {
             if (v == start && v == 1) {
               if (theme.showHeader) {
-                verseSpans.add(
+                addVerseSpan(
                   WidgetSpan(
                     child: overflowMode == QcfPageOverflow.virtualPage
                         ? SizedBox(
@@ -490,7 +718,7 @@ class QcfPage extends StatelessWidget {
               if (theme.showBasmala && pageNumber != 1 && pageNumber != 187) {
                 // Check for custom Basmala builder
                 if (theme.basmalaBuilder != null) {
-                  verseSpans.add(
+                  addVerseSpan(
                     WidgetSpan(
                       child: theme.basmalaBuilder!(surah),
                       alignment: PlaceholderAlignment.middle,
@@ -499,10 +727,10 @@ class QcfPage extends StatelessWidget {
                   // Add a newline after custom builder to maintain layout flow if needed
                   // or let the builder handle it. Usually basmala is a block.
                   // We'll add a newline ensuring separation.
-                  verseSpans.add(const TextSpan(text: "\n"));
+                  addVerseSpan(const TextSpan(text: "\n"));
                 } else {
                   if (surah != 97 && surah != 95) {
-                    verseSpans.add(
+                    addVerseSpan(
                       TextSpan(
                         text: " ﱁ  ﱂﱃﱄ\n",
                         style: TextStyle(
@@ -516,7 +744,7 @@ class QcfPage extends StatelessWidget {
                       ),
                     );
                   } else {
-                    verseSpans.add(
+                    addVerseSpan(
                       TextSpan(
                         text: "齃𧻓𥳐龎\n",
                         style: TextStyle(
@@ -617,6 +845,7 @@ class QcfPage extends StatelessWidget {
                 );
 
                 final highlights = highlightsBuilder?.call(surah, v);
+                final wordOffsets = shouldTrackWordOffsets ? <int>[] : null;
                 final spans = List<InlineSpan>.generate(words.length, (index) {
                   final hl =
                       highlights
@@ -633,7 +862,7 @@ class QcfPage extends StatelessWidget {
                     enableTajweed: true, // It is already checked by showTajweed
                   );
 
-                  return TextSpan(
+                  final wrapped = TextSpan(
                     children: [tajweedSpan, const TextSpan(text: " ")],
                     recognizer: recognizer,
                     style:
@@ -641,31 +870,76 @@ class QcfPage extends StatelessWidget {
                             ? TextStyle(backgroundColor: verseBgColor)
                             : null,
                   );
+                  if (wordOffsets != null) {
+                    wordOffsets.add(utf16Offset);
+                    utf16Offset += _inlineSpanUtf16Length(wrapped);
+                  }
+                  return wrapped;
                 });
+                if (wordOffsets != null) {
+                  verseWordOffsets["$surah:$v"] = wordOffsets;
+                }
 
                 verseSpans.addAll(spans);
               } else {
                 final highlights = highlightsBuilder?.call(surah, v);
                 final rawQcf = getVerseQCF(surah, v, verseEndSymbol: false);
                 final isFirstVerseOnPage = (v == ranges[0]["start"]);
+                final bool hasFirstVerseSpacer =
+                    isFirstVerseOnPage && rawQcf.length > 1;
                 final String qcfText =
-                    isFirstVerseOnPage
+                    hasFirstVerseSpacer
                         ? "${rawQcf.substring(0, 1)}\u200A${rawQcf.substring(1)}"
                         : rawQcf;
+                if (shouldTrackWordOffsets) {
+                  final glyphOffsets = <int>[];
+                  for (int i = 0; i < qcfText.length; i++) {
+                    final isSpacer = hasFirstVerseSpacer && i == 1;
+                    if (!_isNonWordQcfChar(qcfText[i], isSpacer: isSpacer)) {
+                      glyphOffsets.add(utf16Offset + i);
+                    }
+                  }
+                  verseWordOffsets["$surah:$v"] = _mapWordOffsetsToSpokenWords(
+                    surah,
+                    v,
+                    glyphOffsets,
+                  );
+                }
 
                 if (highlights != null && highlights.isNotEmpty) {
+                  int totalGlyphs = 0;
+                  for (int i = 0; i < qcfText.length; i++) {
+                    final isSpacer = hasFirstVerseSpacer && i == 1;
+                    if (!_isNonWordQcfChar(qcfText[i], isSpacer: isSpacer)) {
+                      totalGlyphs++;
+                    }
+                  }
+                  final spokenToGlyph = _spokenWordToGlyphMapForVerse(
+                    surah,
+                    v,
+                    totalGlyphs,
+                  );
+                  final glyphHighlightColors = <int, Color>{};
+                  for (final h in highlights) {
+                    if (h.color == null || spokenToGlyph.isEmpty) continue;
+                    final safeWord = h.wordIndex.clamp(
+                      0,
+                      spokenToGlyph.length - 1,
+                    );
+                    glyphHighlightColors[spokenToGlyph[safeWord]] = h.color!;
+                  }
                   int charIndex = 0;
                   for (int i = 0; i < qcfText.length; i++) {
                     final char = qcfText[i];
-                    final isSpacer = isFirstVerseOnPage && i == 1;
-                    final hl =
-                        isSpacer
-                            ? null
-                            : highlights
-                                .where((h) => h.wordIndex == charIndex)
-                                .firstOrNull;
+                    final isSpacer = hasFirstVerseSpacer && i == 1;
+                    final isNonWord = _isNonWordQcfChar(
+                      char,
+                      isSpacer: isSpacer,
+                    );
+                    final hlColor =
+                        isNonWord ? null : glyphHighlightColors[charIndex];
 
-                    verseSpans.add(
+                    addVerseSpan(
                       TextSpan(
                         text: char,
                         recognizer: recognizer,
@@ -674,17 +948,17 @@ class QcfPage extends StatelessWidget {
                           fontSize: effectiveFontSize,
                           color: theme.verseTextColor,
                           height: finalHeight,
-                          backgroundColor: hl?.color ?? verseBgColor,
+                          backgroundColor: hlColor ?? verseBgColor,
                         ),
                       ),
                     );
 
-                    if (!isSpacer) {
+                    if (!isNonWord) {
                       charIndex++;
                     }
                   }
                 } else {
-                  verseSpans.add(
+                  addVerseSpan(
                     TextSpan(
                       text: qcfText,
                       recognizer: recognizer,
@@ -703,26 +977,64 @@ class QcfPage extends StatelessWidget {
               final highlights = highlightsBuilder?.call(surah, v);
               final rawQcf = getVerseQCF(surah, v, verseEndSymbol: false);
               final isFirstVerseOnPage = (v == ranges[0]['start']);
+              final bool hasFirstVerseSpacer =
+                  isFirstVerseOnPage && rawQcf.length > 1;
               final String qcfText =
-                  isFirstVerseOnPage
+                  hasFirstVerseSpacer
                       ? "${rawQcf.substring(0, 1)}\u200A${rawQcf.substring(1)}"
                       : rawQcf;
+              if (shouldTrackWordOffsets) {
+                final glyphOffsets = <int>[];
+                for (int i = 0; i < qcfText.length; i++) {
+                  final isSpacer = hasFirstVerseSpacer && i == 1;
+                  if (!_isNonWordQcfChar(qcfText[i], isSpacer: isSpacer)) {
+                    glyphOffsets.add(utf16Offset + i);
+                  }
+                }
+                verseWordOffsets["$surah:$v"] = _mapWordOffsetsToSpokenWords(
+                  surah,
+                  v,
+                  glyphOffsets,
+                );
+              }
 
               if (highlights != null && highlights.isNotEmpty) {
-                // Since QCF font maps 1 char to 1 word approximately, we split by characters.
+                // Map spoken word indices onto QCF glyph indices so inline waqf/sajda
+                // marks and standalone Rub-el-Hizb markers do not shift highlighting.
+                int totalGlyphs = 0;
+                for (int i = 0; i < qcfText.length; i++) {
+                  final isSpacer = hasFirstVerseSpacer && i == 1;
+                  if (!_isNonWordQcfChar(qcfText[i], isSpacer: isSpacer)) {
+                    totalGlyphs++;
+                  }
+                }
+                final spokenToGlyph = _spokenWordToGlyphMapForVerse(
+                  surah,
+                  v,
+                  totalGlyphs,
+                );
+                final glyphHighlightColors = <int, Color>{};
+                for (final h in highlights) {
+                  if (h.color == null || spokenToGlyph.isEmpty) continue;
+                  final safeWord = h.wordIndex.clamp(
+                    0,
+                    spokenToGlyph.length - 1,
+                  );
+                  glyphHighlightColors[spokenToGlyph[safeWord]] = h.color!;
+                }
                 int charIndex = 0;
                 for (int i = 0; i < qcfText.length; i++) {
                   final char = qcfText[i];
-                  // If it's the zero-width space we added for the first verse, skip highlight indexing
-                  final isSpacer = isFirstVerseOnPage && i == 1;
-                  final hl =
-                      isSpacer
-                          ? null
-                          : highlights
-                              .where((h) => h.wordIndex == charIndex)
-                              .firstOrNull;
+                  // Skip zero-width spacer, newlines, and whitespace so highlight indices match word numbers.
+                  final isSpacer = hasFirstVerseSpacer && i == 1;
+                  final isNonWord = _isNonWordQcfChar(
+                    char,
+                    isSpacer: isSpacer,
+                  );
+                  final hlColor =
+                      isNonWord ? null : glyphHighlightColors[charIndex];
 
-                  verseSpans.add(
+                  addVerseSpan(
                     TextSpan(
                       text: char,
                       recognizer: recognizer,
@@ -731,17 +1043,17 @@ class QcfPage extends StatelessWidget {
                         fontSize: effectiveFontSize,
                         color: theme.verseTextColor,
                         height: finalHeight,
-                        backgroundColor: hl?.color ?? verseBgColor,
+                        backgroundColor: hlColor ?? verseBgColor,
                       ),
                     ),
                   );
 
-                  if (!isSpacer) {
+                  if (!isNonWord) {
                     charIndex++;
                   }
                 }
               } else {
-                verseSpans.add(
+                addVerseSpan(
                   TextSpan(
                     text: qcfText,
                     recognizer: recognizer,
@@ -757,7 +1069,7 @@ class QcfPage extends StatelessWidget {
               }
             }
 
-            verseSpans.add(verseNumberSpan);
+            addVerseSpan(verseNumberSpan);
           }
         }
 
@@ -861,6 +1173,21 @@ class QcfPage extends StatelessWidget {
             maxCanvasSliceHeight,
             effectiveCanvasHeight,
           );
+          if (shouldTrackWordOffsets) {
+            final wordSubPages = _computeWordSubPages(
+              sliceTp,
+              slices,
+              verseWordOffsets,
+            );
+            final layoutCb = onVirtualLayoutComputed!;
+            final reportedLayout = QcfPageVirtualLayout(
+              slices: slices,
+              wordSubPages: wordSubPages,
+            );
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              layoutCb(pageNumber, reportedLayout);
+            });
+          }
           sliceTp.dispose();
           if (slices.isNotEmpty) {
             effectiveCanvasHeight = math.max(

@@ -246,14 +246,16 @@ class _NotificationSettingsPageEnhancedState extends State<NotificationSettingsP
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            final msg = UiL10n.t(context, "تم إرسال إشعار تجريبي ✅");
+            final dir = UiL10n.rtl(context);
             await _svc.sendTestNotification();
             if (!mounted) return;
-            // ignore: use_build_context_synchronously
-            ScaffoldMessenger.of(context).showSnackBar(
+            messenger.showSnackBar(
               SnackBar(
                 content: Text(
-                  UiL10n.t(context, "تم إرسال إشعار تجريبي ✅"),
-                  textDirection: UiL10n.rtl(context),
+                  msg,
+                  textDirection: dir,
                   style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w800),
                 ),
                 backgroundColor: primary,

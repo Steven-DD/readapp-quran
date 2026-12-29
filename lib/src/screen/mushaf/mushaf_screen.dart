@@ -13,16 +13,11 @@ import "package:flutter/services.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:qcf_quran/qcf_quran.dart" hide getPageNumber, getSurahName, getSurahNameArabic;
 
-import "package:al_furkan/src/core/audio/cubit/player_position_cubit.dart";
-import "package:al_furkan/src/core/audio/model/audio_player_position_model.dart";
-import "package:al_furkan/src/utils/quran_resources/segmented_resources_manager.dart";
-
 import "package:al_furkan/main.dart";
 import "package:al_furkan/src/core/audio/cubit/audio_ui_cubit.dart";
 import "package:al_furkan/src/core/audio/cubit/ayah_key_cubit.dart";
 import "package:al_furkan/src/core/audio/cubit/player_state_cubit.dart";
 import "package:al_furkan/src/core/audio/cubit/segmented_quran_reciter_cubit.dart";
-import "package:al_furkan/src/core/audio/player/audio_player_manager.dart";
 import "package:al_furkan/src/core/audio/services/audio_playback_service_access.dart";
 import "package:al_furkan/src/core/notifications/khatma_notification_service.dart";
 import "package:al_furkan/src/core/reading_stats/reading_stats_cubit.dart";
@@ -79,6 +74,11 @@ class _MushafRootState extends State<_MushafRoot> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final GlobalKey<PageviewQuranState> _virtualPageViewKey =
       GlobalKey<PageviewQuranState>();
+  final GlobalKey<DoublePageMushafState> _doublePageKey =
+      GlobalKey<DoublePageMushafState>();
+  final GlobalKey<ContinuousScrollMushafState> _continuousScrollKey =
+      GlobalKey<ContinuousScrollMushafState>();
+  Timer? _highlightClearTimer;
   // ignore: prefer_final_fields
   bool _isMushafMode = true;
   bool _showHeader = true;
@@ -158,19 +158,66 @@ class _MushafRootState extends State<_MushafRoot> {
         Hive.box("user").put("wahy_last_ayah_key", lastKey);
       }
     } catch (_) {}
+    _highlightClearTimer?.cancel();
     _mushafPageController.removeListener(_onPageChanged);
     _mushafPageController.dispose();
     super.dispose();
   }
 
-  void _navigateToMushafPage(int targetPage) {
+  void _navigateToMushafLocation({
+    required int page,
+    String? ayahKey,
+    bool flashHighlight = false,
+  }) {
+    if (flashHighlight && ayahKey != null && ayahKey.isNotEmpty) {
+      _highlightClearTimer?.cancel();
+      _highlightClearTimer = Timer(const Duration(milliseconds: 2500), () {
+        if (!mounted) return;
+        final isAudioPlaying =
+            context.read<AudioAyahHighlightCubit>().state.activeAyahKey != null;
+        if (!isAudioPlaying &&
+            context.read<AyahToHighlight>().state == ayahKey) {
+          context.read<AyahToHighlight>().changeAyah(null);
+        }
+      });
+    }
+
     if (!_isMushafMode) return;
+
+    int? surah;
+    int? verse;
+    if (ayahKey != null) {
+      final parts = ayahKey.split(":");
+      if (parts.length == 2) {
+        surah = int.tryParse(parts[0]);
+        verse = int.tryParse(parts[1]);
+      }
+    }
+
     final virtualState = _virtualPageViewKey.currentState;
     if (virtualState != null) {
-      virtualState.jumpToMushafPage(targetPage + 1, animate: true);
+      if (surah != null && verse != null) {
+        virtualState.jumpToAyah(surah, verse, animate: true);
+      } else {
+        virtualState.jumpToMushafPage(page, animate: true);
+      }
       return;
     }
+
+    final doubleState = _doublePageKey.currentState;
+    if (doubleState != null) {
+      doubleState.jumpToMushafPage(page, animate: true);
+      return;
+    }
+
+    final continuousState = _continuousScrollKey.currentState;
+    if (continuousState != null) {
+      continuousState.jumpToMushafPage(page, animate: true);
+      return;
+    }
+
     if (!_mushafPageController.hasClients) return;
+    final int targetPage = (page - 1).clamp(0, 603);
     final int currentPage = _mushafPageController.page?.round() ?? 0;
     if ((targetPage - currentPage).abs() > 2) {
       _mushafPageController.jumpToPage(targetPage);
@@ -219,7 +266,11 @@ class _MushafRootState extends State<_MushafRoot> {
                   context.read<AyahKeyCubit>().changeCurrentAyahKey(ayahKey);
                   context.read<AyahToHighlight>().changeAyah(ayahKey);
                 }
-                _navigateToMushafPage(page - 1);
+                _navigateToMushafLocation(
+                  page: page,
+                  ayahKey: ayahKey,
+                  flashHighlight: !isAudioPlaying,
+                );
               },
             ),
           ),
@@ -260,11 +311,16 @@ class _MushafRootState extends State<_MushafRoot> {
       },
     );
     if (result is! Map) return;
-    if (!_isMushafMode || !_mushafPageController.hasClients) return;
+    if (!_isMushafMode) return;
 
     final page = result["page"] as int?;
+    final key = result["key"] as String?;
     if (page != null) {
-      _navigateToMushafPage(page - 1);
+      _navigateToMushafLocation(
+        page: page,
+        ayahKey: key,
+        flashHighlight: true,
+      );
     }
   }
 
@@ -298,7 +354,7 @@ class _MushafRootState extends State<_MushafRoot> {
         onOpenBookmarks: () => _openIndexOverlay(bgColor, initialTabIndex: 2),
         onOpenStarred: () => _openIndexOverlay(bgColor, initialTabIndex: 1),
         onOpenNotes: () => _openIndexOverlay(bgColor, initialTabIndex: 0),
-        onJumpToAyah: (page) => _navigateToMushafPage(page - 1),
+        onJumpToAyah: (page) => _navigateToMushafLocation(page: page),
         onOpenQuranSettings: () => QuranSettingsBottomSheet.show(context),
       ),
       body: Stack(
@@ -323,6 +379,8 @@ class _MushafRootState extends State<_MushafRoot> {
                               .lastScrolledPageNumber,
                           controller: _mushafPageController,
                           virtualPageViewKey: _virtualPageViewKey,
+                          doublePageKey: _doublePageKey,
+                          continuousScrollKey: _continuousScrollKey,
                           spOverride: mushafScale,
                           hOverride: mushafScale,
                           onToggleHeader: () =>
@@ -425,6 +483,8 @@ class MushafView extends StatefulWidget {
   final int? initialPageNumber;
   final PageController? controller;
   final GlobalKey<PageviewQuranState>? virtualPageViewKey;
+  final GlobalKey<DoublePageMushafState>? doublePageKey;
+  final GlobalKey<ContinuousScrollMushafState>? continuousScrollKey;
   final double? spOverride;
   final double? hOverride;
   final VoidCallback? onToggleHeader;
@@ -434,6 +494,8 @@ class MushafView extends StatefulWidget {
     this.initialPageNumber,
     this.controller,
     this.virtualPageViewKey,
+    this.doublePageKey,
+    this.continuousScrollKey,
     this.spOverride,
     this.hOverride,
     this.onToggleHeader,
@@ -462,9 +524,56 @@ class _MushafViewState extends State<MushafView> {
 
   bool get _ownsController => widget.controller == null;
 
+  bool get _isAutoScrollEnabled =>
+      Hive.box("user").get("wahy_auto_scroll_enabled", defaultValue: true) ==
+      true;
+
+  void _locateForAudio(String ayahKey, {String? wordKey}) {
+    if (_isUserDragging || !_isAutoScrollEnabled) return;
+    final parts = ayahKey.split(":");
+    if (parts.length != 2) return;
+    final surah = int.tryParse(parts[0]);
+    final verse = int.tryParse(parts[1]);
+    if (surah == null || verse == null) return;
+
+    int? wordIndex;
+    if (wordKey != null && wordKey.startsWith("$ayahKey:")) {
+      final parsedWord = int.tryParse(wordKey.split(":").last);
+      if (parsedWord != null && parsedWord >= 1) {
+        wordIndex = parsedWord - 1;
+      }
+    }
+
+    final virtualState = widget.virtualPageViewKey?.currentState;
+    if (virtualState != null) {
+      virtualState.jumpToAyah(
+        surah,
+        verse,
+        wordIndex: wordIndex,
+        animate: true,
+      );
+      return;
+    }
+
+    final page = qcf.getPageNumber(surah, verse);
+    final doubleState = widget.doublePageKey?.currentState;
+    if (doubleState != null) {
+      doubleState.jumpToMushafPage(page, animate: true);
+      return;
+    }
+
+    final continuousState = widget.continuousScrollKey?.currentState;
+    if (continuousState != null) {
+      continuousState.jumpToMushafPage(page, animate: true);
+      return;
+    }
+
+    _animateToPage(page);
+  }
+
   void _animateToPage(int pageNumber) {
     // Don't auto-scroll while user is manually dragging
-    if (_isUserDragging) return;
+    if (_isUserDragging || !_isAutoScrollEnabled) return;
     final virtualState = widget.virtualPageViewKey?.currentState;
     if (virtualState != null) {
       virtualState.jumpToMushafPage(pageNumber, animate: true);
@@ -667,13 +776,7 @@ class _MushafViewState extends State<MushafView> {
       final inside = context.read<AudioUiCubit>().state.isInsideQuranPlayer;
       if (!isPlaying || !inside) return;
 
-      final parts = event.current.split(":");
-      if (parts.length != 2) return;
-      final surah = int.tryParse(parts[0]);
-      final verse = int.tryParse(parts[1]);
-      if (surah == null || verse == null) return;
-      final page = qcf.getPageNumber(surah, verse);
-      _animateToPage(page);
+      _locateForAudio(event.current);
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -970,43 +1073,16 @@ class _MushafViewState extends State<MushafView> {
 
     final body = MultiBlocListener(
       listeners: [
-        BlocListener<PlayerPositionCubit, AudioPlayerPositionModel>(
-          listener: (context, state) {
+        BlocListener<AudioAyahHighlightCubit, AudioAyahHighlightState>(
+          listenWhen: (previous, current) =>
+              previous.activeAyahKey != current.activeAyahKey ||
+              previous.activeWordKey != current.activeWordKey,
+          listener: (context, highlightState) {
             if (!context.read<AudioUiCubit>().state.isInsideQuranPlayer) return;
-            if (ModalRoute.of(context)?.isCurrent != true) return;
-            if (AudioPlayerManager.isWordPlaying) return;
-
-            final ayahKey = context.read<AyahKeyCubit>().state.current;
-
-            final segments =
-                SegmentedResourcesManager.getAyahSegments(ayahKey) ?? [];
-            if (segments.isEmpty) {
-              if (context.read<WordPlayingStateCubit>().state != null) {
-                context.read<WordPlayingStateCubit>().changeState(null);
-              }
-              return;
-            }
-
-            final currentMs = state.currentDuration?.inMilliseconds ?? 0;
-            int? activeWordIndex;
-            for (final seg in segments) {
-              // segment format: [wordIndex, startMs, endMs]
-              if (currentMs >= seg[1] && currentMs <= seg[2]) {
-                activeWordIndex = seg[0] as int;
-                break;
-              }
-            }
-
-            if (activeWordIndex != null) {
-              final wordKey = "$ayahKey:$activeWordIndex";
-              if (context.read<WordPlayingStateCubit>().state != wordKey) {
-                context.read<WordPlayingStateCubit>().changeState(wordKey);
-              }
-            } else {
-              if (context.read<WordPlayingStateCubit>().state != null) {
-                context.read<WordPlayingStateCubit>().changeState(null);
-              }
-            }
+            if (!context.read<PlayerStateCubit>().state.isPlaying) return;
+            final ayahKey = highlightState.activeAyahKey;
+            if (ayahKey == null || ayahKey.isEmpty) return;
+            _locateForAudio(ayahKey, wordKey: highlightState.activeWordKey);
           },
         ),
       ],
@@ -1157,18 +1233,20 @@ class _MushafViewState extends State<MushafView> {
                             final key = "$surah:$verse";
                             if (key == highlightedAyahKey) {
                               if (effectiveWordKey != null &&
-                                  effectiveWordKey.startsWith(key)) {
+                                  effectiveWordKey.startsWith("$key:")) {
                                 try {
-                                  final wordIndex = int.parse(
+                                  final wordNum = int.parse(
                                     effectiveWordKey.split(":").last,
                                   );
-                                  return [
-                                    HighlightRange(
-                                      wordIndex: wordIndex,
-                                      color: qSettings.highlightColor
-                                          .withValues(alpha: 0.35),
-                                    ),
-                                  ];
+                                  if (wordNum >= 1) {
+                                    return [
+                                      HighlightRange(
+                                        wordIndex: wordNum - 1,
+                                        color: qSettings.highlightColor
+                                            .withValues(alpha: 0.35),
+                                      ),
+                                    ];
+                                  }
                                 } catch (_) {}
                               }
                             }
@@ -1631,6 +1709,7 @@ class _MushafViewState extends State<MushafView> {
                             // ──────── DOUBLE PAGE (side-by-side) ────────
                             case MushafLayoutMode.doublePage:
                               mushafBody = DoublePageMushaf(
+                                key: widget.doublePageKey,
                                 controller: _pageController,
                                 initialPageNumber:
                                     (widget.initialPageNumber ?? 1).clamp(
@@ -1658,6 +1737,7 @@ class _MushafViewState extends State<MushafView> {
                             // ──────── CONTINUOUS SCROLL (vertical) ────────
                             case MushafLayoutMode.continuousScroll:
                               mushafBody = ContinuousScrollMushaf(
+                                key: widget.continuousScrollKey,
                                 controller: _pageController,
                                 initialPageNumber:
                                     (widget.initialPageNumber ?? 1).clamp(

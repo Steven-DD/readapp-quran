@@ -18,7 +18,6 @@ import "package:flutter_compass_v2/flutter_compass_v2.dart";
 import "package:flutter_svg/flutter_svg.dart";
 import "package:gap/gap.dart";
 import "package:vibration/vibration.dart";
-import "package:google_fonts/google_fonts.dart";
 import "package:vector_math/vector_math.dart" as vector;
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
@@ -609,7 +608,9 @@ class _QiblaDirectionState extends State<QiblaDirection> {
                       ),
                       Text(
                         "${(guidance.progress * 100).toInt()}%",
-                        style: GoogleFonts.dmMono(
+                        style: TextStyle(
+                          fontFamily: 'NotoSans',
+                          fontFeatures: const [FontFeature.tabularFigures()],
                           fontSize: 13,
                           fontWeight: FontWeight.w900,
                           color: statusColor,
@@ -1073,7 +1074,9 @@ class _QiblaDirectionState extends State<QiblaDirection> {
           Text(
             value,
             textAlign: TextAlign.center,
-            style: GoogleFonts.dmMono(
+            style: TextStyle(
+              fontFamily: 'NotoSans',
+              fontFeatures: const [FontFeature.tabularFigures()],
               fontSize: 18,
               fontWeight: FontWeight.w900,
               color: color,
@@ -1242,7 +1245,9 @@ class _QiblaDirectionState extends State<QiblaDirection> {
                       "موقعك: {lat}, {lng}",
                       {"lat": latitude, "lng": longitude},
                     ),
-                    style: GoogleFonts.dmMono(
+                    style: TextStyle(
+                      fontFamily: 'NotoSans',
+                      fontFeatures: const [FontFeature.tabularFigures()],
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: isDark ? Colors.white70 : Colors.black54,
@@ -1308,7 +1313,9 @@ class _QiblaDirectionState extends State<QiblaDirection> {
           Text(
             value,
             textAlign: TextAlign.center,
-            style: GoogleFonts.dmMono(
+            style: TextStyle(
+              fontFamily: 'NotoSans',
+              fontFeatures: const [FontFeature.tabularFigures()],
               fontSize: 22,
               fontWeight: FontWeight.w900,
               color: color,

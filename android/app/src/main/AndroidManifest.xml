@@ -44,6 +44,9 @@
         <meta-data
             android:name="io.flutter.embedding.android.EnableImpeller"
             android:value="${enableImpeller}" />
+        <meta-data
+            android:name="com.readapp.quran.AMAP_WEB_KEY"
+            android:value="${amapWebKey}" />
         <activity
             android:name="com.readapp.quran.MainActivity"
             android:exported="true"
@@ -113,6 +116,20 @@
                 android:resource="@xml/word_widget_provider" />
         </receiver>
 
+        <!-- Daily Ayah + Translation / Tafsir Study Widget -->
+        <receiver
+            android:name="com.readapp.quran.AyahStudyWidgetProvider"
+            android:label="@string/widget_ayah_study_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="es.antonborri.home_widget.action.WIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ayah_study_widget_provider" />
+        </receiver>
+
         <!-- Prayer Widget -->
         <receiver
             android:name="com.readapp.quran.PrayerWidgetProvider"
@@ -125,6 +142,20 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/prayer_widget_provider" />
+        </receiver>
+
+        <!-- Compact Next Prayer Widget -->
+        <receiver
+            android:name="com.readapp.quran.NextPrayerWidgetProvider"
+            android:label="@string/widget_next_prayer_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="es.antonborri.home_widget.action.WIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/next_prayer_widget_provider" />
         </receiver>
         <!-- alarm -->
         <service
@@ -165,6 +196,31 @@
                 android:name="android.intent.action.VIEW"/>
             <data
                 android:scheme="discord"/>
+        </intent>
+        <!-- For launching installed map apps for nearby mosques navigation -->
+        <intent>
+            <action
+                android:name="android.intent.action.VIEW"/>
+            <data
+                android:scheme="androidamap"/>
+        </intent>
+        <intent>
+            <action
+                android:name="android.intent.action.VIEW"/>
+            <data
+                android:scheme="baidumap"/>
+        </intent>
+        <intent>
+            <action
+                android:name="android.intent.action.VIEW"/>
+            <data
+                android:scheme="qqmap"/>
+        </intent>
+        <intent>
+            <action
+                android:name="android.intent.action.VIEW"/>
+            <data
+                android:scheme="geo"/>
         </intent>
     </queries>
 </manifest>

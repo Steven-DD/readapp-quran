@@ -12,6 +12,7 @@ import "package:al_furkan/src/screen/prayer_time/models/calculation_method_enum.
 import "package:al_furkan/src/screen/prayer_time/models/prayer_enum.dart";
 import "package:al_furkan/src/screen/prayer_time/prayer_time_extensions.dart";
 import "package:al_furkan/src/screen/prayer_time/prayer_time_functions/prayer_time_helper.dart";
+import "package:al_furkan/src/screen/prayer_time/widgets/nearby_mosques_card.dart";
 import "package:al_furkan/src/screen/qibla/qibla_direction.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
 import "package:al_furkan/src/theme/controller/theme_state.dart";
@@ -22,7 +23,6 @@ import "package:flutter/material.dart";
 import "package:flutter_animate/flutter_animate.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:gap/gap.dart";
-import "package:google_fonts/google_fonts.dart";
 import "package:permission_handler/permission_handler.dart";
 import "package:url_launcher/url_launcher.dart";
 
@@ -386,7 +386,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
           isDark: isDark,
         ).animate().fadeIn(duration: 360.ms).slideY(begin: 0.03),
         const Gap(12),
-        _buildFeaturesCard(today, locationName, themeState, isDark)
+        NearbyMosquesCard(latLon: state.latLon, isDark: isDark)
             .animate().fadeIn(duration: 380.ms).slideY(begin: 0.03),
         const Gap(12),
         _buildPrayerRows(today, current, next, themeState, isDark),
@@ -541,7 +541,9 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
                 const Gap(6),
                 Text(
                   locationHint,
-                  style: GoogleFonts.dmMono(
+                  style: TextStyle(
+                    fontFamily: 'NotoSans',
+                    fontFeatures: const [FontFeature.tabularFigures()],
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: isDark ? _mutedLight : _mutedDark,
@@ -746,7 +748,9 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
       children: [
         Text(
           value,
-          style: GoogleFonts.dmMono(
+          style: TextStyle(
+            fontFamily: 'NotoSans',
+            fontFeatures: const [FontFeature.tabularFigures()],
             fontSize: 36,
             fontWeight: FontWeight.w900,
             color: Colors.white,
@@ -768,7 +772,9 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
   Widget _timeSeparator() {
     return Text(
       ":",
-      style: GoogleFonts.dmMono(
+      style: TextStyle(
+        fontFamily: 'NotoSans',
+        fontFeatures: const [FontFeature.tabularFigures()],
         fontSize: 32,
         fontWeight: FontWeight.w900,
         color: Colors.white.withValues(alpha: 0.6),
@@ -789,7 +795,9 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
         ),
         Text(
           time,
-          style: GoogleFonts.dmMono(
+          style: TextStyle(
+            fontFamily: 'NotoSans',
+            fontFeatures: const [FontFeature.tabularFigures()],
             fontSize: 11,
             fontWeight: FontWeight.w600,
             color: Colors.white.withValues(alpha: 0.7),
@@ -892,7 +900,12 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
                         ),
                         const Gap(2),
                         Text(
-                          state.madhab == Madhab.shafi ? "شافعي" : "حنفي",
+                          UiL10n.t(
+                            context,
+                            (state.madhab ?? Madhab.shafi) == Madhab.shafi
+                                ? "المذهب الشافعي"
+                                : "المذهب الحنفي",
+                          ),
                           style: TextStyle(fontFamily: 'NotoSans', fontSize: 16,
                             fontWeight: FontWeight.w900,
                             color: isDark ? _textLight : _textDark,
@@ -957,8 +970,8 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
                         const Gap(2),
                         Text(
                           fromLibraryEnum(
-                            state.calculationMethod?.method ?? CalculationMethod.egyptian,
-                          ).fullName,
+                            state.calculationMethod?.method ?? CalculationMethod.muslimWorldLeague,
+                          ).localizedName(context),
                           style: TextStyle(fontFamily: 'NotoSans', fontSize: 14,
                             fontWeight: FontWeight.w900,
                             color: isDark ? _textLight : _textDark,
@@ -1026,7 +1039,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
               title: UiL10n.t(context, "المذهب الشافعي"),
               subtitle: UiL10n.t(context, "العصر عندما يصبح ظل الشيء مثله"),
               value: Madhab.shafi,
-              selected: state.madhab == Madhab.shafi,
+              selected: (state.madhab ?? Madhab.shafi) == Madhab.shafi,
               isDark: isDark,
             ),
             const Gap(12),
@@ -1034,7 +1047,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
               title: UiL10n.t(context, "المذهب الحنفي"),
               subtitle: UiL10n.t(context, "العصر عندما يصبح ظل الشيء مثليه"),
               value: Madhab.hanafi,
-              selected: state.madhab == Madhab.hanafi,
+              selected: (state.madhab ?? Madhab.shafi) == Madhab.hanafi,
               isDark: isDark,
             ),
             const Gap(20),
@@ -1160,7 +1173,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
               child: ListView(
                 children: CalculationMethodEnum.values.map((method) {
                   final selected = fromLibraryEnum(
-                    state.calculationMethod?.method ?? CalculationMethod.egyptian,
+                    state.calculationMethod?.method ?? CalculationMethod.muslimWorldLeague,
                   ) == method;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -1219,7 +1232,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
             const Gap(14),
             Expanded(
               child: Text(
-                method.fullName,
+                method.localizedName(context),
                 style: TextStyle(fontFamily: 'NotoSans', fontSize: 14,
                   fontWeight: FontWeight.w800,
                   color: selected ? _primaryGreen : (isDark ? _textLight : _textDark),
@@ -1383,7 +1396,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
                     children: [0, 10, 20, 30]
                         .map(
                           (minutes) => _selectablePill(
-                            label: minutes == 0 ? UiL10n.t(context, "عند الوقت") : "قبل $minutes د",
+                            label: minutes == 0 ? UiL10n.t(context, "عند الوقت") : UiL10n.fmt(context, "قبل {mins} د", {"mins": minutes}),
                             selected: _leadMinutes == minutes,
                             isDark: isDark,
                             color: _primaryGreen,
@@ -1520,880 +1533,6 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
             ),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _buildFeaturesCard(
-    PrayerTimes today,
-    String? locationName,
-    ThemeState themeState,
-    bool isDark,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: isDark ? _cardDark : _cardLight,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [const Color(0xFFEC4899), const Color(0xFFEC4899).withValues(alpha: 0.7)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.mosque_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-              const Gap(12),
-              Expanded(
-                child: Text(
-                  UiL10n.t(context, "المساجد القريبة"),
-                  style: TextStyle(fontFamily: 'NotoSans', fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: isDark ? _textLight : _textDark,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const Gap(16),
-          
-          // Add Mosque Button
-          InkWell(
-            onTap: () => _showAddMosqueSheet(isDark),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [
-                    const Color(0xFFEC4899).withValues(alpha: 0.15),
-                    const Color(0xFFEC4899).withValues(alpha: 0.08),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: const Color(0xFFEC4899).withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEC4899),
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFEC4899).withValues(alpha: 0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.add_location_rounded,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ),
-                  const Gap(14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          UiL10n.t(context, "إضافة مسجد جديد"),
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            color: isDark ? _textLight : _textDark,
-                          ),
-                        ),
-                        const Gap(4),
-                        Text(
-                          UiL10n.t(context, "احفظ موقع المسجد وأوقات الإقامة"),
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? _mutedLight : _mutedDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 18,
-                    color: const Color(0xFFEC4899),
-                  ),
-                ],
-              ),
-            ),
-          ).animate().fadeIn(duration: 300.ms).slideX(begin: 0.1, curve: Curves.easeOutCubic),
-          
-          const Gap(12),
-          
-          // My Mosques Button
-          InkWell(
-            onTap: () => _showMyMosquesSheet(isDark),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.black.withValues(alpha: 0.03),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.list_rounded,
-                      color: Color(0xFF8B5CF6),
-                      size: 24,
-                    ),
-                  ),
-                  const Gap(14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          UiL10n.t(context, "مساجدي المحفوظة"),
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            color: isDark ? _textLight : _textDark,
-                          ),
-                        ),
-                        const Gap(4),
-                        Text(
-                          UiL10n.t(context, "عرض وإدارة المساجد المحفوظة"),
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? _mutedLight : _mutedDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 18,
-                    color: const Color(0xFF8B5CF6),
-                  ),
-                ],
-              ),
-            ),
-          ).animate().fadeIn(duration: 350.ms, delay: 50.ms).slideX(begin: 0.1, curve: Curves.easeOutCubic),
-          
-          const Gap(12),
-          
-          // Map View Button
-          InkWell(
-            onTap: () => _showMosquesMapSheet(isDark),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.black.withValues(alpha: 0.03),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.map_rounded,
-                      color: Color(0xFF10B981),
-                      size: 24,
-                    ),
-                  ),
-                  const Gap(14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          UiL10n.t(context, "عرض الخريطة"),
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            color: isDark ? _textLight : _textDark,
-                          ),
-                        ),
-                        const Gap(4),
-                        Text(
-                          UiL10n.t(context, "شاهد المساجد على الخريطة"),
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? _mutedLight : _mutedDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 18,
-                    color: const Color(0xFF10B981),
-                  ),
-                ],
-              ),
-            ),
-          ).animate().fadeIn(duration: 400.ms, delay: 100.ms).slideX(begin: 0.1, curve: Curves.easeOutCubic),
-        ],
-      ),
-    ).animate().fadeIn(duration: 380.ms).slideY(begin: 0.03, curve: Curves.easeOutCubic);
-  }
-
-  // Add Mosque Sheet
-  Future<void> _showAddMosqueSheet(bool isDark) async {
-    await showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          color: isDark ? _cardDark : _cardLight,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        padding: EdgeInsets.only(
-          left: 24,
-          right: 24,
-          top: 24,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white24 : Colors.black26,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ).animate().fadeIn(duration: 200.ms).scale(begin: const Offset(0.8, 1)),
-            const Gap(20),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [const Color(0xFFEC4899), const Color(0xFFEC4899).withValues(alpha: 0.7)],
-                    ),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.add_location_rounded,
-                    color: Colors.white,
-                    size: 24,
-                  ),
-                ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack),
-                const Gap(12),
-                Expanded(
-                  child: Text(
-                    UiL10n.t(context, "إضافة مسجد جديد"),
-                    style: TextStyle(fontFamily: 'NotoSans', fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      color: isDark ? _textLight : _textDark,
-                    ),
-                  ).animate().fadeIn(duration: 300.ms, delay: 100.ms).slideX(begin: -0.1),
-                ),
-              ],
-            ),
-            const Gap(24),
-            _buildAddMosqueForm(isDark),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAddMosqueForm(bool isDark) {
-    final nameController = TextEditingController();
-    final addressController = TextEditingController();
-    
-    return Column(
-      children: [
-        TextField(
-          controller: nameController,
-          textAlign: TextAlign.start,
-          decoration: InputDecoration(
-            labelText: UiL10n.t(context, "اسم المسجد"),
-            hintText: UiL10n.t(context, "مثال: مسجد النور"),
-            filled: true,
-            fillColor: isDark
-                ? Colors.white.withValues(alpha: 0.05)
-                : Colors.black.withValues(alpha: 0.03),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
-            ),
-            prefixIcon: const Icon(Icons.mosque_rounded),
-          ),
-        ).animate().fadeIn(duration: 300.ms, delay: 150.ms).slideY(begin: 0.2),
-        const Gap(16),
-        TextField(
-          controller: addressController,
-          textAlign: TextAlign.start,
-          maxLines: 2,
-          decoration: InputDecoration(
-            labelText: UiL10n.t(context, "العنوان"),
-            hintText: UiL10n.t(context, "أدخل عنوان المسجد"),
-            filled: true,
-            fillColor: isDark
-                ? Colors.white.withValues(alpha: 0.05)
-                : Colors.black.withValues(alpha: 0.03),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
-            ),
-            prefixIcon: const Icon(Icons.location_on_rounded),
-          ),
-        ).animate().fadeIn(duration: 300.ms, delay: 200.ms).slideY(begin: 0.2),
-        const Gap(20),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        UiL10n.t(context, "سيتم فتح الخريطة لتحديد الموقع"),
-                        style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w700),
-                      ),
-                      behavior: SnackBarBehavior.floating,
-                      backgroundColor: const Color(0xFF10B981),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.map_rounded),
-                label: Text(
-                  UiL10n.t(context, "تحديد على الخريطة"),
-                  style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w800),
-                ),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ).animate().fadeIn(duration: 300.ms, delay: 250.ms).scale(begin: const Offset(0.9, 0.9)),
-        const Gap(12),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: () {
-                  if (nameController.text.trim().isNotEmpty) {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          '',
-                          style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w700),
-                        ),
-                        behavior: SnackBarBehavior.floating,
-                        backgroundColor: _primaryGreen,
-                      ),
-                    );
-                  }
-                },
-                icon: const Icon(Icons.check_rounded),
-                label: Text(
-                  UiL10n.t(context, "حفظ المسجد"),
-                  style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w900),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: _primaryGreen,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ).animate().fadeIn(duration: 300.ms, delay: 300.ms).scale(begin: const Offset(0.9, 0.9)),
-      ],
-    );
-  }
-
-  // My Mosques Sheet
-  Future<void> _showMyMosquesSheet(bool isDark) async {
-    await showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.75,
-        decoration: BoxDecoration(
-          color: isDark ? _cardDark : _cardLight,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.white24 : Colors.black26,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ).animate().fadeIn(duration: 200.ms).scale(begin: const Offset(0.8, 1)),
-                  const Gap(20),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [const Color(0xFF8B5CF6), const Color(0xFF8B5CF6).withValues(alpha: 0.7)],
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(
-                          Icons.list_rounded,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                      ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack),
-                      const Gap(12),
-                      Expanded(
-                        child: Text(
-                          UiL10n.t(context, "مساجدي المحفوظة"),
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                            color: isDark ? _textLight : _textDark,
-                          ),
-                        ).animate().fadeIn(duration: 300.ms, delay: 100.ms).slideX(begin: -0.1),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                itemCount: 3, // Demo data
-                itemBuilder: (context, index) {
-                  return _buildMosqueCard(
-                    name: "مسجد ${['النور', UiL10n.t(context, 'الرحمن'), UiL10n.t(context, 'الهدى')][index]}",
-                    address: "شارع ${['الملك فهد', UiL10n.t(context, 'العليا'), UiL10n.t(context, 'الروضة')][index]}",
-                    rating: [4.5, 4.8, 4.2][index],
-                    distance: UiL10n.fmt(
-                      context,
-                      "{km} كم",
-                      {"km": [0.5, 1.2, 2.1][index]},
-                    ),
-                    isDark: isDark,
-                    index: index,
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMosqueCard({
-    required String name,
-    required String address,
-    required double rating,
-    required String distance,
-    required bool isDark,
-    required int index,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.05)
-            : Colors.black.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [_primaryGreen, _primaryGreen.withValues(alpha: 0.7)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.mosque_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
-              ),
-              const Gap(12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        color: isDark ? _textLight : _textDark,
-                      ),
-                    ),
-                    const Gap(4),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.location_on_rounded,
-                          size: 14,
-                          color: isDark ? _mutedLight : _mutedDark,
-                        ),
-                        const Gap(4),
-                        Text(
-                          address,
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? _mutedLight : _mutedDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const Gap(12),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: _accentGold.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.star_rounded,
-                      size: 14,
-                      color: _accentGold,
-                    ),
-                    const Gap(4),
-                    Text(
-                      rating.toString(),
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: _accentGold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Gap(8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.near_me_rounded,
-                      size: 14,
-                      color: const Color(0xFF10B981),
-                    ),
-                    const Gap(4),
-                    Text(
-                      distance,
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF10B981),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              IconButton(
-                onPressed: () => _showRateMosqueDialog(name, isDark),
-                icon: const Icon(Icons.edit_rounded),
-                iconSize: 20,
-                color: const Color(0xFF8B5CF6),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ).animate().fadeIn(duration: 300.ms, delay: Duration(milliseconds: 100 * index))
-        .slideX(begin: 0.1, curve: Curves.easeOutCubic);
-  }
-
-  // Rate Mosque Dialog
-  Future<void> _showRateMosqueDialog(String mosqueName, bool isDark) async {
-    double rating = 4.0;
-    await showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          backgroundColor: isDark ? _cardDark : _cardLight,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [_accentGold, _accentGold.withValues(alpha: 0.7)],
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(
-                  Icons.star_rounded,
-                  color: Colors.white,
-                  size: 32,
-                ),
-              ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack),
-              const Gap(16),
-              Text(
-                UiL10n.fmt(context, "تقييم {name}", {"name": mosqueName}),
-                textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w900,
-                  color: isDark ? _textLight : _textDark,
-                ),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(5, (index) {
-                  return IconButton(
-                    onPressed: () => setState(() => rating = index + 1.0),
-                    icon: Icon(
-                      index < rating ? Icons.star_rounded : Icons.star_outline_rounded,
-                      color: _accentGold,
-                      size: 36,
-                    ),
-                  ).animate(delay: Duration(milliseconds: 50 * index))
-                      .scale(duration: 300.ms, curve: Curves.easeOutBack);
-                }),
-              ),
-              const Gap(12),
-              Text(
-                rating == 5.0 ? UiL10n.t(context, "ممتاز!") : rating >= 4.0 ? UiL10n.t(context, "جيد جداً") : rating >= 3.0 ? UiL10n.t(context, "جيد") : UiL10n.t(context, "مقبول"),
-                style: TextStyle(fontFamily: 'NotoSans', fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: _accentGold,
-                ),
-              ).animate().fadeIn(duration: 200.ms),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(
-                UiL10n.t(context, "إلغاء"),
-                style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w700),
-              ),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      '',
-                      style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w700),
-                    ),
-                    behavior: SnackBarBehavior.floating,
-                    backgroundColor: _accentGold,
-                  ),
-                );
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: _accentGold,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              child: Text(
-                UiL10n.t(context, "تقييم"),
-                style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w800),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Mosques Map Sheet
-  Future<void> _showMosquesMapSheet(bool isDark) async {
-    await showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.85,
-        decoration: BoxDecoration(
-          color: isDark ? _cardDark : _cardLight,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.white24 : Colors.black26,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ).animate().fadeIn(duration: 200.ms).scale(begin: const Offset(0.8, 1)),
-                  const Gap(20),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [const Color(0xFF10B981), const Color(0xFF10B981).withValues(alpha: 0.7)],
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(
-                          Icons.map_rounded,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                      ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack),
-                      const Gap(12),
-                      Expanded(
-                        child: Text(
-                          UiL10n.t(context, "خريطة المساجد"),
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                            color: isDark ? _textLight : _textDark,
-                          ),
-                        ).animate().fadeIn(duration: 300.ms, delay: 100.ms).slideX(begin: -0.1),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 24),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.03),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.08),
-                  ),
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.map_outlined,
-                        size: 64,
-                        color: const Color(0xFF10B981),
-                      ).animate().scale(duration: 600.ms, curve: Curves.easeOutBack),
-                      const Gap(16),
-                      Text(
-                        UiL10n.t(context, "سيتم عرض الخريطة هنا"),
-                        style: TextStyle(fontFamily: 'NotoSans', fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: isDark ? _mutedLight : _mutedDark,
-                        ),
-                      ).animate().fadeIn(duration: 400.ms, delay: 200.ms),
-                      const Gap(8),
-                      Text(
-                        UiL10n.t(context, "يمكنك تحديد موقع المساجد على الخريطة"),
-                        style: TextStyle(fontFamily: 'NotoSans', fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? _mutedLight : _mutedDark,
-                        ),
-                      ).animate().fadeIn(duration: 400.ms, delay: 300.ms),
-                    ],
-                  ),
-                ),
-              ).animate().fadeIn(duration: 400.ms, delay: 200.ms).scale(begin: const Offset(0.95, 0.95)),
-            ),
-            const Gap(24),
-          ],
-        ),
       ),
     );
   }
@@ -2644,7 +1783,9 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
                         children: [
                           Text(
                             formatTimeOfDay(context, TimeOfDay.fromDateTime(time)),
-                            style: GoogleFonts.dmMono(
+                            style: TextStyle(
+                              fontFamily: 'NotoSans',
+                              fontFeatures: const [FontFeature.tabularFigures()],
                               fontSize: 24,
                               fontWeight: FontWeight.w900,
                               color: isDark ? _textLight : _textDark,
@@ -2669,7 +1810,9 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
                                   const Gap(4),
                                   Text(
                                     formatTimeOfDay(context, TimeOfDay.fromDateTime(iqamahTime)),
-                                    style: GoogleFonts.dmMono(
+                                    style: TextStyle(
+                                      fontFamily: 'NotoSans',
+                                      fontFeatures: const [FontFeature.tabularFigures()],
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                       color: prayerColor,
@@ -3046,22 +2189,22 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
           const Gap(10),
           _forbiddenRow(
             l10n.sunrise,
-            today.sunrise,
-            today.sunrise.add(const Duration(minutes: 15)),
+            today.sunriseLocal,
+            today.sunriseLocal.add(const Duration(minutes: 15)),
             isDark,
           ),
           const Gap(8),
           _forbiddenRow(
             l10n.noon,
-            today.dhuhr.subtract(const Duration(minutes: 10)),
-            today.dhuhr,
+            today.dhuhrLocal.subtract(const Duration(minutes: 10)),
+            today.dhuhrLocal,
             isDark,
           ),
           const Gap(8),
           _forbiddenRow(
             l10n.sunset,
-            today.maghrib.subtract(const Duration(minutes: 15)),
-            today.maghrib,
+            today.maghribLocal.subtract(const Duration(minutes: 15)),
+            today.maghribLocal,
             isDark,
           ),
         ],
@@ -3075,7 +2218,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
         Expanded(
           child: _extraTile(
             UiL10n.t(context, "انتهاء السحور"),
-            today.fajr.subtract(const Duration(minutes: 1)),
+            today.fajrLocal.subtract(const Duration(minutes: 1)),
             const Color(0xFF0F766E),
             isDark,
           ),
@@ -3084,7 +2227,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
         Expanded(
           child: _extraTile(
             UiL10n.t(context, "بداية الإفطار"),
-            today.maghrib,
+            today.maghribLocal,
             const Color(0xFFC2410C),
             isDark,
           ),
@@ -3162,6 +2305,8 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
     DateTime end,
     bool isDark,
   ) {
+    final localStart = start.isUtc ? start.toLocal() : start;
+    final localEnd = end.isUtc ? end.toLocal() : end;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -3183,7 +2328,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
           ),
           const Gap(12),
           Text(
-            "${formatTimeOfDay(context, TimeOfDay.fromDateTime(start))} - ${formatTimeOfDay(context, TimeOfDay.fromDateTime(end))}",
+            "${formatTimeOfDay(context, TimeOfDay.fromDateTime(localStart))} - ${formatTimeOfDay(context, TimeOfDay.fromDateTime(localEnd))}",
             style: _mutedStyle(isDark),
           ),
         ],
@@ -3192,6 +2337,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
   }
 
   Widget _extraTile(String title, DateTime time, Color color, bool isDark) {
+    final localTime = time.isUtc ? time.toLocal() : time;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -3213,7 +2359,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
           ),
           const Gap(10),
           Text(
-            formatTimeOfDay(context, TimeOfDay.fromDateTime(time)),
+            formatTimeOfDay(context, TimeOfDay.fromDateTime(localTime)),
             textAlign: TextAlign.start,
             style: TextStyle(
               color: isDark ? Colors.white : Colors.black87,

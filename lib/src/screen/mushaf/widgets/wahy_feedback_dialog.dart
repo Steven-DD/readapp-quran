@@ -324,29 +324,31 @@ class WahyFeedbackDialogState extends State<WahyFeedbackDialog> {
         return;
       }
 
+      final messenger = ScaffoldMessenger.of(context);
+      final navigator = Navigator.of(context);
+      final successMsg =
+          UiL10n.t(context, "تم إرسال رسالتك بنجاح، شكراً لك! 💎");
+      final failMsg =
+          UiL10n.t(context, "فشل إرسال الرسالة، يرجى المحاولة لاحقاً");
       final ok = await _sendToTelegram(payload.toString());
-      if (ok && context.mounted) {
-        // ignore: use_build_context_synchronously
-        Navigator.pop(context);
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(context).showSnackBar(
+      if (!mounted) return;
+      if (ok) {
+        navigator.pop();
+        messenger.showSnackBar(
           SnackBar(
             backgroundColor: Colors.green,
-            content: Text(UiL10n.t(context, "تم إرسال رسالتك بنجاح، شكراً لك! 💎")),
+            content: Text(successMsg),
           ),
         );
         return;
       }
 
-      if (context.mounted) {
-        // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.red,
-            content: Text(UiL10n.t(context, "فشل إرسال الرسالة، يرجى المحاولة لاحقاً")),
-          ),
-        );
-      }
+      messenger.showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.red,
+          content: Text(failMsg),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isSending = false);
     }

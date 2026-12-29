@@ -46,6 +46,8 @@ android {
         multiDexEnabled = true
         val enableImpeller = (project.findProperty("enableImpeller") as? String) ?: "false"
         manifestPlaceholders["enableImpeller"] = enableImpeller
+        val amapWebKey = (keystoreProperties["aMap"] as? String)?.trim() ?: ""
+        manifestPlaceholders["amapWebKey"] = amapWebKey
     }
 
 

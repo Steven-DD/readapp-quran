@@ -72,9 +72,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _performSearch(String query) async {
     final rawQuery = query.trim();
-    final normalizedQuery = normalizeQuranSearchQuery(rawQuery);
 
-    if (rawQuery.isEmpty || normalizedQuery.length < 2) {
+    if (!isSearchableQuranQuery(rawQuery)) {
       if (!mounted) return;
       _resultsVN.value = const <Map<String, dynamic>>[];
       _hasSearchedVN.value = false;
@@ -213,18 +212,13 @@ class _SearchScreenState extends State<SearchScreen> {
     final page = qcf.getPageNumber(surah, ayah);
 
     context.read<AyahKeyCubit>().changeLastScrolledPage(page);
-    final isAudioPlaying = context.read<AudioAyahHighlightCubit>().state.activeAyahKey != null;
+    final highlightCubit = context.read<AyahToHighlight>();
+    final isAudioPlaying =
+        context.read<AudioAyahHighlightCubit>().state.activeAyahKey != null;
     if (!isAudioPlaying) {
       context.read<AyahKeyCubit>().changeCurrentAyahKey(key);
-      context.read<AyahToHighlight>().changeAyah(key);
+      highlightCubit.changeAyah(key);
     }
-
-    Future<void>.delayed(const Duration(seconds: 2), () {
-      if (!context.mounted) return;
-      if (!isAudioPlaying && context.read<AyahToHighlight>().state == key) {
-        context.read<AyahToHighlight>().changeAyah(null);
-      }
-    });
 
     Navigator.of(context).pop(<String, dynamic>{"page": page, "key": key});
   }
@@ -302,6 +296,13 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                     decoration: InputDecoration(
                       border: InputBorder.none,
+                      hintText: UiL10n.zhEnabled ? "搜索中文译文或阿语经文…" : null,
+                      hintStyle: TextStyle(
+                        fontFamily: "NotoSans",
+                        color: _isDark ? Colors.white38 : const Color(0xFFB0A89D),
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                      ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                       prefixIcon: ValueListenableBuilder<bool>(
                         valueListenable: _isSearchingVN,
@@ -379,7 +380,11 @@ class _SearchScreenState extends State<SearchScreen> {
                 const Gap(28),
                 Text(
                   UiL10n.t(context, "عمليات بحثت عنها مؤخراً"),
-                  style: TextStyle(color: Color(0xFF8B7355), fontSize: 14, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    color: _isDark ? Colors.white70 : const Color(0xFF8B7355),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Wrap(
@@ -390,12 +395,49 @@ class _SearchScreenState extends State<SearchScreen> {
                     return InputChip(
                       onPressed: () => _applySuggestion(query),
                       onDeleted: () => _removeFromHistory(query),
-                      deleteIcon: const Icon(Icons.close, size: 16, color: Color(0xFFB0A89D)),
+                      deleteIcon: Icon(
+                        Icons.close,
+                        size: 16,
+                        color: _isDark ? Colors.white54 : const Color(0xFFB0A89D),
+                      ),
                       label: Text(
                         query,
-                        style: const TextStyle(color: Color(0xFF333333), fontWeight: FontWeight.w700, fontSize: 13),
+                        style: TextStyle(
+                          fontFamily: "NotoSans",
+                          color: _isDark ? Colors.white : const Color(0xFF333333),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
                       ),
-                      backgroundColor: const Color(0xFFEFE8D6),
+                      backgroundColor: _isDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : const Color(0xFFEFE8D6),
+                      side: BorderSide.none,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    );
+                  }).toList(),
+                ),
+              ] else if (UiL10n.zhEnabled) ...[
+                const Gap(24),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: const ["忍耐", "孝敬父母", "天堂", "光明"].map((query) {
+                    return ActionChip(
+                      onPressed: () => _applySuggestion(query),
+                      label: Text(
+                        query,
+                        style: TextStyle(
+                          fontFamily: "NotoSans",
+                          color: _isDark ? Colors.white : const Color(0xFF333333),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                      ),
+                      backgroundColor: _isDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : const Color(0xFFEFE8D6),
                       side: BorderSide.none,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     );
@@ -406,19 +448,32 @@ class _SearchScreenState extends State<SearchScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFE8D6).withValues(alpha: 0.5),
+                  color: _isDark
+                      ? Colors.white.withValues(alpha: 0.06)
+                      : const Color(0xFFEFE8D6).withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
                   children: [
-                    Text(UiL10n.t(context, "💡 نصائح"), style: TextStyle(color: Color(0xFF8B7355), fontSize: 14, fontWeight: FontWeight.w800)),
-                    Gap(8),
+                    Text(
+                      UiL10n.t(context, "💡 نصائح"),
+                      style: TextStyle(
+                        color: _isDark ? Colors.white70 : const Color(0xFF8B7355),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const Gap(8),
                     Text(
                       UiL10n.t(
                         context,
                         "• فعّل \"بحث مطابق\" للبحث عن جملة بالضبط\n• اضغط مطولاً على نتيجة لنسخها أو مشاركتها\n• استخدم أيقونة الفلترة لتحديد سورة معينة",
                       ),
-                      style: TextStyle(color: Color(0xFF7E7B74), fontSize: 12, height: 1.8),
+                      style: TextStyle(
+                        color: _isDark ? Colors.white60 : const Color(0xFF7E7B74),
+                        fontSize: 12,
+                        height: 1.8,
+                      ),
                       textAlign: TextAlign.start,
                     ),
                   ],
@@ -437,13 +492,18 @@ class _SearchScreenState extends State<SearchScreen> {
     int occurrences = 0;
 
     final query = _searchController.text.trim();
-    final normQ = normalizeQuranSearchQuery(query);
+    final isZh = containsChineseQuery(query);
+    final normQ = isZh
+        ? normalizeChineseSearchQuery(query)
+        : normalizeQuranSearchQuery(query);
 
     if (results.isNotEmpty && normQ.isNotEmpty) {
       surahsCount = results.map((e) => e["surah_number"]).toSet().length;
       ayahsCount = results.length;
       for (var res in results) {
-        final text = normalizeQuranSearchQuery(res["content"] ?? "");
+        final text = isZh
+            ? normalizeChineseSearchQuery((res["translation"] as String?) ?? "")
+            : normalizeQuranSearchQuery((res["content"] as String?) ?? "");
         int matched = 0;
         int idx = -1;
         while ((idx = text.indexOf(normQ, idx + 1)) != -1) {
@@ -462,12 +522,21 @@ class _SearchScreenState extends State<SearchScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               if (results.isNotEmpty)
-                Text(
-                  UiL10n.fmt(context, "السور: {s}, الآيات: {a} (تكرار الكلمة: {o})", {"s": surahsCount, "a": ayahsCount, "o": occurrences}),
-                  style: const TextStyle(color: Color(0xFF555555), fontSize: 11, fontWeight: FontWeight.w700),
+                Flexible(
+                  child: Text(
+                    UiL10n.fmt(context, "السور: {s}, الآيات: {a} (تكرار الكلمة: {o})", {"s": surahsCount, "a": ayahsCount, "o": occurrences}),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: _isDark ? Colors.white70 : const Color(0xFF555555),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 )
               else
                 const SizedBox.shrink(),
+              const Gap(8),
               GestureDetector(
                 onTap: _toggleExactSearch,
                 child: Row(
@@ -481,7 +550,9 @@ class _SearchScreenState extends State<SearchScreen> {
                     Text(
                       UiL10n.t(context, "بحث مطابق"),
                       style: TextStyle(
-                        color: isExactSearch ? Colors.black : const Color(0xFF555555),
+                        color: isExactSearch
+                            ? (_isDark ? Colors.white : Colors.black)
+                            : (_isDark ? Colors.white70 : const Color(0xFF555555)),
                         fontWeight: FontWeight.w800,
                         fontSize: 13,
                       ),
@@ -552,7 +623,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       final query = _searchController.text.trim();
 
                       Widget child;
-                      if (query.isNotEmpty && normalizeQuranSearchQuery(query).length < 2) {
+                      if (query.isNotEmpty && !isSearchableQuranQuery(query)) {
                         child = const SizedBox.shrink();
                       } else if (isSearching) {
                         child = const Center(
@@ -614,6 +685,7 @@ class _SearchScreenState extends State<SearchScreen> {
         final ayahNumber = (result["verse_number"] as num?)?.toInt() ?? 1;
         final surahName = getSurahName(context, surahNumber);
         final content = (result["content"] as String?) ?? "";
+        final translationText = result["translation"] as String?;
         final pageNumber = qcf.getPageNumber(surahNumber, ayahNumber);
 
         return ValueListenableBuilder<bool>(
@@ -625,6 +697,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ayahNumber: ayahNumber,
               pageNumber: pageNumber,
               content: content,
+              translationText: translationText,
               query: query,
               isExactSearch: isExactSearch,
               onTap: () => _navigateToAyah(context, surahNumber, ayahNumber),
@@ -704,6 +777,7 @@ class _VerseResultCard extends StatelessWidget {
   final int ayahNumber;
   final int pageNumber;
   final String content;
+  final String? translationText;
   final String query;
   final bool isExactSearch;
   final VoidCallback onTap;
@@ -714,6 +788,7 @@ class _VerseResultCard extends StatelessWidget {
     required this.ayahNumber,
     required this.pageNumber,
     required this.content,
+    this.translationText,
     required this.query,
     required this.isExactSearch,
     required this.onTap,
@@ -725,6 +800,8 @@ class _VerseResultCard extends StatelessWidget {
     final cardBg = isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white;
     final cardBorder = isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFEBE5D9);
     final textPrimary = isDark ? Colors.white : const Color(0xFF333333);
+    final hasTranslation =
+        translationText != null && translationText!.trim().isNotEmpty;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -748,18 +825,53 @@ class _VerseResultCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: SearchHighlightedText(
-                        text: content,
-                        searchQuery: query,
-                        isExactSearch: isExactSearch,
-                        textStyle: TextStyle(
-                          fontFamily: UiL10n.rtl(context) == TextDirection.rtl ? "QPC_Hafs" : "NotoSans",
-                          fontSize: 22,
-                          height: 1.7,
-                          color: textPrimary,
-                        ),
-                        highlightColor: const Color(0xFF1B82A6),
-                      ),
+                      child: hasTranslation
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                ChineseSearchHighlightedText(
+                                  text: translationText!,
+                                  searchQuery: query,
+                                  textStyle: TextStyle(
+                                    fontFamily: "NotoSans",
+                                    fontSize: 16,
+                                    height: 1.65,
+                                    color: textPrimary,
+                                  ),
+                                  highlightColor: const Color(0xFF2D7A5F),
+                                ),
+                                if (content.isNotEmpty) ...[
+                                  const Gap(8),
+                                  Text(
+                                    content,
+                                    textAlign: TextAlign.right,
+                                    textDirection: TextDirection.rtl,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: "KFGQPC-Uthmanic-HAFS-Regular",
+                                      fontSize: 19,
+                                      height: 1.7,
+                                      color: isDark
+                                          ? Colors.white60
+                                          : const Color(0xFF666666),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            )
+                          : SearchHighlightedText(
+                              text: content,
+                              searchQuery: query,
+                              isExactSearch: isExactSearch,
+                              textStyle: TextStyle(
+                                fontFamily: UiL10n.rtl(context) == TextDirection.rtl ? "QPC_Hafs" : "NotoSans",
+                                fontSize: 22,
+                                height: 1.7,
+                                color: textPrimary,
+                              ),
+                              highlightColor: const Color(0xFF1B82A6),
+                            ),
                     ),
                     const Gap(16),
                     Column(
@@ -815,7 +927,9 @@ class _VerseResultCard extends StatelessWidget {
   }
 
   void _copyAyah(BuildContext context) {
-    final ayahText = "$content\n\n— $surahName: $ayahNumber";
+    final ayahText = (translationText != null && translationText!.isNotEmpty)
+        ? "$content\n$translationText\n\n— $surahName: $ayahNumber"
+        : "$content\n\n— $surahName: $ayahNumber";
     Clipboard.setData(ClipboardData(text: ayahText));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -1032,6 +1146,71 @@ class SearchHighlightedText extends StatelessWidget {
       TextSpan(children: spans),
       textAlign: TextAlign.right,
       textDirection: TextDirection.rtl,
+    );
+  }
+}
+
+class ChineseSearchHighlightedText extends StatelessWidget {
+  final String text;
+  final String searchQuery;
+  final TextStyle textStyle;
+  final Color highlightColor;
+
+  const ChineseSearchHighlightedText({
+    super.key,
+    required this.text,
+    required this.searchQuery,
+    required this.textStyle,
+    required this.highlightColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = normalizeChineseSearchQuery(searchQuery)
+        .split(" ")
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (tokens.isEmpty) {
+      return Text(
+        text,
+        style: textStyle,
+        textAlign: TextAlign.start,
+        textDirection: TextDirection.ltr,
+      );
+    }
+
+    final pattern = RegExp(
+      tokens.map(RegExp.escape).join("|"),
+      caseSensitive: false,
+    );
+    final spans = <TextSpan>[];
+    int start = 0;
+    for (final match in pattern.allMatches(text)) {
+      if (match.start > start) {
+        spans.add(
+          TextSpan(text: text.substring(start, match.start), style: textStyle),
+        );
+      }
+      spans.add(
+        TextSpan(
+          text: match.group(0),
+          style: textStyle.copyWith(
+            backgroundColor: highlightColor.withValues(alpha: 0.16),
+            color: highlightColor,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      );
+      start = match.end;
+    }
+    if (start < text.length) {
+      spans.add(TextSpan(text: text.substring(start), style: textStyle));
+    }
+
+    return Text.rich(
+      TextSpan(children: spans),
+      textAlign: TextAlign.start,
+      textDirection: TextDirection.ltr,
     );
   }
 }

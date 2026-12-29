@@ -51,6 +51,131 @@
 - **默认经注仍是萨阿德**：老设备上 `selected_tafsir_list` 已存在（早期自动写入萨阿德），"key 不存在才自动选择"的逻辑不会覆盖。新增迁移 v2（flag `preinstalled_zh_tafsir_default_v2`）：中文界面且选中列表含萨阿德默认、不含中文注解时，将《古兰经简明注解》插到首位（萨阿德保留可选）。
 - **经注丢失/标点错乱**：QUL 中文经注值结构为 `{"text": ...}`，而 mushaf 内嵌经注面板读 `["t"]`（全屏阅读器读 `["text"]`）→ 内嵌面板为空。清洗工具 `tools/clean_zh_tafsir.dart`：转双键格式 `{"t":..., "text":...}`；去除每节开头的分句残留顿号；孤立引号清理；半角标点邻接中文时转全角（数字间的半角逗号保留）。6236 节全覆盖，可疑标记清零。
 
+## 0q. 第二批：赞词（Azkar）全量中文译注、分类检索与双语阅读增强
+
+- **数据层全量汉化**（[azkar.json](assets/wahy/json/azkar.json)，318,971 B，保留全部阿语原字段不动）：
+  - **293/293** 条赞词新增 `translation_zh`（简体中文译文）；全部 **23** 种非空 `description` 与 **267** 种非空 `reference` 完整译为 `description_zh` 与 `reference_zh`。
+  - **古兰经经文严格对齐内置马坚译本**（`Chinese_Madinah_Reviewed_MaJian.simple.json`）：覆盖 `2:255`（库尔西经文）、`112`/`113`/`114`（求护三章）、`3:190-200`、`2:285-286`、`57:3`、`2:201`（共 16 条条目）。
+  - **先知祷词**：77 条手工精校/补译（涵盖全部古兰经条目、清晨/傍晚赞词、21 条未匹配条目、模糊匹配拆分与 OCR 勘误，严格区分清晨/傍晚语境及 `113`/`114` 独立措辞）+ 216 条基于 `azaan-hisn`（`zh/*.json`）清洗后的精确匹配（清除 `①-⑳`、`※`、`ﷺ`、`•`、繁体异体字、错别字与尾部重复圣训出处/遍数）。
+  - 自动化校验 **0 缺陷**：0 缺失、0 阿语字符残留、0 乱码符号/残余英文字母、引号与括号全平衡。
+- **赞词详情页双语阅读升级**（[azkar_detail_screen.dart](lib/src/screen/azkar/azkar_detail_screen.dart)）：
+  - 卡片顶部新增 `Icons.translate_rounded` 中译显隐开关（持久化于 `Hive.box("user")` 键 `azkar_show_translation`）。
+  - 中文模式下在阿语正文下方展示优雅分隔线与 `NotoSans` 中文译文、LTR `功德与说明` 提示框及 `出处：` 引用；阿语模式下保持原 RTL 布局不受影响。
+  - 升级文本分享（`_shareCurrentZekr`）：中文模式附带译文、功德说明与出处。
+- **分类检索、分享图与小组件联动**：
+  - [azkar_categories_screen.dart](lib/src/screen/azkar/azkar_categories_screen.dart)：修复中文模式下分类图标因比对译文而非阿语原键导致失效的 bug；新增顶部圆角搜索栏（支持检索中文分类名、阿语分类名、`translation_zh`、`description_zh` 与阿语正文）及空状态提示，统一 `NotoSans` 字体。
+  - [azkar_share_screen.dart](lib/src/screen/azkar/azkar_share_screen.dart)：中文模式下向 `AzkarShareDesign` 传递中文化分类名、`description_zh` 与 `reference_zh`。
+  - [ayah_of_the_day_service.dart](lib/src/core/services/ayah_of_the_day_service.dart)：`_getRandomZekr` 在中文模式下优先使用 `description_zh` 并附带返回 `translation`。
+- **测试与验证**：
+  - 新增 [azkar_data_test.dart](test/src/screen/azkar/azkar_data_test.dart)（校验 293/293 字段完整、零非法字符与关键语义抽检）。
+  - 扩展 [azkar_detail_screen_test.dart](test/src/screen/azkar/azkar_detail_screen_test.dart)（覆盖中文译注渲染、译文开关持久化、阿语模式回退及 `font_scale = 2.0` 无溢出）。
+  - `flutter analyze --no-pub`：**`No issues found!`**（`0 error / 0 warning`）；`flutter test --no-pub`：**`112/112 passed`**。
+
+## 0p. 第一批工程收尾（零 Warning / 去 DMMono / `.gitignore` / 中文全文检索）
+
+- **`.gitignore` 清理**：补充忽略 `android/.kotlin/` 构建缓存目录。
+- **彻底移除 `GoogleFonts.dmMono` 离线告警**：[time_list_of_prayers.dart](lib/src/screen/prayer_time/time_list_of_prayers.dart)（6 处）与 [qibla_direction.dart](lib/src/screen/qibla/qibla_direction.dart)（4 处）全部替换为 `NotoSans` + `FontFeature.tabularFigures()`，并移除 `google_fonts` 导入。
+- **清空全部 13 条既有 `flutter analyze` warning**：修复 `image_customization_model.dart`（自定义尺寸损坏字符串 `'x)'`）、`azkar_share_screen.dart`、`wahy_feedback_dialog.dart`、`quran_script_view.dart`（移除未用 `_paragraphChunks`）、`app_language_settings.dart`（消除嵌套 `UiL10n.t` 与 `context` 遮蔽）、`notification_settings_page_enhanced.dart`、`quran_tafsir_function.dart`、`quran_translation_function.dart`、`segmented_resources_manager.dart`、`reciter_overview.dart`（移除未用 `translatedStyle`）。全库现为 **0 error / 0 warning**。
+- **离线中文译文全文检索（马坚译本 6,236 节）**：
+  - [quran_search_engine.dart](lib/src/utils/quran_search_engine.dart) 新增 `containsChineseQuery`、`normalizeChineseSearchQuery`、`isSearchableQuranQuery`（支持单字中文检索如「忍」「孝」「光」）以及懒加载缓存的马坚译本全文索引（支持精确短语与空格多词匹配、章内筛选，并返回阿语原文 + 中文译文）。
+  - [search_screen.dart](lib/src/screen/search/search_screen.dart) 接入中文检索提示、空历史快捷示例词（`忍耐` / `孝敬父母` / `天堂` / `光明`）、中文匹配次数统计、`ChineseSearchHighlightedText` 高亮卡片、深色模式可读性及复制含译文，点击仍精准跳转抄本对应节。
+  - 新增单元测试与组件测试 [quran_search_engine_test.dart](test/src/utils/quran_search_engine_test.dart)。
+
+## 0o. 赞词详情页（`AzkarDetailScreen`）计数器与卡片重构
+
+重设计 [azkar_detail_screen.dart](lib/src/screen/azkar/azkar_detail_screen.dart)，替换卡片内突兀的超大圆形计数球：
+
+- **阅读卡片精简**：移除暗色模式右上角被裁切的大圆背景与卡片内 `120×120` 计数球；顶部增加轻量化工具条（`念诵 N 遍` / `已完成` 胶囊 + 制图/分享按钮），正文居中舒展排布并保留说明框与出处标注。
+- **底部人体工学电子念珠栏（Tasbih Dock）**：固定于底部 `SafeArea` 内，包含「重置」按钮 + 主胶囊计数按钮（左侧 `36×36` 动态环形进度条显示 `剩余/总遍数`，右侧清晰文案 `点击计数 · 剩余 X / N` / `点击完成（1 遍）` / `已完成`，带按压微缩反馈与完成绿态）+「下一条」按钮。
+- **细节与健壮性**：修复分享文案遗漏 `reference` 的既有 bug；自动翻页延迟回调增加 `_currentIndex == tappedIndex && _counts[tappedIndex] == 0` 守卫防止手动切页/重置后误跳；字号弹窗补齐 `pt` 数值徽章；`azkar_detail_font_size` 改用 `num.toDouble()` 防转换异常。
+- **验证结果**：新增 [azkar_detail_screen_test.dart](test/src/screen/azkar/azkar_detail_screen_test.dart)（覆盖倒数、重置、完成自动翻页及浅色 `font_scale = 2.0` 无溢出）。
+
+## 0n. 资源详情页（`TafsirView`）UI 重构与精简
+
+将注解页「更多」进入的资源详情页 [tafsir_view.dart](lib/src/screen/tafsir_view/tafsir_view.dart) 统一为全应用标准的 **「顶栏（详情）→ TabBar → 内容」** 结构：
+
+- **移除冗余交互**：彻底移除顶部的「编辑」「排序」按钮、关闭按钮、拖拽重排底部弹窗、长按固定面板状态与提示条，以及切换 Tab 时闪屏的独立加载 `Scaffold`。
+- **标准顶栏与导航**：`AppBar` 居左返回箭头、居中标题 **`详情`**（新增 `tools/ui_l10n_zh/part22_widgets.tsv` 中 `التفاصيل → 详情`），下方直挂 5 个等宽风格 Tab（经注 / 语法解析 / 词法形态 / 诵读读法 / 相似经文），并新增 `initialTab` 参数以在点击「上一节 / 下一节」时保持当前 Tab。
+- **卡片样式与细节修复**：
+  - 经文卡片顶部增加章节编号胶囊，底部导航栏取消 `extendBody: true` 防止遮挡末张卡片。
+  - `_sectionCard` / `_wordInfoCard` / `_mutashabihatCard` 统一为「左侧标题/词条徽章 + 右侧分享按钮 + 细分隔线 + 正文」。
+  - 修复 `_wordInfoCard` 阿语语法/词法/诵读内容方向误套 LTR 的问题（改为按文本语言动态判定中文 LTR / 阿语 RTL）。
+  - 修复 `_mutashabihatCard` 关联经文键误渲染空字符串 `Text('')` 的问题（改为 `mutsDisplay.join(" · ")`）。
+  - 同步消除 3 条既有 `flutter analyze` warning（2 条 `_loadSections` 跨异步 `BuildContext` 与 1 条已废弃 `onReorder`）。
+
+## 0m. 桌面小组件全面升级（iOS WidgetKit / Google M3 Glance 风格与 5 款独立组件）
+
+参考 Apple WidgetKit HIG 与 Google Material 3 Glance 设计规范，重构共享设计令牌与小组件渲染架构，扩展为 **5 款独立可添加的 Android 桌面小组件**（含 3 套可切换视觉风格 × 12 套精选主题）：
+
+- **共享设计系统**：新增 [widget_design_tokens.dart](lib/src/screen/settings/widgets/widget_design_tokens.dart)（`WidgetVisualStyle`：`iOS 极简` / `Google M3` / `经典抄本`；`WidgetThemePreset` 动态本地化名称与双色渐变/容器/柔光色；`WidgetCardShell`；`widgetPrayerPhaseIcon`；`formatWidgetRemainingTime`）。
+- **5 款小组件视图（均零 `BuildContext` 本地化依赖，后台 isolate 安全）**：
+  1. **每日经文**（[premium_widget_design.dart](lib/src/screen/settings/widgets/premium_widget_design.dart)，4×2）：顶栏类型徽章与章节点标签、居中阿语主视觉、底部伊历日期饰条。
+  2. **每日经文 · 译注**（新增 [ayah_study_widget_design.dart](lib/src/screen/settings/widgets/ayah_study_widget_design.dart)，4×3）：上方阿语经文 + 下方嵌套译注卡片，支持 `仅译文` / `仅简注` / `译文 + 简注` 三种模式。
+  3. **礼拜时间**（[prayer_widget_design.dart](lib/src/screen/settings/widgets/prayer_widget_design.dart)，4×2）：顶栏伊历日期与下一拜倒计时徽章 + 底部 6 格等宽时刻表（已过拜功降透，下一拜胶囊高亮，等宽表格数字 `tabularFigures`）。
+  4. **下次礼拜**（新增 [next_prayer_widget_design.dart](lib/src/screen/settings/widgets/next_prayer_widget_design.dart)，2×2 方形）：聚焦展示下一拜名称、大号时刻、倒计时胶囊、时间段进度条与起止标签。
+  5. **每日赞词（精简）**（[zekr_mini_widget_design.dart](lib/src/screen/settings/widgets/zekr_mini_widget_design.dart)，2×1）：接入统一主题/风格外壳与侧边饰条。
+- **数据与渲染服务升级**：[ayah_of_the_day_service.dart](lib/src/core/services/ayah_of_the_day_service.dart) 新增 `cleanStudyText` 与 `loadAyahStudyData`（读取当前选中或预装马坚译本与《古兰经简明注解》，支持关联经文跳转解析）；升级 `_calculatePrayerTimes` 输出已过拜功、进度比例、剩余分钟与伊历日期；独立 `try/catch` 渲染并推送全部 5 个 Provider。
+- **Android 原生接入**：抽取 [WidgetBitmapHelper.kt](android/app/src/main/kotlin/com/readapp/quran/WidgetBitmapHelper.kt)；新增 `AyahStudyWidgetProvider.kt`、`NextPrayerWidgetProvider.kt` 及对应布局/中文预览/provider XML，更新 `prayer_widget_provider.xml`、`strings.xml` 与 `AndroidManifest.xml`。
+- **小组件工作台升级**：[home_widget_studio_screen.dart](lib/src/screen/settings/widgets/home_widget_studio_screen.dart) 扩展为 4 个 Tab（每日经文 / 经文译注 / 礼拜时间 / 下次礼拜），新增 3 风格切换器、译注显示模式切换、顶部一键刷新按钮与 `font_scale = 2.0` 防溢出适配。
+- **本地化与测试**：新增 `tools/ui_l10n_zh/part22_widgets.tsv`（25 条，0 新增冲突）并重生成 `lib/src/utils/ui_l10n.dart`；新增 `test/src/screen/settings/widgets/home_widgets_design_test.dart`（覆盖工具函数与 5 款小组件 × 3 风格 × 深浅双主题无溢出渲染）。
+
+## 0l. 拜功计算设置中文化与时区同步修复
+
+修复拜功时间页计算设置文案不一致（阿文/英文混杂）及底部额外时间/禁用时间未转本地时区的问题：
+
+- **教法学派外显与弹窗统一中文**：[time_list_of_prayers.dart](lib/src/screen/prayer_time/time_list_of_prayers.dart) 外层卡片原直接硬编码 `"شافعي"` / `"حنفي"` 未经 `UiL10n.t`，已统一改为 `UiL10n.t(context, (state.madhab ?? Madhab.shafi) == Madhab.shafi ? "المذهب الشافعي" : "المذهب الحنفي")`，同步修正选择器内默认选中判断。
+- **全部 12 种计算方法汉化与默认回退对齐**：
+  - 新增 `tools/ui_l10n_zh/part21_prayer_calc.tsv`，补齐全部 12 项计算方法中文译名及提醒提前量模板 `قبل {mins} د` → `提前 {mins} 分钟`，并运行 `tools/ui_l10n_gen.dart` 重新生成 `lib/src/utils/ui_l10n.dart`。
+  - [calculation_method_enum.dart](lib/src/screen/prayer_time/models/calculation_method_enum.dart) 新增 `localizedName(BuildContext context)`；[time_list_of_prayers.dart](lib/src/screen/prayer_time/time_list_of_prayers.dart) 外层卡片与选择列表统一调用 `localizedName(context)`，并将两处遗留的 `CalculationMethod.egyptian` 回退对齐为 `CalculationMethod.muslimWorldLeague`。
+  - 提醒提前量胶囊文案改为 `UiL10n.fmt(context, "قبل {mins} د", {"mins": minutes})`。
+- **UTC → 本地时区同步修复**：
+  - `adhan_dart` 返回的 `PrayerTimes` 原始时间字段为 UTC；[time_list_of_prayers.dart](lib/src/screen/prayer_time/time_list_of_prayers.dart) 中 `_buildExtraTimes`（封斋饭结束 `fajrLocal - 1m`、开斋时间 `maghribLocal`）与 `_buildForbiddenCard`（日出/正午/日落）全部改用本地化 getter，并在 `_forbiddenRow` / `_extraTile` 内增加 `isUtc ? toLocal() : time` 兜底转换。
+  - [ayah_of_the_day_service.dart](lib/src/core/services/ayah_of_the_day_service.dart) 桌面拜功时间小组件 `formatTime` 同步补充 `isUtc ? toLocal() : time`。
+- **验证结果**：新增单元测试 `test/src/screen/prayer_time/prayer_time_localization_and_tz_test.dart`。
+
+## 0k. 高德地图附近清真寺 POI 列表（内联卡片、本地缓存与内置 Key）
+
+将拜功时间页原附近清真寺功能模块（及其占位弹窗/模拟数据）重构为页面内联的 **最近 5 座清真寺 POI 列表卡片**，点击可拉起设备端已安装的地图应用导航；高德 Web 服务 Key 改为构建期注入内置，应用内不再提供 Key 配置界面：
+
+- **URI Scheme 声明**：[AndroidManifest.xml](android/app/src/main/AndroidManifest.xml) `<queries>` 新增 `androidamap`、`baidumap`、`qqmap`、`geo`；[Info.plist](ios/Runner/Info.plist) `LSApplicationQueriesSchemes` 新增 `iosamap`、`baidumap`、`qqmap`。
+- **Key 构建期注入（零明文入库）**：
+  - [build.gradle.kts](android/app/build.gradle.kts)：读取 `android/key.properties` 中的 `aMap` 字段 → `manifestPlaceholders["amapWebKey"]`。
+  - [AndroidManifest.xml](android/app/src/main/AndroidManifest.xml)：新增 `<meta-data android:name="com.readapp.quran.AMAP_WEB_KEY" android:value="${amapWebKey}" />`。
+  - [MainActivity.kt](android/app/src/main/kotlin/com/readapp/quran/MainActivity.kt)：新增 `MethodChannel("com.readapp.quran/config")` 处理 `getAmapWebKey`。
+  - [release.yml](.github/workflows/release.yml)：在 Android universal、Android arm64 与 iOS 构建步骤透传 `--dart-define=AMAP_WEB_KEY="${AMAP_WEB_KEY}"`（来自 `secrets.AMAP_WEB_KEY`）。
+- **检索与缓存服务**：新增 `lib/src/screen/prayer_time/services/nearby_mosques_service.dart`：
+  - 纯 Dart 坐标转换：`wgs84ToGcj02`、`gcj02ToWgs84`（两步不动点反解，西安往返误差 `< 1m`，境外原样透传）、`gcj02ToBd09`、`haversineDistanceMeters`。
+  - 调用高德 v3 周边搜索（`https://restapi.amap.com/v3/place/around`，`keywords=清真寺`、`radius=20000`、`sortrule=distance`、`offset=5`），兼容高德 `address: []` / `tel: []` 空数组返回，常见 `infocode`（`10001`/`10003`/`10009` 等）友好中文提示。
+  - Hive 本地缓存（键 `nearby_mosques_cache_v1`）：**24 小时内且移动 ≤ 500 米直接命中缓存（0 网络请求）**；网络异常或接口失败时，**10 公里内旧缓存自动降级展示**并附带提示条。
+  - `resolveApiKey()` 读取顺序：编译期 `--dart-define=AMAP_WEB_KEY=...` → Android 原生 `MethodChannel("com.readapp.quran/config")`（`getAmapWebKey`）。
+- **外部地图拉起**：新增 `lib/src/screen/prayer_time/services/map_app_launcher.dart`，自动检测本机已安装的高德 / 百度（转 BD-09）/ 腾讯地图，并始终提供系统默认地图（Android `geo:` / Apple 地图）与高德网页版兜底；无 Key 或接口异常时亦支持「用本机地图搜附近清真寺」。
+- **UI 内联重构与瘦身**：
+  - 新增 `lib/src/screen/prayer_time/widgets/nearby_mosques_card.dart`（内联卡片，无底部弹窗、无 Key 配置 UI）：直接展示距离最近的最多 5 座清真寺、缓存状态副标题、刷新按钮、过期缓存降级提示条以及「用本机地图搜附近清真寺」兜底按钮。
+  - 删除已废弃的 `lib/src/screen/prayer_time/widgets/nearby_mosques_sheet.dart`。
+  - 更新 `lib/src/screen/prayer_time/time_list_of_prayers.dart`：用 `NearbyMosquesCard(latLon: state.latLon, isDark: isDark)` 替换原 `_buildFeaturesCard`，并清理 785 行旧模拟弹窗代码（`_buildFeaturesCard`、`_showAddMosqueSheet`、`_showMyMosquesSheet`、`_buildMosqueCard`、`_showRateMosqueDialog`、`_showMosquesMapSheet`）。
+- **验证结果**：
+  - 单元测试 `test/src/screen/prayer_time/nearby_mosques_service_test.dart`（覆盖坐标往返、境外透传、BD-09 偏移、高德 JSON 解析与错误诊断、`resolveApiKey`、缓存命中/过期降级与地图 URI 构建）。
+  - `flutter analyze --no-pub`：**0 error**（16 条既有 warning，0 新增）；`flutter test --no-pub`：**85/85 通过**。
+  - `test37`（`1080×2400`，`font_scale = 2.0`，西安模拟定位）真机截图复核：内联卡片排版清晰、无溢出、无 Key 配置界面；替换为高德「Web服务」类型 Key 后已实测拉回真实西安最近 5 座清真寺（如西安化觉巷清真大寺 578 米），并验证 Hive 本地缓存命中（「本地缓存」）。
+
+## 0j. 虚拟分页诵读自动翻页与全库高亮/自动定位排查修复
+
+- **虚拟子页自动翻页（单页模式）**：
+  - `packages/qcf_quran_with_update/lib/src/qcf_page.dart`：新增 `QcfPageVirtualLayout`、`computeQcfPageLayout`、`reportVirtualLayout` / `onVirtualLayoutComputed`，在排版阶段计算每节每个词所在的 `0-based` 虚拟子页索引。
+  - **QCF 字形对齐根因修复**：KFGQPC QCF v1 字体中行内停顿/叩头符（`ۖ ۗ ۘ ۙ ۚ ۛ ۩`）和 `۞` 均占用独立字形（如 `2:7` 共 12 个朗读词、14 个字形），此前导致停顿符后的高亮词向后漂移且 `2:7` 末两词误落在 `1/7`。新增 `mapSpokenWordsToQcfGlyphIndices`（6236 节中 6206 节精确匹配，其余 30 节比例兜底）并跳过换行/零宽间隔符/空白符，同时修正两处 QCF 高亮循环与子页偏移映射。
+  - `packages/qcf_quran_with_update/lib/src/quran_pageview.dart`：新增 `jumpToAyah(surah, verse, {wordIndex, animate})`，以 `_exactLayoutPages` + `_pendingTarget` 避免预估切片覆盖精确布局，在未达跨子页时保持无抖动不回弹。
+- **全库高亮与自动定位排查修复**：
+  - `lib/src/screen/mushaf/mushaf_screen.dart`：接入 `GlobalKey` 管理三种布局；统一 `_navigateToMushafLocation`（移除 `_openSearchScreen` 误拦虚拟分页的 `!_mushafPageController.hasClients` 守卫，补齐搜索/索引跳转临时高亮自动清理计时器）；移除冗余 `PlayerPositionCubit` 监听，改由 `AudioAyahHighlightCubit` 驱动 `_locateForAudio`；修复 `effectiveWordKey.startsWith("$key:")` 前缀误匹配（防 `1:10` 命中 `1:1`）及 `1-based → 0-based` 词索引换算；尊重 `wahy_auto_scroll_enabled` 开关。
+  - `lib/src/screen/mushaf/widgets/mushaf_layout_widgets.dart`：公开 `DoublePageMushafState` / `ContinuousScrollMushafState`；修复 `DoublePageMushaf` 在 `build` 内重复创建 `PageController` 的泄漏/重置问题并锁定抄本 `RTL` 翻页方向；为双页与连续滚动模式补齐 `jumpToMushafPage` 及基于累计实测行高的偏移计算。
+  - `lib/src/screen/search/search_screen.dart`：跳转返回前安全捕获 `AyahToHighlight`，避免 `pop` 后回调因 `context.mounted == false` 失效。
+  - `lib/src/screen/settings/settings_page.dart`：持久化 `wahy_auto_scroll_enabled` 至 `Hive.box("user")` 并与抄本/逐节自动跟随联动。
+  - `lib/src/screen/quran_script_view/quran_script_view.dart`：修复横向逐节模式 `reverse: true` 导致 `initialPage` 与 `_animateToAyahPage` 索引反转的问题（改用 `Directionality.rtl` + `reverse: false`），播放期间不反向抢占 `AyahKeyCubit`，并补充 `mounted` 保护。
+  - `lib/src/widget/ayah_paragraph/ayah_paragraph_card.dart`：为段落阅读模式补齐 `AudioAyahHighlightCubit` 与 `AyahToHighlight` 经文高亮。
+- **验证结果**：
+  - 新增单元测试 `test/src/screen/mushaf/virtual_pagination_locate_test.dart`（覆盖子页定位、双页映射、前缀防撞、`2:7`/`2:26` 与比例兜底）。
+  - `flutter analyze --no-pub`：**0 error**（16 条既有 warning，0 新增）；`flutter test --no-pub`：**75/75 通过**。
+  - `test37`（`1080×2400`，字号 `52`）实测：索引跳至第 2 章准确落到 `2 | 1/2`；播放 `2:7` 时 `ٱللَّهُ`（2s）、`سَمْعِهِمْ`（6s）、`أَبْصَارِهِمْ`（10s）逐词高亮精准无偏移，朗诵至 `عَذَابٌ عَظِيمٌ`（14.5–15.5s）时**自动从 `1/7` 翻至 `2/7`** 并高亮 `عَظِيمٌ`；logcat 零 `FATAL`/`Exception`/`Error`/`Unhandled`。
+
 ## 0i. 真机反馈专项修复（虚拟翻页 / 离线词级资料 / 注解与文库 / 朝向与拜功 / 赞词）
 
 针对 7 项真机反馈完成修复并在 Android 17（`test37`，`1080×2400 @ 420dpi`，`font_scale = 2.0`）模拟器上逐项截图复核：
@@ -239,5 +364,5 @@ sunnah（内置内容）、通知/桌面小组件、经注/译文/音频下载�
 
 - 逐字（词级）中文对照：需词级对齐数据（QUL 无中文逐词）；现有译文 JSON 的阿语部分
   可作分词基础，接入方案 = 自定义词级数据源 + 点词面板替换。
-- 全文搜索：`arabic_normalized`（转换脚本暂未输出，可扩展）建索引。
-- 中文 UI 补全：l10n 缺词条回退英文，可逐步补 `lib/l10n/app_zh.arb`。
+- 全文搜索：已实现阿语归一化 + 离线马坚译本中文全文检索（`0p`）。
+- 中文 UI 补全：`app_zh.arb` 与 `app_en.arb` 已对齐（345 / 345，缺失 0 条）。

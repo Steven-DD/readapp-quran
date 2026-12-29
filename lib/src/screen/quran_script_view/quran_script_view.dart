@@ -2,6 +2,9 @@ import "dart:async";
 
 import "package:al_furkan/l10n/app_localizations.dart";
 import "package:al_furkan/src/core/audio/cubit/ayah_key_cubit.dart";
+import "package:al_furkan/src/core/audio/cubit/player_state_cubit.dart";
+import "package:al_furkan/src/core/audio/services/idrisium_audio_tracker.dart";
+import "package:hive_ce_flutter/hive_flutter.dart";
 import "package:al_furkan/src/resources/quran_resources/meaning_of_surah.dart";
 import "package:al_furkan/src/resources/quran_resources/meta/meta_data_surah.dart";
 import "package:al_furkan/src/resources/quran_resources/quran_pages_info.dart";
@@ -70,9 +73,8 @@ class _QuranScriptViewState extends State<QuranScriptView> {
 
   late List<String> ayahsList;
 
-  /// Paragraph-mode chunks (null in ayah-by-ayah mode). Kept in sync by
-  /// quranScriptWidget so scrollToAyah can map an ayah index to its chunk.
-  List<List<String>>? _paragraphChunks;
+  /// Paragraph-mode chunk start indices (null in ayah-by-ayah mode). Kept in
+  /// sync by quranScriptWidget so scrollToAyah can map an ayah index to its chunk.
   List<int>? _chunkStartIndexes;
 
   int _indexForScroll(String ayahKey) {
@@ -206,6 +208,7 @@ class _QuranScriptViewState extends State<QuranScriptView> {
     _ayahKeyCubitSubscription = context.read<AyahKeyCubit>().stream.listen((
       event,
     ) {
+      if (!mounted) return;
       // NOTE: We no longer set AyahToHighlight during playback.
       // AudioAyahHighlightCubit is the sole source of highlight during playback,
       // and IdrisiumAudioTracker.onPlaybackStopped clears AyahToHighlight on pause/stop.
@@ -213,7 +216,11 @@ class _QuranScriptViewState extends State<QuranScriptView> {
           event.current == scrolledAyahOnAudioPlay) {
         return;
       }
-      // ignore: use_build_context_synchronously
+      final isPlaying = context.read<PlayerStateCubit>().state.isPlaying;
+      final autoScrollEnabled =
+          Hive.box("user").get("wahy_auto_scroll_enabled", defaultValue: true) ==
+          true;
+      if (isPlaying && !autoScrollEnabled) return;
       final isHorizontal = context
           .read<AyahByAyahInScrollInfoCubit>()
           .state
@@ -656,31 +663,40 @@ class _QuranScriptViewState extends State<QuranScriptView> {
 
           return Stack(
             children: [
-              PageView.builder(
-                controller: _ayahByAyahPageController,
-                itemCount: ayahsList.length,
-                reverse: true,
-                allowImplicitScrolling: true,
-                physics: const BouncingScrollPhysics(
-                  parent: PageScrollPhysics(),
+              Directionality(
+                textDirection: TextDirection.rtl,
+                child: PageView.builder(
+                  controller: _ayahByAyahPageController,
+                  itemCount: ayahsList.length,
+                  reverse: false,
+                  allowImplicitScrolling: true,
+                  physics: const BouncingScrollPhysics(
+                    parent: PageScrollPhysics(),
+                  ),
+                  onPageChanged: (pageIndex) {
+                    final ayahKey = ayahsList[pageIndex];
+                    _lastAyahByAyahPageIndex = pageIndex;
+                    setState(() {
+                      _currentHorizontalIndex = pageIndex;
+                    });
+                    final isAudioPlaying =
+                        context
+                            .read<AudioAyahHighlightCubit>()
+                            .state
+                            .activeAyahKey !=
+                        null;
+                    if (!isAudioPlaying) {
+                      context.read<AyahKeyCubit>().changeCurrentAyahKey(ayahKey);
+                    }
+                    _persistLastRead(ayahKey);
+                  },
+                  itemBuilder: (context, pageIndex) {
+                    return SingleChildScrollView(
+                      padding: EdgeInsets.only(top: topPadding, bottom: 100),
+                      child: buildAyahItem(context, pageIndex),
+                    );
+                  },
                 ),
-                onPageChanged: (pageIndex) {
-                  final normalizedIndex = (ayahsList.length - 1) - pageIndex;
-                  final ayahKey = ayahsList[normalizedIndex];
-                  _lastAyahByAyahPageIndex = normalizedIndex;
-                  setState(() {
-                    _currentHorizontalIndex = normalizedIndex;
-                  });
-                  context.read<AyahKeyCubit>().changeCurrentAyahKey(ayahKey);
-                  _persistLastRead(ayahKey);
-                },
-                itemBuilder: (context, pageIndex) {
-                  final normalizedIndex = (ayahsList.length - 1) - pageIndex;
-                  return SingleChildScrollView(
-                    padding: EdgeInsets.only(top: topPadding, bottom: 100),
-                    child: buildAyahItem(context, normalizedIndex),
-                  );
-                },
               ),
               Positioned(
                 top: topPadding + 8,
@@ -699,7 +715,6 @@ class _QuranScriptViewState extends State<QuranScriptView> {
           final List<List<String>> chunks = _buildParagraphChunks(
             state.paragraphMergeCount,
           );
-          _paragraphChunks = chunks;
           _chunkStartIndexes = buildChunkStartIndexesLocal(chunks);
           return ScrollablePositionedList.builder(
             itemScrollController: itemScrollControllerAyahByAyah,
@@ -709,7 +724,6 @@ class _QuranScriptViewState extends State<QuranScriptView> {
                 buildParagraphChunkItem(context, l10n, chunks[chunkIndex]),
           );
         }
-        _paragraphChunks = null;
         _chunkStartIndexes = null;
         return ScrollablePositionedList.builder(
           itemScrollController: itemScrollControllerAyahByAyah,
