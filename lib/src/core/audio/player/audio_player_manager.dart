@@ -6,6 +6,7 @@ import "package:al_furkan/main.dart";
 import "package:al_furkan/src/core/audio/model/ayahkey_management.dart";
 import "package:al_furkan/src/core/audio/model/recitation_info_model.dart";
 import "package:al_furkan/src/core/audio/services/audio_player_ui_bridge.dart";
+import "package:al_furkan/src/core/audio/services/hf_audio_mirror.dart";
 import "package:al_furkan/src/platform_services.dart";
 import "package:al_furkan/src/resources/quran_resources/meaning_of_surah.dart";
 import "package:al_furkan/src/resources/quran_resources/meta/meta_data_surah.dart";
@@ -698,7 +699,7 @@ class AudioPlayerManager {
     String ayahKey,
     ReciterInfoModel reciter,
   ) {
-    return "${reciter.link}/${ayahKeyToAudioAyahID(ayahKey)}.mp3";
+    return HfAudioMirror.preferredAyahUrl(ayahKey, reciter);
   }
 
   static String ayahKeyToAudioAyahID(String ayahKey) {

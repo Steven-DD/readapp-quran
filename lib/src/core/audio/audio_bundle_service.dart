@@ -41,6 +41,16 @@ class AudioBundleService {
 
     _running = true;
     try {
+      // Standard slim builds omit assets/audio_bundled/ and fetch on demand
+      // from Hugging Face mirrors. Probe the first archive once to skip quietly.
+      try {
+        await rootBundle.load("$_assetDir/001.zip");
+      } catch (_) {
+        await userBox.put(_flagKey, true);
+        debugPrint("ℹ️ Audio bundle not packaged in this build; using on-demand HF mirrors.");
+        return;
+      }
+
       final ReciterInfoModel reciter = recitationsInfoList
           .map((e) => ReciterInfoModel.fromMap(e))
           .firstWhere(

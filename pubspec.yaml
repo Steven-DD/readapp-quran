@@ -137,11 +137,8 @@ flutter:
     - assets/img/sunrise_forbidden_time.png
     - assets/img/noon_forbidden_time.png
     - assets/img/sunset_forbidden_time.png
-    - assets/dev/dev image.jpg
     - assets/wahy/json/azkar.json
-    - assets/wahy/json/Tafseer_Al_Saddi.json
     - assets/wahy/preinstalled/
-    - assets/audio_bundled/
     - assets/quran_script/
     - assets/meta_data/
     - assets/fonts/google_fonts/
@@ -186,31 +183,6 @@ flutter:
           weight: 400
         - asset: assets/fonts/App/NotoSans-SemiBold.ttf
           weight: 600
-
-    - family: Cairo-Black
-      fonts:
-        - asset: assets/fonts/App/Cairo-Black.ttf
-          weight: 900
-
-    - family: Cairo-Bold
-      fonts:
-        - asset: assets/fonts/App/Cairo-Bold.ttf
-          weight: 700
-
-    - family: Cairo-SemiBold
-      fonts:
-        - asset: assets/fonts/App/Cairo-SemiBold.ttf
-          weight: 600
-
-    - family: Cairo-Regular
-      fonts:
-        - asset: assets/fonts/App/Cairo-Regular.ttf
-          weight: 400
-
-    - family: Cairo-Light
-      fonts:
-        - asset: assets/fonts/App/Cairo-Light.ttf
-          weight: 300
 
 icons_launcher:
   image_path: "assets/img/Quran_Logo_v3.png"

@@ -213,18 +213,11 @@ class QuranMutashabihatFunction {
     if (_remoteSizeBytesCache.containsKey(book.fullPath)) {
       return _remoteSizeBytesCache[book.fullPath];
     }
-    try {
-      final response = await dio.Dio().head<dynamic>(
-        ApisUrls.base + book.fullPath,
-      );
-      final raw = response.headers.value("content-length");
-      final bytes = raw == null ? null : int.tryParse(raw);
-      _remoteSizeBytesCache[book.fullPath] = bytes;
-      return bytes;
-    } catch (_) {
-      _remoteSizeBytesCache[book.fullPath] = null;
-      return null;
-    }
+    final bytes = await ApisUrls.headContentLengthWithFallback(
+      ApisUrls.candidateResourceUrls(book.fullPath),
+    );
+    _remoteSizeBytesCache[book.fullPath] = bytes;
+    return bytes;
   }
 
   static Future<void> init() async {
@@ -308,59 +301,55 @@ class QuranMutashabihatFunction {
 
     int? reportedTotalBytes;
     try {
-      final String base = ApisUrls.base;
       cubit.updateProgress(
         0.0,
         "Downloading: ${mutashabihatBook.name}",
         activeResourceId: mutashabihatBook.fullPath,
       );
-      final dio.Response response = await dio.Dio().get(
-        base + mutashabihatBook.fullPath,
-        onReceiveProgress: (received, total) {
-          if (total != -1) {
-            reportedTotalBytes = total;
-            final double progress = received / total;
-            cubit.updateProgress(
-              progress * 0.5,
-              "Downloading: ${mutashabihatBook.name}",
-              transferredBytes: received,
-              totalBytes: total,
-              activeResourceId: mutashabihatBook.fullPath,
-            );
-          }
-        },
-      );
+      dio.Response<dynamic>? response;
+      try {
+        response = await ApisUrls.getResourceWithFallback(
+          mutashabihatBook.fullPath,
+          onReceiveProgress: (received, total) {
+            if (total != -1) {
+              reportedTotalBytes = total;
+              final double progress = received / total;
+              cubit.updateProgress(
+                progress * 0.5,
+                "Downloading: ${mutashabihatBook.name}",
+                transferredBytes: received,
+                totalBytes: total,
+                activeResourceId: mutashabihatBook.fullPath,
+              );
+            }
+          },
+        );
+      } catch (primaryErr) {
+        log(
+          "Primary mirrors failed for Mutashabihat ($primaryErr). Trying fallback JSON.",
+          name: "downloadResources",
+        );
+      }
 
-      // Detect HTML responses — the backend sometimes returns an HTML page
-      // instead of actual data for resources that aren't hosted yet.
-      final String? responseData = response.data as String?;
-      final bool isHtml = responseData != null &&
-          (responseData.trimLeft().startsWith('<') ||
-           response.headers.value('content-type')?.contains('text/html') == true);
+      final bool isHtml = response == null || ApisUrls.isHtmlResponse(response);
 
       Map data;
       if (isHtml && ApisUrls.fallbackMutashabihat.isNotEmpty) {
-        // Primary server returned HTML — try fallback CDN (plain JSON, not BZip2)
-        log(
-          "Primary server returned HTML for Mutashabihat. Trying fallback CDN.",
-          name: "downloadResources",
-        );
         cubit.updateProgress(
           0.1,
           "Downloading (fallback): ${mutashabihatBook.name}",
           activeResourceId: mutashabihatBook.fullPath,
         );
-        final fallbackResponse = await dio.Dio().get(
-          ApisUrls.fallbackMutashabihat,
+        final fallbackResponse = await ApisUrls.getFromUrlsWithFallback(
+          ApisUrls.candidateFallbackMutashabihatUrls,
         );
-        final fallbackData = fallbackResponse.data as String;
-        // Fallback is plain JSON — parse directly, no BZip2 decompression.
+        final fallbackData = fallbackResponse.data is String
+            ? fallbackResponse.data as String
+            : jsonEncode(fallbackResponse.data);
         final parsed = await compute(
           (message) => jsonDecode(message) as Map,
           fallbackData,
         );
-        // Transform Waqar144 format: { "1:1": [{src, muts, ctx}], ... }
-        // into our expected format keyed by ayah key.
         data = parsed;
         reportedTotalBytes = fallbackData.length;
       } else {
@@ -371,7 +360,7 @@ class QuranMutashabihatFunction {
         );
         data = await compute(
           (message) => jsonDecode(decodeBZip2String(message as String)),
-          response.data,
+          response!.data,
         );
       }
 

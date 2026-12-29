@@ -7,7 +7,6 @@ import "package:al_furkan/src/core/audio/model/recitation_info_model.dart";
 import "package:al_furkan/src/core/audio/resources/recitations.dart";
 import "package:al_furkan/src/utils/encode_decode.dart";
 import "package:al_furkan/src/screen/setup/cubit/resources_progress_cubit_cubit.dart";
-import "package:dio/dio.dart" as dio;
 import "package:flutter/cupertino.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart" show rootBundle;
@@ -195,7 +194,7 @@ class SegmentedResourcesManager {
     }
 
     final fullUrl = ApisUrls.base + url;
-    final response = await dio.Dio().get(fullUrl);
+    final response = await ApisUrls.getResourceWithFallback(url);
     final String boxName = praseStringToBoxName(fullUrl);
     if (response.statusCode == 200) {
       _segmentsBox = await Hive.openBox(boxName);

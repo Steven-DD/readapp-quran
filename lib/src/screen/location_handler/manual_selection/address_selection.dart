@@ -9,7 +9,6 @@ import "package:al_furkan/src/screen/location_handler/manual_selection/pages/cit
 import "package:al_furkan/src/screen/location_handler/manual_selection/pages/countries_selection.dart";
 import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
-import "package:http/http.dart" as http;
 
 import "../../../theme/controller/theme_cubit.dart";
 
@@ -35,13 +34,14 @@ class _AddressSelectionState extends State<AddressSelection> {
       isSuccess: false,
     );
     try {
-      final response = await http.get(
-        Uri.parse("${ApisUrls.base}locations/compressed/worldcities.json.txt"),
+      final response = await ApisUrls.getResourceWithFallback(
+        "locations/compressed/worldcities.json.txt",
       );
 
-      if (response.statusCode == 200) {
-        final Map locationResources = jsonDecode(decodeBZip2String(response.body));
-        // ignore: use_build_context_synchronously
+      if (response.statusCode == 200 && response.data is String) {
+        final Map locationResources =
+            jsonDecode(decodeBZip2String(response.data as String));
+        if (!mounted) return;
         context.read<ManualLocationSelectionCubit>().changeData(
           locationData: locationResources,
           isLoading: false,
@@ -49,7 +49,7 @@ class _AddressSelectionState extends State<AddressSelection> {
           isSuccess: true,
         );
       } else {
-        // ignore: use_build_context_synchronously
+        if (!mounted) return;
         context.read<ManualLocationSelectionCubit>().changeData(
           isLoading: false,
           isError: true,
@@ -57,7 +57,7 @@ class _AddressSelectionState extends State<AddressSelection> {
         );
       }
     } catch (e) {
-      // ignore: use_build_context_synchronously
+      if (!mounted) return;
       context.read<ManualLocationSelectionCubit>().changeData(
         isLoading: false,
         isError: true,

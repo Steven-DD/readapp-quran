@@ -3,12 +3,13 @@ import "dart:async";
 
 import "package:al_furkan/main.dart";
 import "package:al_furkan/src/core/audio/model/recitation_info_model.dart";
-import "package:al_furkan/src/core/audio/player/audio_player_manager.dart";
 import "package:al_furkan/src/core/audio/resources/recitations.dart";
+import "package:al_furkan/src/core/audio/services/hf_audio_mirror.dart";
 import "package:al_furkan/src/resources/quran_resources/meaning_of_surah.dart";
 
 import "package:al_furkan/src/resources/quran_resources/quran_ayah_count.dart";
 import "package:al_furkan/src/utils/ui_l10n.dart";
+import "package:archive/archive.dart";
 import "package:dio/dio.dart";
 import "package:flutter/foundation.dart";
 import "package:path/path.dart" as p;
@@ -73,7 +74,9 @@ class DownloadedSurahInfo {
 class OfflineAudioService {
   OfflineAudioService._();
 
-  static final _dio = Dio();
+  static final _dio = Dio(
+    BaseOptions(connectTimeout: const Duration(seconds: 15)),
+  );
   static final Map<String, CancelToken> _cancelTokens = {};
 
   /// Stream controllers for download progress per surah.
@@ -122,12 +125,47 @@ class OfflineAudioService {
     int downloaded = 0;
 
     try {
+      // Fast single-request per-surah ZIP download for the default reciter
+      // (aligned with bundled word-by-word highlight segments).
+      if (HfAudioMirror.isDefaultZipReciter(reciter)) {
+        if (await isSurahDownloaded(reciter: reciter, surahNumber: surahNumber)) {
+          controller.add(SurahDownloadProgress(
+            surahNumber: surahNumber,
+            totalAyahs: totalAyahs,
+            downloadedAyahs: totalAyahs,
+            isDownloading: false,
+          ));
+          return true;
+        }
+
+        final zipOk = await _tryDownloadDefaultSurahZip(
+          surahNumber: surahNumber,
+          surahDir: surahDir,
+          totalAyahs: totalAyahs,
+          cancelToken: cancelToken,
+          controller: controller,
+        );
+        if (zipOk) return true;
+        if (cancelToken.isCancelled) {
+          controller.add(SurahDownloadProgress(
+            surahNumber: surahNumber,
+            totalAyahs: totalAyahs,
+            downloadedAyahs: downloaded,
+            isDownloading: false,
+            error: "cancelled",
+          ));
+          return false;
+        }
+      }
+
       int skipped404 = 0;
+      int preferredMirrorIdx = 0;
       for (int ayah = 1; ayah <= totalAyahs; ayah++) {
         if (cancelToken.isCancelled) break;
 
         final ayahKey = "$surahNumber:$ayah";
-        final targetFile = p.join(surahDir, "${ayah.toString().padLeft(3, '0')}.mp3");
+        final targetFile =
+            p.join(surahDir, "${ayah.toString().padLeft(3, '0')}.mp3");
 
         // Skip if already downloaded
         if (await File(targetFile).exists()) {
@@ -141,30 +179,56 @@ class OfflineAudioService {
           continue;
         }
 
-        final url = AudioPlayerManager.getUrlOfAudioFromAyahKey(ayahKey, reciter);
+        final candidates = HfAudioMirror.candidateAyahUrls(ayahKey, reciter);
+        final order = <int>[
+          preferredMirrorIdx.clamp(0, candidates.length - 1),
+          for (int i = 0; i < candidates.length; i++)
+            if (i != preferredMirrorIdx.clamp(0, candidates.length - 1)) i,
+        ];
 
-        try {
-          await _dio.download(
-            url,
-            targetFile,
-            cancelToken: cancelToken,
-            options: Options(
-              responseType: ResponseType.bytes,
-              receiveTimeout: const Duration(seconds: 30),
-            ),
-          );
-          downloaded++;
-        } on DioException catch (dioErr) {
-          // 404 = ayah not available for this reciter — skip gracefully
-          if (dioErr.response?.statusCode == 404) {
-            skipped404++;
-            debugPrint("⚠️ Ayah $ayahKey not available (404) for ${reciter.name} — skipping");
-            // Clean up any partial file
+        bool ok = false;
+        bool all404 = true;
+        Object? lastError;
+
+        for (final idx in order) {
+          if (cancelToken.isCancelled) break;
+          final url = candidates[idx];
+          try {
+            await _dio.download(
+              url,
+              targetFile,
+              cancelToken: cancelToken,
+              options: Options(
+                responseType: ResponseType.bytes,
+                receiveTimeout: const Duration(seconds: 30),
+              ),
+            );
+            preferredMirrorIdx = idx;
+            ok = true;
+            break;
+          } on DioException catch (dioErr) {
+            if (cancelToken.isCancelled) rethrow;
+            lastError = dioErr;
+            if (dioErr.response?.statusCode != 404) {
+              all404 = false;
+            }
             final f = File(targetFile);
             if (await f.exists()) await f.delete();
-          } else {
-            rethrow;
+            debugPrint("⚠️ Mirror[$idx] failed for $ayahKey ($url): ${dioErr.message}");
           }
+        }
+
+        if (ok) {
+          downloaded++;
+        } else if (cancelToken.isCancelled) {
+          break;
+        } else if (all404) {
+          skipped404++;
+          debugPrint(
+            "⚠️ Ayah $ayahKey not available (404) for ${reciter.name} — skipping",
+          );
+        } else {
+          throw lastError ?? Exception("Failed to download ayah $ayahKey");
         }
 
         controller.add(SurahDownloadProgress(
@@ -204,6 +268,65 @@ class OfflineAudioService {
     } finally {
       _cancelTokens.remove(key);
     }
+  }
+
+  static Future<bool> _tryDownloadDefaultSurahZip({
+    required int surahNumber,
+    required String surahDir,
+    required int totalAyahs,
+    required CancelToken cancelToken,
+    required StreamController<SurahDownloadProgress> controller,
+  }) async {
+    final urls = HfAudioMirror.surahZipUrls(surahNumber);
+    final tmpPath = p.join(surahDir, ".surah.zip.tmp");
+
+    for (final url in urls) {
+      if (cancelToken.isCancelled) return false;
+      try {
+        await _dio.download(
+          url,
+          tmpPath,
+          cancelToken: cancelToken,
+          options: Options(
+            receiveTimeout: const Duration(seconds: 90),
+          ),
+          onReceiveProgress: (received, total) {
+            if (total <= 0) return;
+            final approxAyahs =
+                ((received / total) * (totalAyahs - 1))
+                    .clamp(0, totalAyahs - 1)
+                    .round();
+            controller.add(SurahDownloadProgress(
+              surahNumber: surahNumber,
+              totalAyahs: totalAyahs,
+              downloadedAyahs: approxAyahs,
+              isDownloading: true,
+            ));
+          },
+        );
+
+        final extracted =
+            await compute(_extractSurahZipFileIsolate, (tmpPath, surahDir));
+        if (extracted > 0) {
+          controller.add(SurahDownloadProgress(
+            surahNumber: surahNumber,
+            totalAyahs: totalAyahs,
+            downloadedAyahs: totalAyahs,
+            isDownloading: false,
+          ));
+          return true;
+        }
+      } catch (e) {
+        if (cancelToken.isCancelled) return false;
+        debugPrint("⚠️ Surah ZIP mirror failed for $surahNumber ($url): $e");
+      } finally {
+        final tmp = File(tmpPath);
+        if (await tmp.exists()) {
+          await tmp.delete();
+        }
+      }
+    }
+    return false;
   }
 
   /// Download multiple surahs sequentially.
@@ -482,4 +605,24 @@ class OfflineAudioService {
     } catch (_) {}
     return size;
   }
+}
+
+int _extractSurahZipFileIsolate((String, String) args) {
+  final (String zipPath, String targetDir) = args;
+  final bytes = File(zipPath).readAsBytesSync();
+  final archive = ZipDecoder().decodeBytes(bytes);
+
+  final dir = Directory(targetDir);
+  if (!dir.existsSync()) dir.createSync(recursive: true);
+
+  int count = 0;
+  for (final file in archive) {
+    if (file.isFile && file.name.toLowerCase().endsWith(".mp3")) {
+      final name = p.basename(file.name);
+      final out = File(p.join(targetDir, name));
+      out.writeAsBytesSync(file.content as List<int>);
+      count++;
+    }
+  }
+  return count;
 }

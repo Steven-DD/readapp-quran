@@ -67,15 +67,10 @@ class PreinstalledTranslations {
   }
 
   /// Returns a bundled tafsir equivalent to the requested online book:
-  /// Chinese -> bundled Chinese tafsir; Arabic Saadi -> the bundled Saadi
-  /// copy installed by DefaultOfflineResources.
+  /// Chinese -> bundled Chinese tafsir. Arabic Saadi is downloaded on demand
+  /// from Hugging Face mirrors in slim builds.
   static TafsirBookModel? substituteTafsir(TafsirBookModel requested) {
     if (requested.language.toLowerCase() == "chinese") return zhTafsir;
-    final String name = requested.name;
-    if (requested.language.toLowerCase() == "arabic" &&
-        (name.contains("السعدي") || name.contains("السعدی"))) {
-      return defaultSaadiTafsir;
-    }
     return null;
   }
 

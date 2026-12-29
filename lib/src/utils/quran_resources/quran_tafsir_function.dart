@@ -115,16 +115,29 @@ class QuranTafsirFunction {
     List<TafsirBookModel>? booksListToOpen = await getTafsirSelections();
 
     // Only auto-select a default tafsir if the key doesn't exist at all
-    // (first run). Chinese UI defaults to the bundled Chinese tafsir.
+    // (first run). Prefer bundled Chinese tafsir when installed; only select
+    // Saadi if its box actually exists locally.
     final userBox = Hive.box("user");
     if (!userBox.containsKey(selectedTafsirListKey)) {
-      booksListToOpen = [
-        UiL10n.zhEnabled ? zhTafsir : defaultSaadiTafsir,
-      ];
-      await userBox.put(
-        selectedTafsirListKey,
-        _dedupeBooks(booksListToOpen).map((e) => e.toMap()).toList(),
-      );
+      final zhBoxName = getTafsirBoxName(tafsirBook: zhTafsir);
+      final saadiBoxName = getTafsirBoxName(tafsirBook: defaultSaadiTafsir);
+      final zhExists = await Hive.boxExists(zhBoxName);
+      final saadiExists = await Hive.boxExists(saadiBoxName);
+      final picked = <TafsirBookModel>[];
+      if (UiL10n.zhEnabled && zhExists) {
+        picked.add(zhTafsir);
+      } else if (saadiExists) {
+        picked.add(defaultSaadiTafsir);
+      } else if (zhExists) {
+        picked.add(zhTafsir);
+      }
+      booksListToOpen = picked;
+      if (picked.isNotEmpty) {
+        await userBox.put(
+          selectedTafsirListKey,
+          _dedupeBooks(booksListToOpen).map((e) => e.toMap()).toList(),
+        );
+      }
     } else {
       booksListToOpen ??= [];
     }
@@ -235,10 +248,6 @@ class QuranTafsirFunction {
     final books = raw
         .map((e) => TafsirBookModel.fromMap(Map<String, dynamic>.from(e)))
         .toList();
-
-    // Bundled tafsirs should always be treated as downloaded.
-    // This ensures UiL10n.t(context, 'تفسير السعدي') never appears as a downloadable resource.
-    books.add(DefaultOfflineResources.defaultTafsirSaadi);
 
     // De-duplicate by fullPath after normalization.
     final seen = <String>{};
@@ -373,18 +382,11 @@ class QuranTafsirFunction {
     if (_remoteSizeBytesCache.containsKey(book.fullPath)) {
       return _remoteSizeBytesCache[book.fullPath];
     }
-    try {
-      final response = await dio.Dio().head<dynamic>(
-        ApisUrls.base + book.fullPath,
-      );
-      final raw = response.headers.value("content-length");
-      final bytes = raw == null ? null : int.tryParse(raw);
-      _remoteSizeBytesCache[book.fullPath] = bytes;
-      return bytes;
-    } catch (_) {
-      _remoteSizeBytesCache[book.fullPath] = null;
-      return null;
-    }
+    final bytes = await ApisUrls.headContentLengthWithFallback(
+      ApisUrls.candidateResourceUrls(book.fullPath),
+    );
+    _remoteSizeBytesCache[book.fullPath] = bytes;
+    return bytes;
   }
 
   static Future<bool> downloadResources({
@@ -453,14 +455,13 @@ class QuranTafsirFunction {
 
     int? reportedTotalBytes;
     try {
-      final String base = ApisUrls.base;
       cubit.updateProgress(
         0.0,
         "Downloading: ${tafsirBook.name}",
         activeResourceId: tafsirBook.fullPath,
       );
-      final dio.Response response = await dio.Dio().get(
-        base + tafsirBook.fullPath,
+      final dio.Response response = await ApisUrls.getResourceWithFallback(
+        tafsirBook.fullPath,
         onReceiveProgress: (received, total) {
           if (total != -1) {
             reportedTotalBytes = total;

@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:archive/archive.dart';
 import 'package:archive/archive_io.dart';
 
+import '../../api/apis_urls.dart';
 import 'word_info_models.dart';
 
 /// Callback for download progress
@@ -43,15 +44,16 @@ class WordInfoRepository {
   static const _downloadedKindsOrderKey = 'word_info_downloaded_kinds_order';
   static final Map<WordInfoKind, Future<bool>> _inFlightInstalls = {};
 
-  /// Download URLs and configs for each kind
-  static const Map<WordInfoKind, _WordInfoKindConfig> _configs = {
+  /// Download URLs and configs for each kind (HF CN mirror first).
+  static final Map<WordInfoKind, _WordInfoKindConfig> _configs = {
     WordInfoKind.recitations: _WordInfoKindConfig(
       zipName: 'word_qeraat.zip',
       dirName: 'word_qeraat',
       bundledAssetPath: 'assets/wahy/preinstalled/word_qeraat.zip',
-      zipUrls: [
+      zipUrls: ApisUrls.wordInfoZipUrls(
+        'word_qeraat.zip',
         'https://github.com/alheekmahlib/Islamic_database/releases/download/word_qeraat/word_qeraat.zip',
-      ],
+      ),
       webBaseUrl:
           'https://raw.githubusercontent.com/alheekmahlib/Islamic_database/main/quran_database/Quran%20Font/word_qeraat',
     ),
@@ -59,9 +61,10 @@ class WordInfoRepository {
       zipName: 'word_tasreef.zip',
       dirName: 'word_tasreef',
       bundledAssetPath: 'assets/wahy/preinstalled/word_tasreef.zip',
-      zipUrls: [
+      zipUrls: ApisUrls.wordInfoZipUrls(
+        'word_tasreef.zip',
         'https://github.com/alheekmahlib/Islamic_database/releases/download/word_tasreef/word_tasreef.zip',
-      ],
+      ),
       webBaseUrl:
           'https://raw.githubusercontent.com/alheekmahlib/Islamic_database/main/quran_database/quran_data/word_tasreef',
     ),
@@ -69,9 +72,10 @@ class WordInfoRepository {
       zipName: 'word_eerab.zip',
       dirName: 'word_eerab',
       bundledAssetPath: 'assets/wahy/preinstalled/word_eerab.zip',
-      zipUrls: [
+      zipUrls: ApisUrls.wordInfoZipUrls(
+        'word_eerab.zip',
         'https://github.com/alheekmahlib/Islamic_database/releases/download/word_eerab/word_eerab.zip',
-      ],
+      ),
       webBaseUrl:
           'https://raw.githubusercontent.com/alheekmahlib/Islamic_database/main/quran_database/quran_data/word_eerab',
     ),
@@ -231,11 +235,10 @@ class WordInfoRepository {
     _cacheByKind[kind]?.clear();
 
     try {
-      // Download zip
-      final dio = Dio();
-      final response = await dio.get<List<int>>(
-        config.zipUrls.first,
-        options: Options(responseType: ResponseType.bytes),
+      // Download zip via multi-mirror fallback (HF CN mirror first).
+      final response = await ApisUrls.getFromUrlsWithFallback(
+        config.zipUrls,
+        responseType: ResponseType.bytes,
         onReceiveProgress: (received, total) {
           if (total > 0) {
             onProgress((received / total) * 100);
@@ -244,7 +247,7 @@ class WordInfoRepository {
       );
 
       // Save zip file
-      await zipFile.writeAsBytes(response.data!, flush: true);
+      await zipFile.writeAsBytes(response.data as List<int>, flush: true);
 
       // Extract zip
       await _extractZip(zipFile.path, destDir.path);
@@ -272,18 +275,9 @@ class WordInfoRepository {
     if (cached != null) return cached;
 
     final config = _configs[kind]!;
-    final url = config.zipUrls.first;
-    try {
-      final dio = Dio();
-      final response = await dio.head<dynamic>(url);
-      final raw = response.headers.value('content-length');
-      final bytes = raw == null ? null : int.tryParse(raw);
-      _remoteZipSizeBytesCache[kind] = bytes;
-      return bytes;
-    } catch (_) {
-      _remoteZipSizeBytesCache[kind] = null;
-      return null;
-    }
+    final bytes = await ApisUrls.headContentLengthWithFallback(config.zipUrls);
+    _remoteZipSizeBytesCache[kind] = bytes;
+    return bytes;
   }
 
   /// Get word info for a specific word

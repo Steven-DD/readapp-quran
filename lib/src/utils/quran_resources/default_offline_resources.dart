@@ -35,7 +35,7 @@ class DefaultOfflineResources {
       tafsirBook: defaultTafsirSaadi,
     );
 
-    await _ensureBoxHasAyahDataOrReinstall(
+    final bool saadiInstalled = await _ensureBoxHasAyahDataOrReinstall(
       boxName: tafsirBoxName,
       reinstall: _installSaadiTafsir,
     );
@@ -57,51 +57,57 @@ class DefaultOfflineResources {
       // Do NOT force-enable a default every start.
       // Only auto-select if the user has no tafsir selected at all AND the key has never been set.
       if (!userBox.containsKey(QuranTafsirFunction.selectedTafsirListKey)) {
-        await _selectDefaultTafsirForLocale();
+        await _selectDefaultTafsirForLocale(saadiInstalled: saadiInstalled);
       }
       return;
     }
 
-    await _installSaadiTafsir();
+    final bool installedNow = saadiInstalled || await _installSaadiTafsir();
 
-    // First install: make sure at least one tafsir is enabled.
+    // First install: make sure at least one tafsir is enabled if available locally.
     if (!userBox.containsKey(QuranTafsirFunction.selectedTafsirListKey)) {
-      await _selectDefaultTafsirForLocale();
+      await _selectDefaultTafsirForLocale(saadiInstalled: installedNow);
     }
 
     await userBox.put(_installFlagKey, true);
   }
 
-  /// Chinese UI defaults to the bundled Chinese tafsir; everything else to
-  /// the bundled Saadi.
-  static Future<void> _selectDefaultTafsirForLocale() async {
-    if (UiL10n.zhEnabled) {
-      final TafsirBookModel zh = QuranTafsirFunction.zhTafsir;
-      final bool zhInstalled = await Hive.boxExists(
-        QuranTafsirFunction.getTafsirBoxName(tafsirBook: zh),
-      );
-      if (zhInstalled) {
-        await QuranTafsirFunction.setTafsirSelection(zh);
-        return;
-      }
+  /// Chinese UI defaults to the bundled Chinese tafsir; everything else uses
+  /// Saadi when installed locally (otherwise falls back to bundled Chinese tafsir
+  /// or leaves selection empty for on-demand HF mirror download).
+  static Future<void> _selectDefaultTafsirForLocale({
+    required bool saadiInstalled,
+  }) async {
+    final TafsirBookModel zh = QuranTafsirFunction.zhTafsir;
+    final bool zhInstalled = await Hive.boxExists(
+      QuranTafsirFunction.getTafsirBoxName(tafsirBook: zh),
+    );
+    if (UiL10n.zhEnabled && zhInstalled) {
+      await QuranTafsirFunction.setTafsirSelection(zh);
+      return;
     }
-    await QuranTafsirFunction.setTafsirSelection(defaultTafsirSaadi);
+    if (saadiInstalled) {
+      await QuranTafsirFunction.setTafsirSelection(defaultTafsirSaadi);
+      return;
+    }
+    if (zhInstalled) {
+      await QuranTafsirFunction.setTafsirSelection(zh);
+    }
   }
 
-  static Future<void> _ensureBoxHasAyahDataOrReinstall({
+  static Future<bool> _ensureBoxHasAyahDataOrReinstall({
     required String boxName,
-    required Future<void> Function() reinstall,
+    required Future<bool> Function() reinstall,
   }) async {
     final bool exists = await Hive.boxExists(boxName);
     if (!exists) {
-      await reinstall();
-      return;
+      return await reinstall();
     }
 
     try {
       final box = await Hive.openLazyBox(boxName);
       final v = await box.get("1:1", defaultValue: null);
-      if (v != null) return;
+      if (v != null) return true;
     } catch (_) {
       // Fallthrough to reinstall
     }
@@ -113,16 +119,10 @@ class DefaultOfflineResources {
       await Hive.deleteBoxFromDisk(boxName);
     } catch (_) {}
 
-    await reinstall();
+    return await reinstall();
   }
 
-  static Future<void> _installSaadiTafsir() async {
-    final boxName = QuranTafsirFunction.getTafsirBoxName(
-      tafsirBook: defaultTafsirSaadi,
-    );
-
-    final LazyBox box = await Hive.openLazyBox(boxName);
-
+  static Future<bool> _installSaadiTafsir() async {
     Map<dynamic, dynamic> data;
     try {
       final ByteData bytes = await rootBundle.load(_saadiJsonGzAsset);
@@ -132,24 +132,36 @@ class DefaultOfflineResources {
       final jsonString = utf8.decode(decoded);
       data = await compute(_decodeJsonToMap, jsonString);
     } catch (_) {
-      final assetString = await rootBundle.loadString(_saadiJsonAsset);
-      data = await compute((message) {
-        final rawJson = jsonDecode(message);
-        if (rawJson is Map && rawJson.containsKey("tafsir")) {
-          final List tafsirList = rawJson["tafsir"];
-          final converted = <String, dynamic>{};
-          for (int s = 0; s < tafsirList.length; s++) {
-            final verses = tafsirList[s] as List;
-            for (int v = 0; v < verses.length; v++) {
-              converted["${s + 1}:${v + 1}"] = {"text": verses[v]};
+      try {
+        final assetString = await rootBundle.loadString(_saadiJsonAsset);
+        data = await compute((message) {
+          final rawJson = jsonDecode(message);
+          if (rawJson is Map && rawJson.containsKey("tafsir")) {
+            final List tafsirList = rawJson["tafsir"];
+            final converted = <String, dynamic>{};
+            for (int s = 0; s < tafsirList.length; s++) {
+              final verses = tafsirList[s] as List;
+              for (int v = 0; v < verses.length; v++) {
+                converted["${s + 1}:${v + 1}"] = {"text": verses[v]};
+              }
             }
+            return converted;
           }
-          return converted;
-        }
-        if (rawJson is Map) return rawJson;
-        return <String, dynamic>{};
-      }, assetString);
+          if (rawJson is Map) return rawJson;
+          return <String, dynamic>{};
+        }, assetString);
+      } catch (_) {
+        // Slim builds offload Arabic Saadi tafsir to Hugging Face mirrors.
+        return false;
+      }
     }
+
+    if (data.isEmpty) return false;
+
+    final boxName = QuranTafsirFunction.getTafsirBoxName(
+      tafsirBook: defaultTafsirSaadi,
+    );
+    final LazyBox box = await Hive.openLazyBox(boxName);
 
     for (final entry in data.entries) {
       await box.put(entry.key.toString(), entry.value);
@@ -160,11 +172,12 @@ class DefaultOfflineResources {
     await QuranTafsirFunction.setToListAlreadyDownloaded(
       tafsirBook: defaultTafsirSaadi,
     );
-    
+
     final userBox = Hive.box("user");
     if (!userBox.containsKey(QuranTafsirFunction.selectedTafsirListKey)) {
       await QuranTafsirFunction.setTafsirSelection(defaultTafsirSaadi);
     }
+    return true;
   }
 
   static Map<dynamic, dynamic> _decodeJsonToMap(String source) {

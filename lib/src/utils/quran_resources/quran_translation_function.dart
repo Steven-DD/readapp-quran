@@ -288,18 +288,11 @@ class QuranTranslationFunction {
     if (_remoteSizeBytesCache.containsKey(book.fullPath)) {
       return _remoteSizeBytesCache[book.fullPath];
     }
-    try {
-      final response = await dio.Dio().head<dynamic>(
-        ApisUrls.base + book.fullPath,
-      );
-      final raw = response.headers.value("content-length");
-      final bytes = raw == null ? null : int.tryParse(raw);
-      _remoteSizeBytesCache[book.fullPath] = bytes;
-      return bytes;
-    } catch (_) {
-      _remoteSizeBytesCache[book.fullPath] = null;
-      return null;
-    }
+    final bytes = await ApisUrls.headContentLengthWithFallback(
+      ApisUrls.candidateResourceUrls(book.fullPath),
+    );
+    _remoteSizeBytesCache[book.fullPath] = bytes;
+    return bytes;
   }
 
   static Future<bool> downloadResources({
@@ -372,15 +365,14 @@ class QuranTranslationFunction {
 
     int? reportedTotalBytes;
     try {
-      final String base = ApisUrls.base;
-      // Using fullPath from the model for the download URL
+      // Using fullPath from the model for the download URL (HF mirror first).
       cubit.updateProgress(
         0.0,
         "Downloading: ${translationBook.name}",
         activeResourceId: translationBook.fullPath,
       );
-      final dio.Response response = await dio.Dio().get(
-        base + translationBook.fullPath,
+      final dio.Response response = await ApisUrls.getResourceWithFallback(
+        translationBook.fullPath,
         onReceiveProgress: (received, total) {
           if (total != -1) {
             reportedTotalBytes = total;
@@ -509,8 +501,8 @@ class QuranTranslationFunction {
     }
 
     try {
-      final response = await dio.Dio().get(
-        "${ApisUrls.base}quranic_universal_library/surah_info/${locale.languageCode}.txt",
+      final response = await ApisUrls.getResourceWithFallback(
+        "quranic_universal_library/surah_info/${locale.languageCode}.txt",
       );
       if (response.statusCode == 200) {
         log(surahInfoBoxName);

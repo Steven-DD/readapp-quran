@@ -51,6 +51,49 @@
 - **默认经注仍是萨阿德**：老设备上 `selected_tafsir_list` 已存在（早期自动写入萨阿德），"key 不存在才自动选择"的逻辑不会覆盖。新增迁移 v2（flag `preinstalled_zh_tafsir_default_v2`）：中文界面且选中列表含萨阿德默认、不含中文注解时，将《古兰经简明注解》插到首位（萨阿德保留可选）。
 - **经注丢失/标点错乱**：QUL 中文经注值结构为 `{"text": ...}`，而 mushaf 内嵌经注面板读 `["t"]`（全屏阅读器读 `["text"]`）→ 内嵌面板为空。清洗工具 `tools/clean_zh_tafsir.dart`：转双键格式 `{"t":..., "text":...}`；去除每节开头的分句残留顿号；孤立引号清理；半角标点邻接中文时转全角（数字间的半角逗号保留）。6236 节全覆盖，可疑标记清零。
 
+## 0s. 全量资源镜像上 Hugging Face 与 APK 瘦身
+
+- **公开资源仓库统一收口**（[DingAI/readapp-quran-assets](https://huggingface.co/datasets/DingAI/readapp-quran-assets)，CN 镜像 [hf-mirror.com](https://hf-mirror.com/datasets/DingAI/readapp-quran-assets)）：
+  - 检索 Hugging Face 公开库后确认无与本 App BZip2 `.json.txt` 目录结构及 `word_eerab`/`word_tasreef`/`word_qeraat` JSON ZIP 兼容的现成仓库。
+  - 将全部上游可达资源按原路径镜像上传（`commit/b4ff936a`，合计 **252 个文件 / `132.74 MB`**，清单见 `resources_manifest.json`）：
+    - **186 / 187** 本古兰经译文（含马坚译本、马金译本）
+    - **39** 本古兰经经注（含中文《古兰经简明注解》）
+    - **15 / 15** 套逐词高亮分段时间轴
+    - **5** 语种章节简介 + 城市数据库 `worldcities.json.txt`
+    - `fallbacks/mutashabiha_data.json`（相似经文纯 JSON 回退源）
+    - `word_info/`：**`word_eerab.zip`、`word_tasreef.zip`、`word_qeraat.zip`**（语法 / 词法 / 诵读读法词级包）
+  - 经 `hf-mirror.com` 逐条实测，8 类关键直链全部返回 **`HTTP 200`**。
+  - （注：上游 `quran-backend` 原本 404 的 1 本荷兰语译文与部分 `tafsir_api/*` 条目，以及 GitHub 404 的 `risan/quran-json` `quran_transliteration.json` 自动跳过。）
+- **全端多镜像直连改造**：
+  - [apis_urls.dart](lib/src/api/apis_urls.dart)：新增 `hf-mirror.com` → `huggingface.co` → `vercel` → `render` 多镜像列表与黏性回退请求工具（自动跳过非 200 与 HTML 错误页，`connectTimeout: 12s` / `receiveTimeout: 45s`），并新增 `wordInfoZipUrls` 与 `candidateFallback*Urls`。
+  - 全量接入 6 个资源下载器与词级仓库：[quran_translation_function.dart](lib/src/utils/quran_resources/quran_translation_function.dart)（含章节简介）、[quran_tafsir_function.dart](lib/src/utils/quran_resources/quran_tafsir_function.dart)、[quran_mutashabihat_function.dart](lib/src/utils/quran_resources/quran_mutashabihat_function.dart)、[quran_transliteration_function.dart](lib/src/utils/quran_resources/quran_transliteration_function.dart)、[segmented_resources_manager.dart](lib/src/utils/quran_resources/segmented_resources_manager.dart)、[address_selection.dart](lib/src/screen/location_handler/manual_selection/address_selection.dart)、[word_info_repository.dart](lib/src/utils/quran_resources/word_info_repository.dart)。
+- **APK 瘦身（保留 ~2.1 MB 核心中文离线阅读）**：
+  - `pubspec.yaml` 移除 `- assets/audio_bundled/`（省 **`855.7 MB`**；本地 `assets/audio_bundled/` 保留作备份且仍在 `.gitignore`）；[audio_bundle_service.dart](lib/src/core/audio/audio_bundle_service.dart) 增加首包探测以在瘦身包中静默跳过解压。
+  - 移除 `assets/wahy/preinstalled/word_{eerab,tasreef,qeraat}.zip`（省 **`6.0 MB`**），改为需要时从 `hf-mirror.com` 一键下载解压。
+  - **均衡瘦身补充（方案 1）**：
+    - 移除内置阿语萨阿迪经注 `assets/wahy/json/Tafseer_Al_Saddi.json`（**`6.11 MB`**，已确认 `hf-mirror.com` 在线返回 `HTTP 200`）；同步更新 [default_offline_resources.dart](lib/src/utils/quran_resources/default_offline_resources.dart)、[quran_tafsir_function.dart](lib/src/utils/quran_resources/quran_tafsir_function.dart)、[preinstalled_translations.dart](lib/src/utils/quran_resources/preinstalled_translations.dart) 为按需从 HF 下载，避免空 box / 误标已下载。
+    - 移除未用的 5 个 `Cairo-*.ttf` 字体（约 `0.84 MB`）及 `assets/dev/dev image.jpg`、`99122172.jpg`（`1.51 MB`），将 [azkar_share_screen.dart](lib/src/screen/azkar/azkar_share_screen.dart) 字体列表中 5 个 `Cairo-*` 项收敛为 `NotoSans`。
+    - 清理仓库内 0 引用的冗余大文件：`taher.jpg`（`3.19 MB`）、`wdee3.jpg`（`1.97 MB`）、`qader.jpg`（`0.74 MB`）、`qpc-hafs-word-by-word.json.gz`（`1.59 MB`）、`qpc-v4.json.gz`（`1.28 MB`）。
+  - 保留开箱即用核心中文离线资产：`Chinese_Madinah_Reviewed_MaJian.simple.json`（880 KB）、`tafsir_zh_abridged.json.txt`（557 KB）、`segments_abdul_basit_murattal.json.txt`（331 KB）、`azkar.json`（311 KB，293/293 全量中文译注）及 `qcf4.zip` 抄本字体。
+- **验证结果**：
+  - 新增单元测试 [apis_urls_mirror_test.dart](test/src/api/apis_urls_mirror_test.dart)。
+  - `flutter analyze --no-pub`：**`No issues found!`**（`0 error / 0 warning`）；`flutter test --no-pub`：**`120/120 passed`**。
+
+## 0r. Hugging Face Dataset 音频托管与 CN 镜像直连（方案 A）
+
+- **自建公开 Dataset 仓库**（[DingAI/readapp-quran-assets](https://huggingface.co/datasets/DingAI/readapp-quran-assets)）：
+  - 上传默认诵读者 `Abdul Basit Abdus Samad (Murattal)` 全本 **114 章 64kbps 整章 ZIP**（`audio/abdul_basit_murattal/001.zip`–`114.zip`，合计 `855.7 MB`，与内置逐词高亮分段时间轴毫秒对齐）。
+  - 同步上传 `manifest.json`（114 章文件大小、SHA-256 与节数清单）与 `README.md`。
+- **新增镜像路由层** [hf_audio_mirror.dart](lib/src/core/audio/services/hf_audio_mirror.dart)：
+  - 默认诵读者整章 ZIP：`hf-mirror.com` → `huggingface.co`（`DingAI/readapp-quran-assets`）。
+  - 全列表 **71/88** 位诵读者（68 条 EveryAyah 目录 + 3 条非 EveryAyah 源：`AbdulBaset/Mujawwad`、`Minshawi/Mujawwad`、`Mohammad_al_Tablaway_128kbps`）直连已核验的 `maqra-project/*` 镜像：`hf-mirror.com` → `huggingface.co` → 原上游地址。
+- **下载与在线播放升级**：
+  - [offline_audio_service.dart](lib/src/core/audio/services/offline_audio_service.dart)：为 `_dio` 增加 `15s` 连接超时；默认诵读者新增单请求整章 ZIP 下载与后台 isolate 解压快路径（带进度预估、临时文件清理与失败回退逐节下载）；逐节下载支持多镜像黏性回退（记录当前可用镜像下标，减少重复超时）。
+  - [audio_player_manager.dart](lib/src/core/audio/player/audio_player_manager.dart)：`getUrlOfAudioFromAyahKey` 统一委托给 `HfAudioMirror.preferredAyahUrl`，在线流式播放同步走 `hf-mirror.com` CN 直连。
+- **验证结果**：
+  - 新增单元测试 [hf_audio_mirror_test.dart](test/src/core/audio/hf_audio_mirror_test.dart)。
+  - `flutter analyze --no-pub`：**`No issues found!`**（`0 error / 0 warning`）；`flutter test --no-pub`：**`117/117 passed`**。
+
 ## 0q. 第二批：赞词（Azkar）全量中文译注、分类检索与双语阅读增强
 
 - **数据层全量汉化**（[azkar.json](assets/wahy/json/azkar.json)，318,971 B，保留全部阿语原字段不动）：
