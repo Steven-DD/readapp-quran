@@ -3,13 +3,24 @@ import "package:al_furkan/src/screen/location_handler/location_aquire.dart";
 import "package:al_furkan/src/screen/location_handler/model/location_data_qibla_data_state.dart";
 import "package:al_furkan/src/screen/prayer_time/time_list_of_prayers.dart";
 import "package:al_furkan/src/screen/mushaf/widgets/wahy_side_drawer.dart";
+import "package:al_furkan/src/screen/prayer_time/prayer_settings_screen.dart";
+import "package:al_furkan/src/theme/app_colors.dart";
 
 import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
 class PrayerTimePage extends StatefulWidget {
-  const PrayerTimePage({super.key});
+  final bool embeddedInShell;
+  final double bottomNavInset;
+  final bool isActiveTab;
+
+  const PrayerTimePage({
+    super.key,
+    this.embeddedInShell = false,
+    this.bottomNavInset = 0,
+    this.isActiveTab = true,
+  });
 
   @override
   State<PrayerTimePage> createState() => _PrayerTimePageState();
@@ -17,39 +28,72 @@ class PrayerTimePage extends StatefulWidget {
 
 class _PrayerTimePageState extends State<PrayerTimePage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final ValueNotifier<int> _settingsRevision = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _settingsRevision.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openPrayerSettings() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PrayerSettingsScreen()),
+    );
+    if (mounted) _settingsRevision.value++;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
+    final onBg = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: cs.surface,
-      drawer: WahySideDrawer(
-        primary: cs.primary,
-        onOpenIndex: () {},
-        onOpenBookmarks: () {},
-        onOpenStarred: () {},
-        onOpenNotes: () {},
-        onJumpToAyah: (_) {},
-      ),
+      backgroundColor: bg,
+      drawer: widget.embeddedInShell
+          ? null
+          : WahySideDrawer(
+              primary: cs.primary,
+              onOpenIndex: () {},
+              onOpenBookmarks: () {},
+              onOpenStarred: () {},
+              onOpenNotes: () {},
+              onJumpToAyah: (_) {},
+            ),
       appBar: AppBar(
-        backgroundColor: cs.surface,
+        backgroundColor: bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
+        automaticallyImplyLeading: false,
         title: Text(
-          UiL10n.t(context, "مواقيت الصلاة"),
+          UiL10n.zhEnabled ? "礼拜时间" : UiL10n.t(context, "مواقيت الصلاة"),
           style: TextStyle(
-            fontWeight: FontWeight.w600,
+            fontFamily: "NotoSans",
+            fontWeight: FontWeight.w700,
             fontSize: 18,
-            color: cs.onSurface,
+            color: onBg,
           ),
         ),
-        leading: IconButton(
-          onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-          icon: Icon(Icons.menu_rounded, color: cs.primary),
-          tooltip: UiL10n.t(context, "القائمة الرئيسية"),
-        ),
+        leading: widget.embeddedInShell
+            ? null
+            : IconButton(
+                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                icon: Icon(Icons.menu_rounded, color: primary),
+                tooltip: UiL10n.t(context, "القائمة الرئيسية"),
+              ),
+        actions: [
+          if (widget.embeddedInShell)
+            IconButton(
+              onPressed: _openPrayerSettings,
+              icon: Icon(Icons.tune_rounded, color: primary, size: 22),
+              tooltip: UiL10n.zhEnabled ? "礼拜计算与提醒" : "إعدادات التنبيه والحساب",
+            ),
+        ],
       ),
       body: BlocBuilder<
         LocationQiblaPrayerDataCubit,
@@ -59,7 +103,12 @@ class _PrayerTimePageState extends State<PrayerTimePage> {
           if (state.latLon == null) {
             return const LocationAcquire();
           } else {
-            return const TimeListOfPrayers();
+            return TimeListOfPrayers(
+              bottomNavInset: widget.bottomNavInset,
+              isActiveTab: widget.isActiveTab,
+              settingsRevision: _settingsRevision,
+              onOpenSettings: _openPrayerSettings,
+            );
           }
         },
       ),

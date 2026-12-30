@@ -7,7 +7,7 @@ Map<String, List<Map<String, dynamic>>> mutashabihatResources = {
       "language": "Arabic",
       "name": UiL10n.tStatic("متشابهات القرآن الكريم"),
       "description": UiL10n.tStatic("الآيات المتشابهة في المعنى أو اللفظ أو السياق"),
-      "totalEntries": 5277,
+      "totalEntries": 1497,
       "score": 100,
       "full_path":
           "quranic_universal_library/mutashabihat/mutashabihat_ul_quran.json.txt",
@@ -18,7 +18,7 @@ Map<String, List<Map<String, dynamic>>> mutashabihatResources = {
       "language": "Arabic",
       "name": UiL10n.tStatic("الآيات المشابهة"),
       "description": UiL10n.tStatic("آيات ذات علاقة موضوعية أو معنوية ببعضها"),
-      "totalEntries": 4001,
+      "totalEntries": 3185,
       "score": 100,
       "full_path":
           "quranic_universal_library/mutashabihat/similar_ayah.json.txt",

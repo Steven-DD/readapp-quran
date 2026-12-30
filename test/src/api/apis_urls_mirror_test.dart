@@ -33,10 +33,6 @@ void main() {
       "https://hf-mirror.com/datasets/DingAI/readapp-quran-assets/resolve/main/resources/fallbacks/mutashabiha_data.json",
     );
     expect(
-      ApisUrls.candidateFallbackTransliterationUrls.first,
-      "https://hf-mirror.com/datasets/DingAI/readapp-quran-assets/resolve/main/resources/fallbacks/quran_transliteration.json",
-    );
-    expect(
       ApisUrls.wordInfoZipUrls(
         "word_eerab.zip",
         "https://github.com/example/word_eerab.zip",

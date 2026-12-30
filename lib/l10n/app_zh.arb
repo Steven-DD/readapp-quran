@@ -14,7 +14,7 @@
       }
     }
   },
-  "tafsirNotAvailable": "{ayahKey} 的塔夫西尔不可用",
+  "tafsirNotAvailable": "{ayahKey} 暂无经注",
   "@tafsirNotAvailable": {
     "placeholders": {
       "ayahKey": {
@@ -22,7 +22,7 @@
       }
     }
   },
-  "tafsirFoundAt": "塔夫西尔可在：{anotherAyahLinkKey}",
+  "tafsirFoundAt": "相关经注见：{anotherAyahLinkKey}",
   "@tafsirFoundAt": {
     "placeholders": {
       "anotherAyahLinkKey": {
@@ -38,10 +38,10 @@
       }
     }
   },
-  "hizb": "希兹布",
-  "juz": "朱兹",
+  "hizb": "段",
+  "juz": "卷",
   "page": "页",
-  "ruku": "鲁库",
+  "ruku": "节段",
   "languageSettings": "语言设置",
   "surahAyah": "{surahName} {ayahKey}",
   "@surahAyah": {
@@ -70,10 +70,10 @@
   "selectTranslationLanguage": "选择翻译语言...",
   "quranTranslationBook": "古兰经翻译书籍",
   "selectTranslationBook": "选择翻译书籍...",
-  "quranTafsirLanguage": "古兰经塔夫西尔语言",
-  "selectTafsirLanguage": "选择塔夫西尔语言...",
-  "quranTafsirBook": "古兰经塔夫西尔书籍",
-  "selectTafsirBook": "选择塔夫西尔书籍...",
+  "quranTafsirLanguage": "经注语言",
+  "selectTafsirLanguage": "选择经注语言...",
+  "quranTafsirBook": "经注书籍",
+  "selectTafsirBook": "选择经注书籍...",
   "quranScriptAndStyle": "古兰经字体与风格",
   "justAMoment": "稍等片刻...",
   "processProgress": "{processName} {percentage}",
@@ -93,7 +93,7 @@
   "downloadingSegmentedQuranRecitation": "下载分段古兰经朗诵",
   "processingSegmentedQuranRecitation": "处理分段古兰经朗诵",
   "footnote": "脚注",
-  "tafsir": "塔夫西尔",
+  "tafsir": "经注",
   "wordByWord": "逐字",
   "pleaseSelectRequiredOption": "请选择所需选项",
   "rememberHomeTab": "记住首页标签",
@@ -125,7 +125,7 @@
   "asImage": "作为图像",
   "asText": "作为文本",
   "playFromSelectedAyah": "从选中的经节播放",
-  "toTafsir": "到塔夫西尔",
+  "toTafsir": "前往经注",
   "selectAyah": "选择经节",
   "toAyah": "到经节",
   "searchForASurah": "搜索章节",
@@ -135,7 +135,7 @@
   "quranTranslationAyahOneMustEnabled": "古兰经|翻译|经节，必须启用一个",
   "quranFontSize": "古兰经字体大小",
   "quranLineHeight": "古兰经行高",
-  "translationAndTafsirFontSize": "翻译与塔夫西尔字体大小",
+  "translationAndTafsirFontSize": "译注字号",
   "quranAyah": "古兰经经节",
   "topToolbar": "顶部工具栏",
   "keepOpenWordByWord": "保持逐字打开",
@@ -241,8 +241,8 @@
       }
     }
   },
-  "getPrayerTimesAndQibla": "获取礼拜时间和克尔白方向",
-  "getPrayerTimesAndQiblaDescription": "为任何给定位置计算礼拜时间和克尔白方向。",
+  "getPrayerTimesAndQibla": "获取拜功时间与礼拜朝向",
+  "getPrayerTimesAndQiblaDescription": "为指定位置计算拜功时间与礼拜朝向。",
   "getFromGPS": "从 GPS 获取",
   "or": "或",
   "selectYourCity": "选择您的城市",
@@ -274,8 +274,8 @@
   "resetAppWarningMessage": "您确定要重置应用吗？所有数据将丢失，您需要从头设置应用。",
   "cancel": "取消",
   "reset": "重置",
-  "shareAppSubject": "看看这个古兰经应用！",
-  "shareAppBody": "阿萨拉姆阿拉伊库姆！看看这个古兰经应用，用于日常阅读和反思。它帮助与安拉的话语连接。在此下载：{appLink}",
+  "shareAppSubject": "推荐一款《古兰经》诵读应用",
+  "shareAppBody": "愿主赐你平安！推荐这款《古兰经》诵读应用，适合日常诵读与参悟，助你常伴经典。点击下载：{appLink}",
   "@shareAppBody": {
     "placeholders": {
       "appLink": {
@@ -286,16 +286,16 @@
   "openDrawerTooltip": "打开抽屉",
   "quran": "古兰经",
   "prayer": "礼拜",
-  "qibla": "克尔白",
+  "qibla": "朝向",
   "audio": "音频",
   "surah": "章节",
   "pages": "页",
   "note": "笔记：",
   "linkedAyahs": "链接经节：",
   "emptyNoteCollection": "此笔记集合为空。\n添加一些笔记以在此处查看。",
-  "emptyPinnedCollection": "尚未固定经节到此集合。\n固定经节以在此处查看。",
+  "emptyPinnedCollection": "此收藏夹暂无置顶经文。\n置顶经文后将在此显示。",
   "noContentAvailable": "无可用内容。",
-  "failedToLoadCollections": "加载集合失败：{error}",
+  "failedToLoadCollections": "加载收藏夹失败：{error}",
   "@failedToLoadCollections": {
     "placeholders": {
       "error": {
@@ -320,7 +320,7 @@
       }
     }
   },
-  "pinnedItemsCount": "{count} 个固定项",
+  "pinnedItemsCount": "{count} 条置顶",
   "@pinnedItemsCount": {
     "placeholders": {
       "count": {
@@ -358,7 +358,7 @@
   },
   "delete": "删除",
   "save": "保存",
-  "collectionNameCannotBeEmpty": "集合名称不能为空。",
+  "collectionNameCannotBeEmpty": "收藏夹名称不能为空。",
   "addedNewCollection": "添加新集合",
   "ayahCount": "{count} 经节",
   "@ayahCount": {
@@ -380,20 +380,20 @@
   "translationTitle": "翻译：",
   "footNoteTitle": "脚注：",
   "wordByWordTranslation": "逐字翻译：",
-  "tafsirButton": "塔夫西尔",
+  "tafsirButton": "经注",
   "shareButton": "分享",
   "addNoteButton": "添加笔记",
   "pinToCollectionButton": "固定到集合",
   "shareAsText": "作为文本分享",
-  "copiedWithTafsir": "已复制带塔夫西尔",
+  "copiedWithTafsir": "已连同经注复制",
   "shareAsImage": "作为图像分享",
-  "shareWithTafsir": "带塔夫西尔分享",
+  "shareWithTafsir": "连同经注分享",
   "notFound": "未找到",
   "noteContentCannotBeEmpty": "笔记内容不能为空。",
   "noteSavedSuccessfully": "笔记保存成功！",
   "selectCollections": "选择集合",
   "addNote": "添加笔记",
-  "writeCollectionName": "写入集合名称...",
+  "writeCollectionName": "请输入收藏夹名称...",
   "noCollectionsYetAddANewOne": "尚未有集合。添加一个新的！",
   "pleaseWriteYourNoteFirst": "请先写您的笔记。",
   "noCollectionSelected": "未选择集合",
@@ -477,18 +477,18 @@
     }
   },
   "aboutAlQuran": "关于古兰经",
-  "appFullName": "古兰经（塔夫西尔、礼拜、克尔白、音频）",
-  "appDescription": "一款全面的伊斯兰应用，支持 Android、iOS、MacOS、Web、Linux 和 Windows，提供古兰经阅读带塔夫西尔和多种翻译（包括逐字）、全球礼拜时间带通知、克尔白罗盘，以及同步逐字音频朗诵。",
-  "dataSourcesNote": "注意：古兰经文本、塔夫西尔、翻译和音频资源来源于 Quran.com、Everyayah.com 和其他验证的开源。",
+  "appFullName": "古兰经诵读（经注、礼拜、朝向、诵读）",
+  "appDescription": "一款跨平台《古兰经》应用，支持 Android、iOS、macOS、Web、Linux 和 Windows，提供经文诵读、经注与多语言译注、全球拜功时间提醒、朝向罗盘及同步逐词朗诵。",
+  "dataSourcesNote": "说明：经文、经注、译本与音频来源于 Quran.com、Everyayah.com 等公开权威开源资源。",
   "adFreePromise": "此应用是为寻求安拉喜悦而构建。因此，它现在和永远完全无广告。",
   "coreFeatures": "核心功能",
   "coreFeaturesDescription": "探索使古兰经 v3 成为您日常伊斯兰实践不可或缺工具的关键功能：",
   "prayerTimesTitle": "礼拜时间与警报",
   "prayerTimesDescription": "使用各种计算方法为全球任何位置提供准确的礼拜时间。设置带宣礼通知的提醒。",
-  "qiblaDirectionTitle": "克尔白方向",
-  "qiblaDirectionDescription": "使用清晰准确的罗盘视图轻松找到克尔白方向。",
-  "translationTafsirTitle": "古兰经翻译与塔夫西尔",
-  "translationTafsirDescription": "访问 120+ 翻译书籍（包括逐字）支持 69 种语言，以及 30+ 塔夫西尔书籍。",
+  "qiblaDirectionTitle": "礼拜朝向",
+  "qiblaDirectionDescription": "通过清晰准确的罗盘指引，轻松确定礼拜朝向。",
+  "translationTafsirTitle": "《古兰经》译本与经注",
+  "translationTafsirDescription": "收录 120 余种译本（含逐词对照），覆盖 69 种语言，以及 30 余部经注。",
   "wordByWordAudioTitle": "逐字音频与高亮",
   "wordByWordAudioDescription": "跟随同步逐字音频朗诵和高亮，提供沉浸式学习体验。",
   "ayahAudioRecitationTitle": "经节音频朗诵",
@@ -514,7 +514,7 @@
   "advancedAudioEngineTitle": "高级音频引擎",
   "advancedAudioEngineDescription": "由 `just_audio` 和 `just_audio_background` Flutter 包提供支持，用于强大的音频播放和控制。",
   "reliableQuranDataTitle": "可靠古兰经数据",
-  "reliableQuranDataDescription": "古兰经文本、翻译、塔夫西尔和音频来源于验证的开放 API 和数据库，如 Quran.com 和 Everyayah.com。",
+  "reliableQuranDataDescription": "经文、译本、经注与音频来源于 Quran.com、Everyayah.com 等经核验的开放数据资源。",
   "prayerTimeEngineTitle": "礼拜时间引擎",
   "prayerTimeEngineDescription": "利用established计算方法提供准确礼拜时间。通知由 `flutter_local_notifications` 和后台任务处理。",
   "crossPlatformSupport": "跨平台支持",
@@ -578,7 +578,7 @@
   "playbackSpeedDesc": "调整古兰经朗诵的速度。",
   "waitForCurrentDownloadToFinish": "请等待当前下载完成。",
   "areYouSure": "您确定吗？",
-  "checkYourInternetConnection": "检查您的互联网连接。",
+  "checkYourInternetConnection": "请检查网络连接。",
   "audioDownloadAlert": "需要下载 {requiredDownload} 个经节，共 {totalVersesCount} 个。",
   "@audioDownloadAlert": {
     "placeholders": {
@@ -604,7 +604,7 @@
   "shafie": "沙斐仪",
   "suhurEnd": "封斋时间",
   "iftarStart": "开斋时间",
-  "tahajjudStart": "夜间祷告开始",
-  "tahajjud": "夜间祷告",
+  "tahajjudStart": "夜间拜开始",
+  "tahajjud": "夜间拜（太罕朱德）",
   "dhuha": "杜哈"
 }

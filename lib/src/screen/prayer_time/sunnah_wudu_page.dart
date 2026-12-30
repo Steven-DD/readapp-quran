@@ -1,25 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:al_furkan/src/theme/app_colors.dart';
 import 'package:gap/gap.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import '../../../features/sunnah/services/sunnah_share_service.dart';
-import '../../../features/sunnah/presentation/screens/image_customization_screen.dart';
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
-// Design System Colors (Wahy + Ayah Hybrid)
-const _primaryGreen = Color(0xFF4A7C59);  // من وحي - أهدأ
-const _accentGold = Color(0xFFC9A84C);    // من وحي
-const _darkBg = Color(0xFF1A1F26);
-const _cardDark = Color(0xFF242933);
-const _cardLight = Color(0xFFFFFFFF);     // أبيض نقي
-const _textLight = Color(0xFFF8F9FA);
-const _textDark = Color(0xFF2C2C2C);      // من وحي
-const _mutedLight = Color(0xFFB8BCC2);
-const _mutedDark = Color(0xFF6B6B6B);     // من وحي
+// Unified Design System Colors (wired directly to AppColors)
+const _primaryGreen = AppColors.lightPrimary;
+const _accentGold = AppColors.lightSecondary;
+const _darkBg = AppColors.darkBackground;
+const _cardDark = AppColors.darkCard;
+const _cardLight = AppColors.lightCard;
+const _textLight = AppColors.darkTextMain;
+const _textDark = AppColors.lightTextMain;
+const _mutedLight = AppColors.darkTextSecondary;
+const _mutedDark = AppColors.lightTextSecondary;
 
 class SunnahWuduPage extends StatelessWidget {
   final bool embedded;
+  final double bottomInset;
 
-  const SunnahWuduPage({super.key, this.embedded = false});
+  const SunnahWuduPage({
+    super.key,
+    this.embedded = false,
+    this.bottomInset = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -74,23 +77,38 @@ class SunnahWuduPage extends StatelessWidget {
             );
           }),
           
-          const Gap(80),
+          Gap(80 + bottomInset),
         ],
       );
 
     if (embedded) return listBody;
 
     return Scaffold(
-      backgroundColor: isDark ? _darkBg : const Color(0xFFF8F9FA),
+      backgroundColor: isDark ? _darkBg : AppColors.lightBackground,
       appBar: AppBar(
+        backgroundColor: isDark ? _darkBg : AppColors.lightBackground,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        elevation: 0,
+        centerTitle: true,
+        leading: IconButton(
+          icon: Icon(
+            Icons.arrow_back_ios_rounded,
+            size: 20,
+            color: isDark ? _textLight : _textDark,
+          ),
+          onPressed: () => Navigator.of(context).pop(),
+          tooltip: UiL10n.t(context, 'رجوع'),
+        ),
         title: Text(
-          UiL10n.t(context, 'سنن الوضوء وآدابه'),
-          style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w900,
+          UiL10n.t(context, 'سنن الوضوء'),
+          style: TextStyle(
+            fontFamily: 'NotoSans',
+            fontWeight: FontWeight.w700,
+            fontSize: 17,
+            color: isDark ? _textLight : _textDark,
           ),
         ),
-        centerTitle: true,
-        backgroundColor: isDark ? _cardDark : _cardLight,
-        elevation: 0,
       ),
       body: listBody,
     );
@@ -98,19 +116,13 @@ class SunnahWuduPage extends StatelessWidget {
 
   Widget _buildIntroCard(bool isDark) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [
-            _primaryGreen.withValues(alpha: 0.15),
-            _primaryGreen.withValues(alpha: 0.08),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(24),
+        color: _primaryGreen.withValues(alpha: isDark ? 0.14 : 0.08),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: _primaryGreen.withValues(alpha: 0.3),
+          color: _primaryGreen.withValues(alpha: isDark ? 0.28 : 0.22),
+          width: 0.8,
         ),
       ),
       child: Column(
@@ -188,12 +200,13 @@ class SunnahWuduPage extends StatelessWidget {
 
   Widget _buildImportanceCard(bool isDark) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: isDark ? _cardDark : _cardLight,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+          width: 0.8,
         ),
       ),
       child: Column(
@@ -237,31 +250,28 @@ class SunnahWuduPage extends StatelessWidget {
   }
 
   Widget _buildSectionHeader(String title, IconData icon, bool isDark) {
-    return Row(
-      children: [
-        Container(
-          width: 4,
-          height: 24,
-          decoration: BoxDecoration(
-            color: _primaryGreen,
-            borderRadius: BorderRadius.circular(2),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            color: isDark ? _mutedLight : _mutedDark,
+            size: 16,
           ),
-        ),
-        const Gap(10),
-        Icon(
-          icon,
-          color: _primaryGreen,
-          size: 24,
-        ),
-        const Gap(8),
-        Text(
-          title,
-          style: TextStyle(fontFamily: 'NotoSans', fontSize: 20,
-            fontWeight: FontWeight.w900,
-            color: isDark ? _textLight : _textDark,
+          const Gap(6),
+          Text(
+            title,
+            style: TextStyle(
+              fontFamily: 'NotoSans',
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: isDark ? _mutedLight : _mutedDark,
+              letterSpacing: 0.2,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -272,20 +282,14 @@ class SunnahWuduPage extends StatelessWidget {
     required bool isDark,
   }) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isDark ? _cardDark : _cardLight,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+          width: 0.8,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,20 +297,20 @@ class SunnahWuduPage extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [_primaryGreen, _primaryGreen.withValues(alpha: 0.7)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
+                  color: _primaryGreen.withValues(alpha: isDark ? 0.22 : 0.10),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
                   child: Text(
                     '$number',
-                    style: TextStyle(fontFamily: 'NotoSans', fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: Colors.white,
+                    style: TextStyle(
+                      fontFamily: 'NotoSans',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? AppColors.darkPrimary : _primaryGreen,
                     ),
                   ),
                 ),
@@ -336,20 +340,6 @@ class SunnahWuduPage extends StatelessWidget {
                     ),
                   ),
                 ),
-              const Gap(8),
-              IconButton(
-                onPressed: () => _shareSunnah(
-                  context: context,
-                  title: step.title,
-                  description: step.description,
-                  evidence: step.evidence,
-                  type: UiL10n.t(context, "سنن الوضوء"),
-                ),
-                icon: const Icon(Icons.share_rounded),
-                iconSize: 20,
-                color: const Color(0xFF10B981),
-                tooltip: UiL10n.t(context, "مشاركة"),
-              ),
             ],
           ),
           const Gap(12),
@@ -369,259 +359,7 @@ class SunnahWuduPage extends StatelessWidget {
       ),
     );
   }
-
-  // Share Sunnah Function - WORKING VERSION
-  Future<void> _shareSunnah({
-    required BuildContext context,
-    required String title,
-    required String description,
-    String? evidence,
-    required String type,
-  }) async {
-    // Show share options
-    await showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        return Container(
-          decoration: BoxDecoration(
-            color: isDark ? _cardDark : _cardLight,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 20,
-                offset: const Offset(0, -5),
-              ),
-            ],
-          ),
-          padding: EdgeInsets.only(
-            left: 24,
-            right: 24,
-            top: 24,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Handle bar
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : Colors.black26,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ).animate().fadeIn(duration: 200.ms).scale(begin: const Offset(0.8, 1)),
-              const Gap(20),
-              
-              // Header
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [const Color(0xFF10B981), const Color(0xFF10B981).withValues(alpha: 0.7)],
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.share_rounded,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ).animate().scale(duration: 400.ms, curve: Curves.easeOutBack),
-                  const Gap(12),
-                  Expanded(
-                    child: Text(
-                      UiL10n.t(context, "مشاركة السنة"),
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: isDark ? _textLight : _textDark,
-                      ),
-                    ).animate().fadeIn(duration: 300.ms, delay: 100.ms).slideX(begin: -0.1),
-                  ),
-                ],
-              ),
-              const Gap(24),
-              
-              // Share as Text
-              _shareOptionButton(
-                icon: Icons.text_fields_rounded,
-                label: UiL10n.t(context, "مشاركة كنص"),
-                subtitle: UiL10n.t(context, "نسخ النص ومشاركته"),
-                color: const Color(0xFF3B82F6),
-                isDark: isDark,
-                onTap: () async {
-                  Navigator.pop(context);
-                  try {
-                    await SunnahShareService.shareAsText(
-                      title: title,
-                      description: description,
-                      evidence: evidence,
-                      type: type,
-                    );
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Row(
-                            children: [
-                              const Icon(Icons.check_circle, color: Colors.white),
-                              const Gap(12),
-                              Expanded(
-                                child: Text(
-                                  UiL10n.t(context, "تم نسخ النص ومشاركته بنجاح"),
-                                  style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                            ],
-                          ),
-                          behavior: SnackBarBehavior.floating,
-                          backgroundColor: const Color(0xFF3B82F6),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            UiL10n.t(context, "حدث خطأ أثناء المشاركة"),
-                            style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w700),
-                          ),
-                          behavior: SnackBarBehavior.floating,
-                          backgroundColor: const Color(0xFFEF4444),
-                        ),
-                      );
-                    }
-                  }
-                },
-              ).animate().fadeIn(duration: 300.ms, delay: 150.ms).slideX(begin: 0.1),
-              const Gap(12),
-              
-              // Share as Image
-              _shareOptionButton(
-                icon: Icons.image_rounded,
-                label: UiL10n.t(context, "مشاركة كصورة"),
-                subtitle: UiL10n.t(context, "تخصيص وإنشاء صورة احترافية"),
-                color: const Color(0xFFEC4899),
-                isDark: isDark,
-                onTap: () async {
-                  Navigator.pop(context);
-                  // Open customization screen
-                  if (context.mounted) {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ImageCustomizationScreen(
-                          title: title,
-                          description: description,
-                          evidence: evidence,
-                          type: type,
-                        ),
-                      ),
-                    );
-                  }
-                },
-              ).animate().fadeIn(duration: 300.ms, delay: 200.ms).slideX(begin: 0.1),
-            ],
-          ),
-        );
-      },
-    );
-  }
-  }
-
-  Widget _shareOptionButton({
-    required IconData icon,
-    required String label,
-    required String subtitle,
-    required Color color,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        splashColor: color.withValues(alpha: 0.2),
-        highlightColor: color.withValues(alpha: 0.1),
-        child: Ink(
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: color.withValues(alpha: 0.3),
-              width: 1.5,
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: color.withValues(alpha: 0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Icon(icon, color: Colors.white, size: 24),
-                ),
-                const Gap(14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: TextStyle(fontFamily: 'NotoSans', fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                          color: isDark ? _textLight : _textDark,
-                        ),
-                      ),
-                      const Gap(2),
-                      Text(
-                        subtitle,
-                        style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? _mutedLight : _mutedDark,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 18,
-                  color: color,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+}
 
   Widget _buildEvidenceBox(String evidence, bool isDark) {
     return Container(
@@ -719,14 +457,14 @@ class SunnahWuduPage extends StatelessWidget {
   }
 
   Widget _buildScholarCard(ScholarStatement statement, bool isDark) {
+    final primary = isDark ? AppColors.darkPrimary : _primaryGreen;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: isDark ? _cardDark : _cardLight,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
-        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: border, width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -736,12 +474,12 @@ class SunnahWuduPage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
+                  color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
-                  Icons.person_rounded,
-                  color: Color(0xFF8B5CF6),
+                child: Icon(
+                  Icons.school_outlined,
+                  color: primary,
                   size: 20,
                 ),
               ),
@@ -787,14 +525,14 @@ class SunnahWuduPage extends StatelessWidget {
   }
 
   Widget _buildBenefitCard(String benefit, bool isDark) {
+    final primary = isDark ? AppColors.darkPrimary : _primaryGreen;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isDark ? _cardDark : _cardLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
-        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: border, width: 0.8),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -802,12 +540,12 @@ class SunnahWuduPage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: const Color(0xFF10B981).withValues(alpha: 0.15),
+              color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Icon(
-              Icons.check_circle_rounded,
-              color: Color(0xFF10B981),
+            child: Icon(
+              Icons.check_circle_outline_rounded,
+              color: primary,
               size: 18,
             ),
           ),

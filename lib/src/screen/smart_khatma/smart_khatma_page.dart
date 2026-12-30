@@ -2,7 +2,6 @@ import "package:al_furkan/src/resources/quran_resources/meaning_of_surah.dart";
 import "dart:math";
 
 import "package:al_furkan/src/resources/quran_resources/quran_pages_info.dart";
-import "package:al_furkan/src/screen/mushaf/widgets/wahy_side_drawer.dart";
 import "package:al_furkan/src/core/notifications/khatma_notification_service.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
 import "package:al_furkan/src/theme/controller/theme_state.dart";
@@ -17,7 +16,12 @@ import "package:percent_indicator/percent_indicator.dart";
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
 class SmartKhatmaPage extends StatefulWidget {
-  const SmartKhatmaPage({super.key});
+  final bool embeddedInSheet;
+
+  const SmartKhatmaPage({
+    super.key,
+    this.embeddedInSheet = false,
+  });
 
   @override
   State<SmartKhatmaPage> createState() => _SmartKhatmaPageState();
@@ -264,7 +268,8 @@ class _SmartKhatmaPageState extends State<SmartKhatmaPage> {
   }
 
   Widget _topTitle(String title, {VoidCallback? onBack}) {
-    final themeState = context.read<ThemeCubit>().state;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
       child: Row(
@@ -273,21 +278,23 @@ class _SmartKhatmaPageState extends State<SmartKhatmaPage> {
             IconButton(
               onPressed: onBack,
               icon: Icon(
-                UiL10n.rtl(context) == TextDirection.rtl ? Icons.arrow_forward_ios_rounded : Icons.arrow_back_ios_new_rounded,
-                color: themeState.primary,
+                Icons.arrow_back_ios_new_rounded,
+                color: textMain,
+                size: 20,
               ),
             )
           else
-            IconButton(
-              onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-              icon: Icon(Icons.menu_rounded, color: themeState.primary),
-              tooltip: UiL10n.t(context, "القائمة الرئيسية"),
-            ),
+            const SizedBox(width: 44),
           Expanded(
             child: Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
+              style: TextStyle(
+                fontFamily: "NotoSans",
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: textMain,
+              ),
             ),
           ),
           const SizedBox(width: 44),
@@ -981,19 +988,33 @@ class _SmartKhatmaPageState extends State<SmartKhatmaPage> {
       }
     }
 
+    final bg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: isDark
-          ? const Color(0xFF0F0F0F)
-          : AppColors.lightSurface,
-      drawer: WahySideDrawer(
-        primary: themeState.primary,
-        onOpenIndex: () {},
-        onOpenBookmarks: () {},
-        onOpenStarred: () {},
-        onOpenNotes: () {},
-        onJumpToAyah: (_) {},
-      ),
+      backgroundColor: bg,
+      appBar: widget.embeddedInSheet
+          ? null
+          : AppBar(
+              backgroundColor: bg,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              leading: IconButton(
+                icon: Icon(Icons.arrow_back_ios_new_rounded, color: textMain, size: 20),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              title: Text(
+                UiL10n.zhEnabled ? "通读计划" : UiL10n.t(context, "الختمة"),
+                style: TextStyle(
+                  fontFamily: "NotoSans",
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: textMain,
+                ),
+              ),
+            ),
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 260),
         switchInCurve: Curves.easeOutCubic,

@@ -8,6 +8,7 @@ import "package:al_furkan/src/core/audio/services/offline_audio_service.dart";
 import "package:al_furkan/src/resources/quran_resources/quran_ayah_count.dart";
 import "package:al_furkan/src/utils/reciter_name_translations.dart";
 import "package:al_furkan/src/widget/audio/reciter_picker_bottom_sheet.dart";
+import "package:al_furkan/src/theme/app_colors.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
 import "package:cached_network_image/cached_network_image.dart";
 import "package:flutter/material.dart";
@@ -31,13 +32,12 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
-  // ─── Design Tokens ────────────────────────────────────────
-  Color _bg(bool d) => d ? const Color(0xFF1C1C1E) : const Color(0xFFFAF6EF);
-  Color _card(bool d) => d ? const Color(0xFF2C2C2E) : Colors.white;
-  Color _text(bool d) => d ? const Color(0xFFF5F5F7) : const Color(0xFF1C1C1E);
-  Color _sub(bool d) => d ? const Color(0xFF8E8E93) : const Color(0xFF8E8E93);
-  Color _border(bool d) =>
-      d ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.05);
+  // ─── Design Tokens (Stitch DESIGN.md) ─────────────────────
+  Color _bg(bool d) => d ? AppColors.darkBackground : AppColors.lightBackground;
+  Color _card(bool d) => d ? AppColors.darkCard : AppColors.lightCard;
+  Color _text(bool d) => d ? AppColors.darkTextMain : AppColors.lightTextMain;
+  Color _sub(bool d) => d ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+  Color _border(bool d) => d ? AppColors.darkBorder : AppColors.lightBorder;
 
   @override
   void initState() {
@@ -65,12 +65,12 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
         backgroundColor: _bg(isDark),
         centerTitle: true,
         title: Text(
-          UiL10n.t(context, "المشغّل"),
+          UiL10n.zhEnabled ? "离线诵读下载" : UiL10n.t(context, "المشغّل"),
           style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 20,
+            fontFamily: "NotoSans",
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
             color: _text(isDark),
-            letterSpacing: -0.4,
           ),
         ),
         bottom: TabBar(

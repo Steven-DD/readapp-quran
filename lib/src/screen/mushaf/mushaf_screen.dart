@@ -54,17 +54,60 @@ import "package:al_furkan/src/utils/ui_l10n.dart";
 part 'mushaf_share_extension.dart';
 part 'mushaf_pronunciation_extension.dart';
 
+class MushafJumpTarget {
+  final int surah;
+  final int verse;
+  final int nonce;
+
+  const MushafJumpTarget({
+    required this.surah,
+    required this.verse,
+    required this.nonce,
+  });
+}
+
 class MushafScreen extends StatelessWidget {
-  const MushafScreen({super.key});
+  final bool embeddedInShell;
+  final ValueChanged<bool>? onChromeVisibilityChanged;
+  final double bottomNavInset;
+  final ValueNotifier<MushafJumpTarget?>? jumpRequest;
+  final ValueNotifier<int>? openBookmarksSignal;
+
+  const MushafScreen({
+    super.key,
+    this.embeddedInShell = false,
+    this.onChromeVisibilityChanged,
+    this.bottomNavInset = 0.0,
+    this.jumpRequest,
+    this.openBookmarksSignal,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return _MushafRoot();
+    return _MushafRoot(
+      embeddedInShell: embeddedInShell,
+      onChromeVisibilityChanged: onChromeVisibilityChanged,
+      bottomNavInset: bottomNavInset,
+      jumpRequest: jumpRequest,
+      openBookmarksSignal: openBookmarksSignal,
+    );
   }
 }
 
 class _MushafRoot extends StatefulWidget {
-  const _MushafRoot();
+  final bool embeddedInShell;
+  final ValueChanged<bool>? onChromeVisibilityChanged;
+  final double bottomNavInset;
+  final ValueNotifier<MushafJumpTarget?>? jumpRequest;
+  final ValueNotifier<int>? openBookmarksSignal;
+
+  const _MushafRoot({
+    required this.embeddedInShell,
+    this.onChromeVisibilityChanged,
+    this.bottomNavInset = 0.0,
+    this.jumpRequest,
+    this.openBookmarksSignal,
+  });
 
   @override
   State<_MushafRoot> createState() => _MushafRootState();
@@ -96,12 +139,12 @@ class _MushafRootState extends State<_MushafRoot> {
 
   static Color _bg(BuildContext ctx) =>
       Theme.of(ctx).brightness == Brightness.dark
-      ? Color(0xFF141414)
-      : Color(0xFFEDE4D4);
+      ? AppColors.darkBackground
+      : AppColors.lightBackground;
   static Color _onBg(BuildContext ctx) =>
       Theme.of(ctx).brightness == Brightness.dark
-      ? Colors.white
-      : Color(0xFF1B1B1B);
+      ? AppColors.darkTextMain
+      : AppColors.lightTextMain;
   static final _headerHeight = 56.0;
 
   Future<void> _ensureQuranScriptReady() async {
@@ -130,6 +173,8 @@ class _MushafRootState extends State<_MushafRoot> {
 
     // Save page on scroll
     _mushafPageController.addListener(_onPageChanged);
+    widget.jumpRequest?.addListener(_onExternalJumpRequest);
+    widget.openBookmarksSignal?.addListener(_onExternalBookmarksSignal);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -159,9 +204,41 @@ class _MushafRootState extends State<_MushafRoot> {
       }
     } catch (_) {}
     _highlightClearTimer?.cancel();
+    widget.jumpRequest?.removeListener(_onExternalJumpRequest);
+    widget.openBookmarksSignal?.removeListener(_onExternalBookmarksSignal);
     _mushafPageController.removeListener(_onPageChanged);
     _mushafPageController.dispose();
     super.dispose();
+  }
+
+  void _onExternalJumpRequest() {
+    final req = widget.jumpRequest?.value;
+    if (req == null || !mounted) return;
+    final page = qcf.getPageNumber(req.surah, req.verse);
+    final ayahKey = "${req.surah}:${req.verse}";
+    context.read<AyahKeyCubit>().changeCurrentAyahKey(ayahKey);
+    context.read<AyahToHighlight>().changeAyah(ayahKey);
+    if (!_isMushafMode) {
+      setState(() => _isMushafMode = true);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _navigateToMushafLocation(
+        page: page,
+        ayahKey: ayahKey,
+        flashHighlight: true,
+      );
+    });
+  }
+
+  void _onExternalBookmarksSignal() {
+    if (!mounted) return;
+    _openIndexOverlay(_bg(context), initialTabIndex: 2);
+  }
+
+  void _toggleHeaderChrome() {
+    setState(() => _showHeader = !_showHeader);
+    widget.onChromeVisibilityChanged?.call(_showHeader);
   }
 
   void _navigateToMushafLocation({
@@ -348,21 +425,25 @@ class _MushafRootState extends State<_MushafRoot> {
       key: _scaffoldKey,
       backgroundColor: bgColor,
       extendBodyBehindAppBar: true,
-      drawer: WahySideDrawer(
-        primary: themeState.primary,
-        onOpenIndex: () => _openIndexOverlay(bgColor),
-        onOpenBookmarks: () => _openIndexOverlay(bgColor, initialTabIndex: 2),
-        onOpenStarred: () => _openIndexOverlay(bgColor, initialTabIndex: 1),
-        onOpenNotes: () => _openIndexOverlay(bgColor, initialTabIndex: 0),
-        onJumpToAyah: (page) => _navigateToMushafLocation(page: page),
-        onOpenQuranSettings: () => QuranSettingsBottomSheet.show(context),
-      ),
+      drawer: widget.embeddedInShell
+          ? null
+          : WahySideDrawer(
+              primary: themeState.primary,
+              onOpenIndex: () => _openIndexOverlay(bgColor),
+              onOpenBookmarks: () =>
+                  _openIndexOverlay(bgColor, initialTabIndex: 2),
+              onOpenStarred: () =>
+                  _openIndexOverlay(bgColor, initialTabIndex: 1),
+              onOpenNotes: () => _openIndexOverlay(bgColor, initialTabIndex: 0),
+              onJumpToAyah: (page) => _navigateToMushafLocation(page: page),
+              onOpenQuranSettings: () => QuranSettingsBottomSheet.show(context),
+            ),
       body: Stack(
         children: [
           Positioned.fill(
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
-              onTap: () => setState(() => _showHeader = !_showHeader),
+              onTap: _toggleHeaderChrome,
               child: Container(
                 color: _bg(context),
                 child: AnimatedSwitcher(
@@ -383,8 +464,7 @@ class _MushafRootState extends State<_MushafRoot> {
                           continuousScrollKey: _continuousScrollKey,
                           spOverride: mushafScale,
                           hOverride: mushafScale,
-                          onToggleHeader: () =>
-                              setState(() => _showHeader = !_showHeader),
+                          onToggleHeader: _toggleHeaderChrome,
                         )
                       : QuranScriptView(
                           key: const ValueKey("ayah_by_ayah"),
@@ -421,9 +501,11 @@ class _MushafRootState extends State<_MushafRoot> {
             topBarColor: topBarColor,
             topBarBorderColor: topBarBorderColor,
             isMushafMode: _isMushafMode,
-            iconPrimaryColor: AppColors.lightPrimary,
+            iconPrimaryColor:
+                isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
             menuPrimaryColor: themeState.primary,
             isDark: isDark,
+            showDrawerButton: !widget.embeddedInShell,
             onOpenIndex: () => _openIndexOverlay(bgColor),
             onOpenSearch: _openSearchScreen,
             onToggleViewMode: () {
@@ -460,13 +542,13 @@ class _MushafRootState extends State<_MushafRoot> {
           Positioned(
             left: 0,
             right: 0,
-            bottom: 25,
+            bottom: widget.embeddedInShell ? (widget.bottomNavInset + 12) : 25,
             child: AnimatedSlide(
-              duration: Duration(milliseconds: _showHeader ? 320 : 520),
-              curve: Curves.easeInOutCubic,
-              offset: _showHeader ? Offset.zero : const Offset(0, 1.15),
+              duration: Duration(milliseconds: _showHeader ? 280 : 380),
+              curve: Curves.easeOutCubic,
+              offset: _showHeader ? Offset.zero : const Offset(0, 1.35),
               child: AnimatedOpacity(
-                duration: Duration(milliseconds: _showHeader ? 240 : 420),
+                duration: Duration(milliseconds: _showHeader ? 220 : 300),
                 opacity: _showHeader ? 1 : 0,
                 child: const AudioControllerUi(),
               ),
@@ -511,7 +593,6 @@ class _MushafViewState extends State<MushafView> {
   Timer? _menuTimer;
   bool _isSheetOpen = false;
 
-  StreamSubscription? _ayahKeySub;
   PageController? _internalPageController;
 
   /// Tracks whether the user is manually dragging the page.
@@ -770,15 +851,6 @@ class _MushafViewState extends State<MushafView> {
       );
     }
 
-    _ayahKeySub = context.read<AyahKeyCubit>().stream.listen((event) {
-      if (!mounted) return;
-      final isPlaying = context.read<PlayerStateCubit>().state.isPlaying;
-      final inside = context.read<AudioUiCubit>().state.isInsideQuranPlayer;
-      if (!isPlaying || !inside) return;
-
-      _locateForAudio(event.current);
-    });
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       try {
@@ -924,8 +996,6 @@ class _MushafViewState extends State<MushafView> {
   void dispose() {
     _cancelMenuTimer();
     _dragCooldownTimer?.cancel();
-    _ayahKeySub?.cancel();
-    _ayahKeySub = null;
     if (_ownsController) {
       _internalPageController?.dispose();
       _internalPageController = null;

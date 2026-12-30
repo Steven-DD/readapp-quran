@@ -7,74 +7,130 @@ import "package:url_launcher/url_launcher.dart";
 
 /// Builds and launches external map app URIs for a mosque or nearby search.
 class MapAppLauncher {
-  static Uri buildAmapUri(NearbyMosque m, {required bool isIOS}) {
-    final scheme = isIOS ? "iosamap" : "androidamap";
-    return Uri(
-      scheme: scheme,
-      host: "viewMap",
-      queryParameters: {
+  /// Encodes query parameters with `%20` (never `+`) so OEM/AMap scheme
+  /// parsers display names and spaces faithfully.
+  static String _encodeQuery(Map<String, String> params) {
+    return params.entries
+        .map(
+          (e) =>
+              "${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}",
+        )
+        .join("&");
+  }
+
+  /// Primary modern AMap route planning URI (`amapuri://route/plan/` on
+  /// Android, `iosamap://path` on iOS).
+  static Uri buildAmapRouteUri(NearbyMosque m, {required bool isIOS}) {
+    if (isIOS) {
+      final query = _encodeQuery({
         "sourceApplication": "ReadApp",
-        "poiname": m.name,
-        "lat": m.gcjLat.toStringAsFixed(6),
-        "lon": m.gcjLon.toStringAsFixed(6),
+        "dlat": m.gcjLat.toStringAsFixed(6),
+        "dlon": m.gcjLon.toStringAsFixed(6),
+        "dname": m.name,
         "dev": "0",
-      },
-    );
+        "t": "0",
+      });
+      return Uri.parse("iosamap://path?$query");
+    }
+    final query = _encodeQuery({
+      "sourceApplication": "ReadApp",
+      "dlat": m.gcjLat.toStringAsFixed(6),
+      "dlon": m.gcjLon.toStringAsFixed(6),
+      "dname": m.name,
+      "dev": "0",
+      "t": "0",
+    });
+    return Uri.parse("amapuri://route/plan/?$query");
+  }
+
+  /// Classic AMap route planning URI (`androidamap://route/plan/` on Android,
+  /// `iosamap://path` on iOS).
+  static Uri buildAmapUri(NearbyMosque m, {required bool isIOS}) {
+    if (isIOS) {
+      return buildAmapRouteUri(m, isIOS: true);
+    }
+    final query = _encodeQuery({
+      "sourceApplication": "ReadApp",
+      "dlat": m.gcjLat.toStringAsFixed(6),
+      "dlon": m.gcjLon.toStringAsFixed(6),
+      "dname": m.name,
+      "dev": "0",
+      "t": "0",
+    });
+    return Uri.parse("androidamap://route/plan/?$query");
+  }
+
+  /// Direct AMap turn-by-turn navigation fallback URI.
+  static Uri buildAmapNaviUri(NearbyMosque m, {required bool isIOS}) {
+    final scheme = isIOS ? "iosamap" : "androidamap";
+    final query = _encodeQuery({
+      "sourceApplication": "ReadApp",
+      "poiname": m.name,
+      "lat": m.gcjLat.toStringAsFixed(6),
+      "lon": m.gcjLon.toStringAsFixed(6),
+      "dev": "0",
+      "style": "2",
+    });
+    return Uri.parse("$scheme://navi?$query");
   }
 
   static Uri buildBaiduMapUri(NearbyMosque m) {
     final bd = gcj02ToBd09(m.gcjLat, m.gcjLon);
-    return Uri(
-      scheme: "baidumap",
-      host: "map",
-      path: "/marker",
-      queryParameters: {
-        "location":
-            "${bd.lat.toStringAsFixed(6)},${bd.lon.toStringAsFixed(6)}",
-        "title": m.name,
-        "content": m.address.isNotEmpty ? m.address : m.name,
-        "coord_type": "bd09ll",
-        "src": "com.readapp.quran",
-      },
-    );
+    final query = _encodeQuery({
+      "location": "${bd.lat.toStringAsFixed(6)},${bd.lon.toStringAsFixed(6)}",
+      "title": m.name,
+      "content": m.address.isNotEmpty ? m.address : m.name,
+      "coord_type": "bd09ll",
+      "src": "com.readapp.quran",
+    });
+    return Uri.parse("baidumap://map/marker?$query");
   }
 
   static Uri buildTencentMapUri(NearbyMosque m) {
     final markerValue =
         "coord:${m.gcjLat.toStringAsFixed(6)},${m.gcjLon.toStringAsFixed(6)};title:${m.name};addr:${m.address.isNotEmpty ? m.address : m.name}";
-    return Uri(
-      scheme: "qqmap",
-      host: "map",
-      path: "/marker",
-      queryParameters: {"marker": markerValue, "referer": "readapp"},
-    );
+    final query = _encodeQuery({
+      "marker": markerValue,
+      "referer": "readapp",
+    });
+    return Uri.parse("qqmap://map/marker?$query");
   }
 
   static Uri buildSystemGeoUri(NearbyMosque m, {required bool isIOS}) {
     if (isIOS) {
-      return Uri.https("maps.apple.com", "/", {
+      final query = _encodeQuery({
         "ll": "${m.wgsLat.toStringAsFixed(6)},${m.wgsLon.toStringAsFixed(6)}",
         "q": m.name,
       });
+      return Uri.parse("https://maps.apple.com/?$query");
     }
-    return Uri(
-      scheme: "geo",
-      path: "${m.wgsLat.toStringAsFixed(6)},${m.wgsLon.toStringAsFixed(6)}",
-      queryParameters: {
-        "q":
-            "${m.wgsLat.toStringAsFixed(6)},${m.wgsLon.toStringAsFixed(6)}(${m.name})",
-      },
-    );
+    final coords =
+        "${m.wgsLat.toStringAsFixed(6)},${m.wgsLon.toStringAsFixed(6)}";
+    final q = Uri.encodeComponent("$coords(${m.name})");
+    return Uri.parse("geo:$coords?q=$q");
+  }
+
+  static Uri buildAmapWebNavigationUri(NearbyMosque m) {
+    final to =
+        "${m.gcjLon.toStringAsFixed(6)},${m.gcjLat.toStringAsFixed(6)},${m.name}";
+    final query = _encodeQuery({
+      "to": to,
+      "mode": "car",
+      "coordinate": "gaode",
+      "callnative": "1",
+    });
+    return Uri.parse("https://uri.amap.com/navigation?$query");
   }
 
   static Uri buildAmapWebFallbackUri(NearbyMosque m) {
-    return Uri.https("uri.amap.com", "/marker", {
+    final query = _encodeQuery({
       "position":
           "${m.gcjLon.toStringAsFixed(6)},${m.gcjLat.toStringAsFixed(6)}",
       "name": m.name,
       "coordinate": "gaode",
       "callnative": "1",
     });
+    return Uri.parse("https://uri.amap.com/marker?$query");
   }
 
   static Uri buildNearbySearchFallbackUri(
@@ -83,31 +139,41 @@ class MapAppLauncher {
     required bool isIOS,
   }) {
     final gcj = wgs84ToGcj02(wgsLat, wgsLon);
-    return Uri.https("uri.amap.com", "/search", {
+    final query = _encodeQuery({
       "keyword": "清真寺",
       "center": "${gcj.lon.toStringAsFixed(6)},${gcj.lat.toStringAsFixed(6)}",
       "callnative": "1",
     });
+    return Uri.parse("https://uri.amap.com/search?$query");
   }
 
-  static Uri _buildAmapAroundSearchUri(
+  static List<Uri> _buildAmapAroundSearchUris(
     double wgsLat,
     double wgsLon, {
     required bool isIOS,
   }) {
     final gcj = wgs84ToGcj02(wgsLat, wgsLon);
-    final scheme = isIOS ? "iosamap" : "androidamap";
-    return Uri(
-      scheme: scheme,
-      host: "arroundpoi",
-      queryParameters: {
+    if (isIOS) {
+      final query = _encodeQuery({
         "sourceApplication": "ReadApp",
         "keywords": "清真寺",
         "lat": gcj.lat.toStringAsFixed(6),
         "lon": gcj.lon.toStringAsFixed(6),
         "dev": "0",
-      },
-    );
+      });
+      return [Uri.parse("iosamap://arroundpoi?$query")];
+    }
+    final modernQuery = _encodeQuery({
+      "sourceApplication": "ReadApp",
+      "keywords": "清真寺",
+      "lat": gcj.lat.toStringAsFixed(6),
+      "lon": gcj.lon.toStringAsFixed(6),
+      "dev": "0",
+    });
+    return [
+      Uri.parse("amapuri://poi?$modernQuery"),
+      Uri.parse("androidamap://arroundpoi?$modernQuery"),
+    ];
   }
 
   static Uri _buildSystemNearbySearchUri(
@@ -116,16 +182,14 @@ class MapAppLauncher {
     required bool isIOS,
   }) {
     if (isIOS) {
-      return Uri.https("maps.apple.com", "/", {
+      final query = _encodeQuery({
         "ll": "${wgsLat.toStringAsFixed(6)},${wgsLon.toStringAsFixed(6)}",
         "q": "清真寺",
       });
+      return Uri.parse("https://maps.apple.com/?$query");
     }
-    return Uri(
-      scheme: "geo",
-      path: "${wgsLat.toStringAsFixed(6)},${wgsLon.toStringAsFixed(6)}",
-      queryParameters: {"q": "清真寺"},
-    );
+    final coords = "${wgsLat.toStringAsFixed(6)},${wgsLon.toStringAsFixed(6)}";
+    return Uri.parse("geo:$coords?q=${Uri.encodeComponent('清真寺')}");
   }
 
   static Future<bool> _safeCanLaunch(Uri uri) async {
@@ -136,43 +200,53 @@ class MapAppLauncher {
     }
   }
 
-  static Future<bool> _launch(BuildContext context, Uri uri) async {
-    try {
-      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("未能打开目标地图应用，请尝试其他选项。")),
-        );
+  static Future<bool> _launchFirstWorking(
+    ScaffoldMessengerState? messenger,
+    List<Uri> uris,
+  ) async {
+    for (final uri in uris) {
+      try {
+        final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+        if (ok) return true;
+      } catch (_) {
+        // Continue to the next fallback URI in chain.
       }
-      return ok;
-    } catch (_) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("未能打开目标地图应用，请尝试其他选项。")),
-        );
-      }
-      return false;
     }
+    messenger?.showSnackBar(
+      const SnackBar(content: Text("未能打开目标地图应用，请尝试其他选项。")),
+    );
+    return false;
   }
 
-  /// Displays installed map apps (AMap, Baidu, Tencent) plus system/web fallbacks.
+  /// Displays installed map apps (AMap always included with multi-URI fallback
+  /// chain, plus Baidu/Tencent if detected) and system/web fallbacks.
   static Future<void> openMosque(
     BuildContext context,
     NearbyMosque mosque,
   ) async {
     final isIOS = Platform.isIOS;
-    final candidates = <({String label, String subtitle, IconData icon, Color color, Uri uri})>[];
-
-    final amapUri = buildAmapUri(mosque, isIOS: isIOS);
-    if (await _safeCanLaunch(amapUri)) {
-      candidates.add((
+    final candidates = <({
+      String label,
+      String subtitle,
+      IconData icon,
+      Color color,
+      List<Uri> uris,
+    })>[
+      // Always include AMap so OEM ROMs where `canLaunchUrl` under-reports
+      // still launch directly via native scheme -> navi -> web fallback chain.
+      (
         label: "高德地图",
-        subtitle: "精准 GCJ-02 坐标",
+        subtitle: "精准 GCJ-02 路线导航",
         icon: Icons.navigation_rounded,
         color: const Color(0xFF2563EB),
-        uri: amapUri,
-      ));
-    }
+        uris: [
+          buildAmapRouteUri(mosque, isIOS: isIOS),
+          buildAmapUri(mosque, isIOS: isIOS),
+          buildAmapNaviUri(mosque, isIOS: isIOS),
+          buildAmapWebNavigationUri(mosque),
+        ],
+      ),
+    ];
 
     final baiduUri = buildBaiduMapUri(mosque);
     if (await _safeCanLaunch(baiduUri)) {
@@ -181,7 +255,7 @@ class MapAppLauncher {
         subtitle: "已转换为 BD-09 坐标",
         icon: Icons.map_rounded,
         color: const Color(0xFF3B82F6),
-        uri: baiduUri,
+        uris: [baiduUri],
       ));
     }
 
@@ -192,29 +266,31 @@ class MapAppLauncher {
         subtitle: "精准 GCJ-02 坐标",
         icon: Icons.location_on_rounded,
         color: const Color(0xFF0EA5E9),
-        uri: tencentUri,
+        uris: [tencentUri],
       ));
     }
 
-    final systemUri = buildSystemGeoUri(mosque, isIOS: isIOS);
     candidates.add((
       label: isIOS ? "Apple 地图" : "系统默认地图",
       subtitle: "使用系统定位导航",
       icon: Icons.explore_rounded,
       color: const Color(0xFF10B981),
-      uri: systemUri,
+      uris: [buildSystemGeoUri(mosque, isIOS: isIOS)],
     ));
 
-    final webUri = buildAmapWebFallbackUri(mosque);
     candidates.add((
       label: "高德网页版",
       subtitle: "无需安装客户端",
       icon: Icons.public_rounded,
       color: const Color(0xFF64748B),
-      uri: webUri,
+      uris: [
+        buildAmapWebNavigationUri(mosque),
+        buildAmapWebFallbackUri(mosque),
+      ],
     ));
 
     if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? const Color(0xFF181C1B) : Colors.white;
     final textPrimary = isDark ? Colors.white : const Color(0xFF111827);
@@ -275,7 +351,7 @@ class MapAppLauncher {
                       borderRadius: BorderRadius.circular(14),
                       onTap: () {
                         Navigator.pop(sheetCtx);
-                        _launch(context, item.uri);
+                        _launchFirstWorking(messenger, item.uris);
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -358,23 +434,12 @@ class MapAppLauncher {
     required double wgsLon,
   }) async {
     final isIOS = Platform.isIOS;
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final candidates = <Uri>[
-      _buildAmapAroundSearchUri(wgsLat, wgsLon, isIOS: isIOS),
+      ..._buildAmapAroundSearchUris(wgsLat, wgsLon, isIOS: isIOS),
       _buildSystemNearbySearchUri(wgsLat, wgsLon, isIOS: isIOS),
       buildNearbySearchFallbackUri(wgsLat, wgsLon, isIOS: isIOS),
     ];
-    for (final uri in candidates) {
-      if (await _safeCanLaunch(uri)) {
-        if (!context.mounted) return;
-        final ok = await _launch(context, uri);
-        if (ok) return;
-      }
-    }
-    if (context.mounted) {
-      await _launch(
-        context,
-        buildNearbySearchFallbackUri(wgsLat, wgsLon, isIOS: isIOS),
-      );
-    }
+    await _launchFirstWorking(messenger, candidates);
   }
 }

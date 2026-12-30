@@ -11,4 +11,6 @@
     <string name="widget_prayer_desc">展示今日六次礼拜时刻表与下一次礼拜</string>
     <string name="widget_next_prayer_label">下次礼拜</string>
     <string name="widget_next_prayer_desc">方形倒计时卡片，聚焦展示下一次礼拜与进度</string>
+    <string name="widget_action_refresh">换一节</string>
+    <string name="widget_action_open">打开诵读</string>
 </resources>

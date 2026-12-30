@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:al_furkan/src/screen/azkar/azkar_detail_screen.dart";
+import "package:al_furkan/src/screen/azkar/azkar_list_screen.dart";
 import "package:al_furkan/src/utils/ui_l10n.dart";
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -113,7 +114,7 @@ void main() {
     expect(find.text("念诵 3 遍"), findsOneWidget);
     expect(find.text("点击计数 · 剩余 3 / 3"), findsOneWidget);
     expect(find.text("赞主清净，并感赞他。"), findsOneWidget);
-    expect(find.text("功德与说明"), findsOneWidget);
+    expect(find.text("说明"), findsOneWidget);
     expect(find.text("早晚念诵此赞词，功德殊胜。"), findsOneWidget);
     expect(find.text("出处：《穆斯林圣训实录》"), findsOneWidget);
   });
@@ -160,5 +161,96 @@ void main() {
     expect(find.text("功德与说明"), findsNothing);
     expect(find.text("مثال تجريبي"), findsOneWidget);
     expect(find.text("رواه مسلم"), findsOneWidget);
+  });
+
+  testWidgets("shows audio button when audio path present and configures font fallback",
+      (tester) async {
+    final audioAzkar = <Map<String, dynamic>>[
+      {
+        "category": "أذكار الصباح",
+        "count": "1",
+        "description": "",
+        "description_zh": "",
+        "reference": "",
+        "reference_zh": "",
+        "translation_zh": "除真主外绝无应受崇拜的。",
+        "zekr": "﴿ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ﴾.",
+        "audio": "azkar/audio/75.mp3",
+      },
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(brightness: Brightness.light),
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(390, 844)),
+          child: AzkarDetailScreen(
+            categoryName: "أذكار الصباح",
+            azkarList: audioAzkar,
+            primary: const Color(0xFF2D7A5F),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byIcon(Icons.volume_up_rounded), findsOneWidget);
+
+    final arabicTextFinder = find.text("﴿ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ﴾.");
+    expect(arabicTextFinder, findsOneWidget);
+    final defaultStyle = DefaultTextStyle.of(tester.element(arabicTextFinder)).style;
+    expect(defaultStyle.fontFamily, "KFGQPC-Uthmanic-HAFS-Regular");
+    expect(defaultStyle.fontFamilyFallback, contains("AlQuranNeov5x1"));
+  });
+
+  testWidgets(
+      "AzkarListScreen filters entries and opens single-item AzkarDetailScreen",
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(brightness: Brightness.light),
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(390, 844)),
+          child: AzkarListScreen(
+            categoryName: "أذكار الصباح",
+            azkarList: sampleAzkar,
+            primary: const Color(0xFF2D7A5F),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text("晨间赞词"), findsOneWidget);
+    expect(find.text("赞主清净，并感赞他。"), findsOneWidget);
+    expect(find.text("真主至大。"), findsOneWidget);
+
+    // Search narrows down to matching item
+    await tester.enterText(find.byType(TextField), "真主至大");
+    await tester.pumpAndSettle();
+    expect(find.text("赞主清净，并感赞他。"), findsNothing);
+    expect(find.text("真主至大。"), findsOneWidget);
+
+    // Clear search and tap 2nd item -> opens pure single-item detail screen
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("真主至大。"));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(AzkarDetailScreen), findsOneWidget);
+    expect(find.byType(PageView), findsNothing);
+    expect(find.byIcon(Icons.arrow_forward_rounded), findsNothing);
+    expect(find.textContaining("第 1 / 1"), findsNothing);
+    expect(find.text("真主至大。"), findsOneWidget);
+
+    // Completing the single item stays on the same screen in 已完成 state
+    await tester.tap(find.text("点击完成（1 遍）"));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(find.byType(AzkarDetailScreen), findsOneWidget);
+    expect(find.text("已完成"), findsWidgets);
   });
 }

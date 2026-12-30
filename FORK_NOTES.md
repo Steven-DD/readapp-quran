@@ -51,6 +51,26 @@
 - **默认经注仍是萨阿德**：老设备上 `selected_tafsir_list` 已存在（早期自动写入萨阿德），"key 不存在才自动选择"的逻辑不会覆盖。新增迁移 v2（flag `preinstalled_zh_tafsir_default_v2`）：中文界面且选中列表含萨阿德默认、不含中文注解时，将《古兰经简明注解》插到首位（萨阿德保留可选）。
 - **经注丢失/标点错乱**：QUL 中文经注值结构为 `{"text": ...}`，而 mushaf 内嵌经注面板读 `["t"]`（全屏阅读器读 `["text"]`）→ 内嵌面板为空。清洗工具 `tools/clean_zh_tafsir.dart`：转双键格式 `{"t":..., "text":...}`；去除每节开头的分句残留顿号；孤立引号清理；半角标点邻接中文时转全角（数字间的半角逗号保留）。6236 节全覆盖，可疑标记清零。
 
+## 0t. 响应式多尺寸桌面小组件、4-Tab 主架构与 Stitch 美学升级（阶段 1 + 阶段 2）
+
+依据 Stitch 项目（`古兰经诵读 — 整体美学升级与响应式小组件`）`DESIGN.md` 完成零新增依赖改造：
+
+- **轻量动效与可视化原语**：新增 `lib/src/theme/app_motion.dart`（`Spatial / Effects` 物理弹簧令牌与 `disableAnimations` 无障碍自动降级）、`lib/src/widget/components/solar_arc_painter.dart`（270° 圆环与 180° 天穹太阳时光弧，供 App 拜功页与桌面小组件共用）及 `lib/src/widget/components/rolling_number_text.dart`（等宽数字纵向滚轮）。
+- **多尺寸响应式桌面小组件（阶段 1）**：
+  - `widget_design_tokens.dart` 新增 `浅色宣纸` (`warm_paper`) / `深色曜石` (`obsidian_gold`) / `跟随系统` (`auto_system`)（保留原 12 套经典配色）、`fullBleed` 无双层圆角渲染、`半透明通透`、`随礼拜时段微变光晕` 与同心圆角计算。
+  - 新增 `responsive_prayer_widget_design.dart`（`1×1 / 2×2 / 4×2 / 4×4`）、`responsive_ayah_widget_design.dart`（`2×1 / 2×2 / 4×2 / 4×4`，底部 `换一节 / 打开诵读` 双热区）及 `responsive_zekr_widget_design.dart`（`1×1 / 2×1 / 2×2`）。
+  - `ayah_of_the_day_service.dart` 支持多桶位图渲染、`auto_system` 双套昼夜图、朝向角度/开斋时刻计算及 `refresh_ayah` 后台回调（`HomeWidget.registerInteractivityCallback`）。
+  - Android 侧升级 `WidgetBitmapHelper.kt` 与全部 5 个 `*WidgetProvider.kt`，接入 Android 12+ `RemoteViews(Map<SizeF, RemoteViews>)`（低版本 `onAppWidgetOptionsChanged` 兜底 + 紧 IPC 机型回退）、`@android:dimen/system_app_widget_background_radius` 系统圆角剪裁、`widget_image_dual_action.xml` 双热区及 `HomeWidgetBackgroundReceiver`。
+  - 重构 `home_widget_studio_screen.dart` 为带实时壁纸预览台与平滑断点形变预览的小组件工坊。
+- **4-Tab 主架构与整体美学升级（阶段 2）**：
+  - `app_colors.dart` 升级为暖宣纸 `#FFF9EF` + 静谧鼠尾草绿 `#244636`（浅色）与深暖曜石 `#15130E` + 柔鼠尾草 `#A9CFB9` + 暖金 `#E9C17B`（深色）。
+  - 新增 `main_shell_screen.dart`（`诵读 / 礼拜 / 赞词 / 设置`，`IndexedStack` 状态保活 + 抄本沉浸时顶/浮/底三栏同步收起）及扁平细线按频排序的 `settings_hub_screen.dart`（收拢原侧边抽屉全部 13 项功能 + 播放列表快捷入口），`main.dart` 默认入口切换至 `MainShellScreen`。
+  - `time_list_of_prayers.dart` 顶部卡片升级为 `SolarArcWidget` + `RollingNumberText` 倒计时；`azkar_categories_screen.dart` 与 `azkar_detail_screen.dart` 对齐新色板与紧凑计数条动效。
+- **审阅修复**：
+  - `WidgetBitmapHelper.kt` 启动意图改为 `HomeWidgetLaunchIntent.HOME_WIDGET_LAUNCH_ACTION`（含 API 34+ 后台启动选项），确保点击小组件能准确触发 `home_widget` 深链。
+  - 移除 `main.dart` 中重复的 `_setupHomeWidgetDeepLinks()`，统一收口至 `MainShellScreen`（先 `popUntil(isFirst)` 再切 Tab / 跳经文）。
+  - 移除 `settings_hub_screen.dart` 硬编码版本号并透传 `PrayerTimePage.bottomNavInset` 至 `TimeListOfPrayers`。
+
 ## 0s. 全量资源镜像上 Hugging Face 与 APK 瘦身
 
 - **公开资源仓库统一收口**（[DingAI/readapp-quran-assets](https://huggingface.co/datasets/DingAI/readapp-quran-assets)，CN 镜像 [hf-mirror.com](https://hf-mirror.com/datasets/DingAI/readapp-quran-assets)）：

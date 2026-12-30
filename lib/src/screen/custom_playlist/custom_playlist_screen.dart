@@ -1,6 +1,7 @@
 import "package:al_furkan/src/core/audio/cubit/custom_playlist_cubit.dart";
 import "package:al_furkan/src/core/audio/cubit/segmented_quran_reciter_cubit.dart";
 import "package:al_furkan/src/core/audio/player/audio_player_manager.dart";
+import "package:al_furkan/src/theme/app_colors.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
 import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -19,10 +20,11 @@ class CustomPlaylistScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = context.read<ThemeCubit>().state.primary;
-    final bg = isDark ? const Color(0xFF212529) : const Color(0xFFF7F1E6);
-    final surface = isDark ? const Color(0xFF343A40) : const Color(0xFFF5EBE0);
-    final text = isDark ? const Color(0xFFF8F9FA) : const Color(0xFF212529);
-    final sub = isDark ? const Color(0xFFADB5BD) : const Color(0xFF495057);
+    final bg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
+    final surface = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final text = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final sub =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
 
     return Directionality(
       textDirection: UiL10n.rtl(context),

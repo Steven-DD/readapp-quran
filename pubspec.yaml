@@ -1,6 +1,6 @@
 name: al_furkan
 description: "古兰经诵读 (ReadApp Quran) — 免费、无广告、离线优先的中文古兰经学习与诵读应用。"
-version: 0.1.0-rc.1+1
+version: 0.5.0+8050
 publish_to: none
 
 environment:
@@ -138,6 +138,7 @@ flutter:
     - assets/img/noon_forbidden_time.png
     - assets/img/sunset_forbidden_time.png
     - assets/wahy/json/azkar.json
+    - assets/wahy/json/hadith_starter_zh.json
     - assets/wahy/preinstalled/
     - assets/quran_script/
     - assets/meta_data/
@@ -168,6 +169,10 @@ flutter:
     - family: me_quran_volt_newmet
       fonts:
         - asset: assets/fonts/Quran/me_quran_volt_newmet.ttf
+
+    - family: Amiri-Regular
+      fonts:
+        - asset: assets/fonts/App/Amiri-Regular.ttf
 
     - family: NotoSans
       fonts:

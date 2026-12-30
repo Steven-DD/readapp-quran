@@ -45,10 +45,6 @@ class ApisUrls {
   static const String fallbackMutashabihat =
       "${cdnGitHub}Waqar144/Quran_Mutashabihat_Data/master/mutashabiha_data.json";
 
-  /// Transliteration fallback (risan/quran-json)
-  static const String fallbackTransliteration =
-      "${cdnGitHub}risan/quran-json/main/dist/quran_transliteration.json";
-
   /// Candidate URLs for any relative catalog resource path:
   /// `[hf-mirror, huggingface, vercel, render]`.
   static List<String> candidateResourceUrls(String relativePath) {
@@ -66,13 +62,6 @@ class ApisUrls {
         "${hfMirrorResourcesBase}fallbacks/mutashabiha_data.json",
         "${hfOriginResourcesBase}fallbacks/mutashabiha_data.json",
         fallbackMutashabihat,
-      ];
-
-  /// Candidate URLs for Transliteration plain-JSON fallback.
-  static List<String> get candidateFallbackTransliterationUrls => <String>[
-        "${hfMirrorResourcesBase}fallbacks/quran_transliteration.json",
-        "${hfOriginResourcesBase}fallbacks/quran_transliteration.json",
-        fallbackTransliteration,
       ];
 
   /// Candidate URLs for WordInfo zip archives (`word_qeraat.zip`, etc.).

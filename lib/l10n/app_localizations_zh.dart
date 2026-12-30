@@ -19,12 +19,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String tafsirNotAvailable(String ayahKey) {
-    return '$ayahKey 的塔夫西尔不可用';
+    return '$ayahKey 暂无经注';
   }
 
   @override
   String tafsirFoundAt(String anotherAyahLinkKey) {
-    return '塔夫西尔可在：$anotherAyahLinkKey';
+    return '相关经注见：$anotherAyahLinkKey';
   }
 
   @override
@@ -33,16 +33,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get hizb => '希兹布';
+  String get hizb => '段';
 
   @override
-  String get juz => '朱兹';
+  String get juz => '卷';
 
   @override
   String get page => '页';
 
   @override
-  String get ruku => '鲁库';
+  String get ruku => '节段';
 
   @override
   String get languageSettings => '语言设置';
@@ -82,16 +82,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get selectTranslationBook => '选择翻译书籍...';
 
   @override
-  String get quranTafsirLanguage => '古兰经塔夫西尔语言';
+  String get quranTafsirLanguage => '经注语言';
 
   @override
-  String get selectTafsirLanguage => '选择塔夫西尔语言...';
+  String get selectTafsirLanguage => '选择经注语言...';
 
   @override
-  String get quranTafsirBook => '古兰经塔夫西尔书籍';
+  String get quranTafsirBook => '经注书籍';
 
   @override
-  String get selectTafsirBook => '选择塔夫西尔书籍...';
+  String get selectTafsirBook => '选择经注书籍...';
 
   @override
   String get quranScriptAndStyle => '古兰经字体与风格';
@@ -123,7 +123,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get footnote => '脚注';
 
   @override
-  String get tafsir => '塔夫西尔';
+  String get tafsir => '经注';
 
   @override
   String get wordByWord => '逐字';
@@ -219,7 +219,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playFromSelectedAyah => '从选中的经节播放';
 
   @override
-  String get toTafsir => '到塔夫西尔';
+  String get toTafsir => '前往经注';
 
   @override
   String get selectAyah => '选择经节';
@@ -249,7 +249,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quranLineHeight => '古兰经行高';
 
   @override
-  String get translationAndTafsirFontSize => '翻译与塔夫西尔字体大小';
+  String get translationAndTafsirFontSize => '译注字号';
 
   @override
   String get quranAyah => '古兰经经节';
@@ -388,10 +388,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get getPrayerTimesAndQibla => '获取礼拜时间和克尔白方向';
+  String get getPrayerTimesAndQibla => '获取拜功时间与礼拜朝向';
 
   @override
-  String get getPrayerTimesAndQiblaDescription => '为任何给定位置计算礼拜时间和克尔白方向。';
+  String get getPrayerTimesAndQiblaDescription => '为指定位置计算拜功时间与礼拜朝向。';
 
   @override
   String get getFromGPS => '从 GPS 获取';
@@ -487,11 +487,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reset => '重置';
 
   @override
-  String get shareAppSubject => '看看这个古兰经应用！';
+  String get shareAppSubject => '推荐一款《古兰经》诵读应用';
 
   @override
   String shareAppBody(String appLink) {
-    return '阿萨拉姆阿拉伊库姆！看看这个古兰经应用，用于日常阅读和反思。它帮助与安拉的话语连接。在此下载：$appLink';
+    return '愿主赐你平安！推荐这款《古兰经》诵读应用，适合日常诵读与参悟，助你常伴经典。点击下载：$appLink';
   }
 
   @override
@@ -504,7 +504,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get prayer => '礼拜';
 
   @override
-  String get qibla => '克尔白';
+  String get qibla => '朝向';
 
   @override
   String get audio => '音频';
@@ -525,14 +525,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get emptyNoteCollection => '此笔记集合为空。\n添加一些笔记以在此处查看。';
 
   @override
-  String get emptyPinnedCollection => '尚未固定经节到此集合。\n固定经节以在此处查看。';
+  String get emptyPinnedCollection => '此收藏夹暂无置顶经文。\n置顶经文后将在此显示。';
 
   @override
   String get noContentAvailable => '无可用内容。';
 
   @override
   String failedToLoadCollections(String error) {
-    return '加载集合失败：$error';
+    return '加载收藏夹失败：$error';
   }
 
   @override
@@ -550,7 +550,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String pinnedItemsCount(int count) {
-    return '$count 个固定项';
+    return '$count 条置顶';
   }
 
   @override
@@ -587,7 +587,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get save => '保存';
 
   @override
-  String get collectionNameCannotBeEmpty => '集合名称不能为空。';
+  String get collectionNameCannotBeEmpty => '收藏夹名称不能为空。';
 
   @override
   String get addedNewCollection => '添加新集合';
@@ -634,7 +634,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wordByWordTranslation => '逐字翻译：';
 
   @override
-  String get tafsirButton => '塔夫西尔';
+  String get tafsirButton => '经注';
 
   @override
   String get shareButton => '分享';
@@ -649,13 +649,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shareAsText => '作为文本分享';
 
   @override
-  String get copiedWithTafsir => '已复制带塔夫西尔';
+  String get copiedWithTafsir => '已连同经注复制';
 
   @override
   String get shareAsImage => '作为图像分享';
 
   @override
-  String get shareWithTafsir => '带塔夫西尔分享';
+  String get shareWithTafsir => '连同经注分享';
 
   @override
   String get notFound => '未找到';
@@ -673,7 +673,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addNote => '添加笔记';
 
   @override
-  String get writeCollectionName => '写入集合名称...';
+  String get writeCollectionName => '请输入收藏夹名称...';
 
   @override
   String get noCollectionsYetAddANewOne => '尚未有集合。添加一个新的！';
@@ -792,15 +792,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutAlQuran => '关于古兰经';
 
   @override
-  String get appFullName => '古兰经（塔夫西尔、礼拜、克尔白、音频）';
+  String get appFullName => '古兰经诵读（经注、礼拜、朝向、诵读）';
 
   @override
   String get appDescription =>
-      '一款全面的伊斯兰应用，支持 Android、iOS、MacOS、Web、Linux 和 Windows，提供古兰经阅读带塔夫西尔和多种翻译（包括逐字）、全球礼拜时间带通知、克尔白罗盘，以及同步逐字音频朗诵。';
+      '一款跨平台《古兰经》应用，支持 Android、iOS、macOS、Web、Linux 和 Windows，提供经文诵读、经注与多语言译注、全球拜功时间提醒、朝向罗盘及同步逐词朗诵。';
 
   @override
   String get dataSourcesNote =>
-      '注意：古兰经文本、塔夫西尔、翻译和音频资源来源于 Quran.com、Everyayah.com 和其他验证的开源。';
+      '说明：经文、经注、译本与音频来源于 Quran.com、Everyayah.com 等公开权威开源资源。';
 
   @override
   String get adFreePromise => '此应用是为寻求安拉喜悦而构建。因此，它现在和永远完全无广告。';
@@ -818,17 +818,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get prayerTimesDescription => '使用各种计算方法为全球任何位置提供准确的礼拜时间。设置带宣礼通知的提醒。';
 
   @override
-  String get qiblaDirectionTitle => '克尔白方向';
+  String get qiblaDirectionTitle => '礼拜朝向';
 
   @override
-  String get qiblaDirectionDescription => '使用清晰准确的罗盘视图轻松找到克尔白方向。';
+  String get qiblaDirectionDescription => '通过清晰准确的罗盘指引，轻松确定礼拜朝向。';
 
   @override
-  String get translationTafsirTitle => '古兰经翻译与塔夫西尔';
+  String get translationTafsirTitle => '《古兰经》译本与经注';
 
   @override
   String get translationTafsirDescription =>
-      '访问 120+ 翻译书籍（包括逐字）支持 69 种语言，以及 30+ 塔夫西尔书籍。';
+      '收录 120 余种译本（含逐词对照），覆盖 69 种语言，以及 30 余部经注。';
 
   @override
   String get wordByWordAudioTitle => '逐字音频与高亮';
@@ -910,7 +910,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get reliableQuranDataDescription =>
-      '古兰经文本、翻译、塔夫西尔和音频来源于验证的开放 API 和数据库，如 Quran.com 和 Everyayah.com。';
+      '经文、译本、经注与音频来源于 Quran.com、Everyayah.com 等经核验的开放数据资源。';
 
   @override
   String get prayerTimeEngineTitle => '礼拜时间引擎';
@@ -1080,7 +1080,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get areYouSure => '您确定吗？';
 
   @override
-  String get checkYourInternetConnection => '检查您的互联网连接。';
+  String get checkYourInternetConnection => '请检查网络连接。';
 
   @override
   String audioDownloadAlert(int requiredDownload, int totalVersesCount) {
@@ -1124,10 +1124,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get iftarStart => '开斋时间';
 
   @override
-  String get tahajjudStart => '夜间祷告开始';
+  String get tahajjudStart => '夜间拜开始';
 
   @override
-  String get tahajjud => '夜间祷告';
+  String get tahajjud => '夜间拜（太罕朱德）';
 
   @override
   String get dhuha => '杜哈';

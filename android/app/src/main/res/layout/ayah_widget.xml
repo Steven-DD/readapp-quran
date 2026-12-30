@@ -3,14 +3,15 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/widget_rounded_bg"
+    android:clipToOutline="true"
     android:padding="0dp">
 
     <ImageView
         android:id="@+id/ayah_image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:adjustViewBounds="true"
-        android:scaleType="fitCenter"
+        android:scaleType="centerCrop"
         android:contentDescription="@string/widget_ayah_label" />
 
 </FrameLayout>

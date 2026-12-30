@@ -17,7 +17,7 @@
         android:includeFontPadding="false"
         android:maxLines="1"
         android:text="下一拜"
-        android:textColor="#38BDF8"
+        android:textColor="#244636"
         android:textSize="9.5sp"
         android:textStyle="bold" />
 
@@ -28,7 +28,7 @@
         android:includeFontPadding="false"
         android:maxLines="1"
         android:text="晡礼"
-        android:textColor="#F8FAFC"
+        android:textColor="#1D1B16"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -39,7 +39,7 @@
         android:includeFontPadding="false"
         android:maxLines="1"
         android:text="15:30"
-        android:textColor="#38BDF8"
+        android:textColor="#244636"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -51,7 +51,7 @@
         android:includeFontPadding="false"
         android:maxLines="1"
         android:text="还有 1 小时 25 分"
-        android:textColor="#94A3B8"
+        android:textColor="#414944"
         android:textSize="8.5sp" />
 
 </LinearLayout>

@@ -6,11 +6,10 @@ import 'package:al_furkan/src/resources/quran_resources/meaning_of_surah.dart';
 import 'package:al_furkan/src/screen/prayer_time/models/calculation_method_enum.dart';
 import 'package:al_furkan/src/screen/prayer_time/models/prayer_enum.dart';
 import 'package:al_furkan/src/screen/prayer_time/prayer_time_extensions.dart';
-import 'package:al_furkan/src/screen/settings/widgets/ayah_study_widget_design.dart';
-import 'package:al_furkan/src/screen/settings/widgets/next_prayer_widget_design.dart';
-import 'package:al_furkan/src/screen/settings/widgets/prayer_widget_design.dart';
-import 'package:al_furkan/src/screen/settings/widgets/premium_widget_design.dart';
-import 'package:al_furkan/src/screen/settings/widgets/zekr_mini_widget_design.dart';
+import 'package:al_furkan/src/screen/settings/widgets/responsive_ayah_widget_design.dart';
+import 'package:al_furkan/src/screen/settings/widgets/responsive_prayer_widget_design.dart';
+import 'package:al_furkan/src/screen/settings/widgets/responsive_zekr_widget_design.dart';
+import 'package:al_furkan/src/screen/settings/widgets/widget_design_tokens.dart';
 import 'package:al_furkan/src/utils/quran_resources/preinstalled_translations.dart';
 import 'package:al_furkan/src/utils/quran_resources/quran_tafsir_function.dart';
 import 'package:al_furkan/src/utils/quran_resources/quran_translation_function.dart';
@@ -57,6 +56,28 @@ void ayahWidgetCallbackDispatcher() {
     }
     return Future.value(true);
   });
+}
+
+/// Handles background taps from interactive home-screen widget buttons
+/// (e.g., `换一节` hotspot on the 4×4 Daily Ayah Study widget).
+@pragma('vm:entry-point')
+Future<void> ayahWidgetInteractivityCallback(Uri? uri) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    if (!Hive.isBoxOpen("user")) {
+      final dir = await getApplicationDocumentsDirectory();
+      Hive.init(dir.path);
+      await Hive.openBox("user");
+    }
+    if (uri?.queryParameters['action'] == 'refresh_ayah') {
+      await AyahOfTheDayService.updateWidget(
+        forceRefresh: true,
+        ignoreCustomVerse: true,
+      );
+    }
+  } catch (e) {
+    debugPrint("Widget interactivity callback failed: $e");
+  }
 }
 
 class AyahOfTheDayService {
@@ -307,6 +328,10 @@ class AyahOfTheDayService {
   }
 
   static Future<void> setupBackgroundUpdates() async {
+    await HomeWidget.setAppGroupId(appGroupId);
+    await HomeWidget.registerInteractivityCallback(
+      ayahWidgetInteractivityCallback,
+    );
     await Workmanager().initialize(
       ayahWidgetCallbackDispatcher,
     );
@@ -475,6 +500,21 @@ class AyahOfTheDayService {
         }
       }
 
+      String? locationLabel;
+      try {
+        final locLabelRaw = (locJson["city"] ?? locJson["name"] ?? locJson["label"])
+            ?.toString()
+            .trim();
+        if (locLabelRaw != null && locLabelRaw.isNotEmpty) {
+          locationLabel = locLabelRaw;
+        }
+      } catch (_) {}
+
+      double? qiblaDegrees;
+      try {
+        qiblaDegrees = Qibla.qibla(coordinates);
+      } catch (_) {}
+
       return {
         "times": formattedTimes,
         "timesByKey": timesByKey,
@@ -482,11 +522,15 @@ class AyahOfTheDayService {
         "nextTime": nextTimeStr,
         "nextKey": nextKey,
         "currentName": prayerNames[currentPrayer] ?? prayerNames[Prayer.isha]!,
+        "currentKey": _prayerKeyOf(currentPrayer),
         "currentTime": formatTime(currentDateTime),
         "progress": progress,
         "remainingMinutes": remainingMinutes,
         "passedKeys": passedKeys,
         "hijriDate": formatHijriDateStatic(),
+        "qiblaDegrees": qiblaDegrees,
+        "iftarTime": timesByKey["maghrib"],
+        "locationLabel": locationLabel,
       };
     } catch (e) {
       debugPrint("Failed to load or parse location for adhan: $e");
@@ -494,7 +538,10 @@ class AyahOfTheDayService {
     }
   }
 
-  static Future<void> updateWidget({bool forceRefresh = false}) async {
+  static Future<void> updateWidget({
+    bool forceRefresh = false,
+    bool ignoreCustomVerse = false,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     final savedLang = prefs.getString("selectedLanguageCode");
     UiL10n.zhEnabled = savedLang == null ? true : savedLang == "zh";
@@ -502,21 +549,14 @@ class AyahOfTheDayService {
     await HomeWidget.setAppGroupId(appGroupId);
     final box = Hive.box("user");
 
-    final contentType =
-        box.get("widget_content_type", defaultValue: "quran") as String;
-    final widgetTheme =
-        box.get("widget_theme", defaultValue: "midnight_ocean") as String;
-    final widgetStyle =
-        box.get("widget_visual_style", defaultValue: "ios_editorial") as String;
-    final widgetStudyMode =
-        box.get("widget_study_mode", defaultValue: "translation") as String;
-    final widgetFontFamily =
-        box.get("widget_font_family", defaultValue: "") as String;
-    final String widgetPrayerMode =
-        box.get("widget_prayer_mode", defaultValue: "all") as String;
+    final prayerCfg = WidgetFamilyConfig.loadFromBox(box, WidgetFamily.prayer);
+    final ayahCfg = WidgetFamilyConfig.loadFromBox(box, WidgetFamily.ayah);
+    final zekrCfg = WidgetFamilyConfig.loadFromBox(box, WidgetFamily.zekr);
 
-    final customSurah = box.get("widget_custom_surah") as int?;
-    final customVerse = box.get("widget_custom_verse") as int?;
+    final customSurah =
+        ignoreCustomVerse ? null : box.get("widget_custom_surah") as int?;
+    final customVerse =
+        ignoreCustomVerse ? null : box.get("widget_custom_verse") as int?;
     final frequencyMinutes =
         box.get("widget_update_frequency_minutes", defaultValue: 1440) as int;
     final lastTimeStr = box.get("widget_last_update_time") as String?;
@@ -547,8 +587,8 @@ class AyahOfTheDayService {
       }
     }
 
-    // Ensure we always have a valid surah/verse for the study widget.
-    int? pickSurah() {
+    // Always pick a valid Quran surah/verse independently for Ayah widgets.
+    if (surah == null || verse == null) {
       final category =
           box.get("widget_ayah_category", defaultValue: "random") as String;
       if (category != "random" && _categoryAyahs.containsKey(category)) {
@@ -558,79 +598,56 @@ class AyahOfTheDayService {
         verse = int.tryParse(parts[1]);
       } else {
         surah = Random().nextInt(114) + 1;
-        verse = Random().nextInt(getVerseCount(surah!)) + 1;
+        verse = Random().nextInt(getVerseCount(surah)) + 1;
       }
       box.put("widget_last_update_time", DateTime.now().toIso8601String());
-      return surah;
     }
 
-    String contentText = "";
-    String contentReference = "";
-    int studySurah;
-    int studyVerse;
-
-    if (contentType == "azkar") {
-      final azkarCategory =
-          box.get("widget_azkar_category", defaultValue: "random") as String;
-      final zekrData = await _getRandomZekr(category: azkarCategory);
-      if (zekrData != null) {
-        contentText = zekrData['text']!;
-        final count = zekrData['count']!;
-        final countStr = UiL10n.zhEnabled ? count : _toArabicDigits(count);
-        contentReference = count != "1"
-            ? UiL10n.fmtStatic(
-                "{ref} ({count} مرات)",
-                {"ref": zekrData['reference']!, "count": countStr},
-              )
-            : zekrData['reference']!;
-      } else {
-        contentText = UiL10n.tStatic("سبحان الله وبحمده، سبحان الله العظيم");
-        contentReference = UiL10n.tStatic("ذكر عشوائي");
-      }
-
-      if (surah == null || verse == null) {
-        pickSurah();
-      }
-      studySurah = surah ?? 55;
-      studyVerse = verse ?? 13;
-    } else {
-      if (surah == null || verse == null) {
-        pickSurah();
-      }
-      studySurah = surah!;
-      studyVerse = verse!;
-      contentText = formatAyahTextForWidget(
-        getVerse(studySurah, studyVerse, verseEndSymbol: false),
-      );
-      contentReference = buildWidgetSurahName(studySurah, studyVerse);
-    }
-
+    final int studySurah = surah ?? 55;
+    final int studyVerse = verse ?? 13;
     final studyAyahText = formatAyahTextForWidget(
       getVerse(studySurah, studyVerse, verseEndSymbol: false),
     );
     final studySurahName = buildWidgetSurahName(studySurah, studyVerse);
     final studySnippet = await loadAyahStudyData(studySurah, studyVerse);
+
+    // Always fetch a Zekr independently for Zekr widgets.
+    final azkarCategory =
+        box.get("widget_azkar_category", defaultValue: "random") as String;
+    final zekrData = await _getRandomZekr(category: azkarCategory);
+    final String zekrText;
+    final String zekrTranslation;
+    final String zekrReference;
+    final String zekrCountLabel;
+    if (zekrData != null) {
+      zekrText = zekrData['text']!;
+      zekrTranslation = zekrData['translation'] ?? "";
+      final count = zekrData['count']!;
+      final countStr = UiL10n.zhEnabled ? count : _toArabicDigits(count);
+      zekrCountLabel = UiL10n.zhEnabled
+          ? (count == "1" ? "每日赞词" : "$countStr 遍")
+          : (count == "1" ? "مرة" : "$countStr مرات");
+      zekrReference = zekrData['reference']!;
+    } else {
+      zekrText = UiL10n.tStatic("سبحان الله وبحمده، سبحان الله العظيم");
+      zekrTranslation = UiL10n.zhEnabled ? "赞颂安拉超绝万物，并赞美他" : "";
+      zekrReference = UiL10n.tStatic("ذكر عشوائي");
+      zekrCountLabel = UiL10n.zhEnabled ? "每日赞词" : "ذكر";
+    }
+
     final hijriDateStr = formatHijriDateStatic();
 
     await HomeWidget.saveWidgetData<String>('ayah_key', "$studySurah:$studyVerse");
 
-    // Deep Links for all 5 widgets
+    // Clean, unambiguous deep links for all 5 widgets
     final ayahDeepLink =
         'alfurkan://widget?action=jump_to_ayah&surah=$studySurah&verse=$studyVerse';
-    if (contentType == "azkar") {
-      await HomeWidget.saveWidgetData<String>(
-        'ayah_url',
-        'alfurkan://widget?action=open_azkar',
-      );
-      await HomeWidget.saveWidgetData<String>(
-        'word_url',
-        'alfurkan://widget?action=open_azkar',
-      );
-    } else {
-      await HomeWidget.saveWidgetData<String>('ayah_url', ayahDeepLink);
-      await HomeWidget.saveWidgetData<String>('word_url', ayahDeepLink);
-    }
+    await HomeWidget.saveWidgetData<String>('ayah_url', ayahDeepLink);
     await HomeWidget.saveWidgetData<String>('ayah_study_url', ayahDeepLink);
+    await HomeWidget.saveWidgetData<String>(
+      'word_url',
+      'alfurkan://widget?action=open_azkar',
+    );
     await HomeWidget.saveWidgetData<String>(
       'prayer_url',
       'alfurkan://widget?action=open_prayer',
@@ -640,16 +657,20 @@ class AyahOfTheDayService {
       'alfurkan://widget?action=open_prayer',
     );
 
-    // Prayer times calculation (always computed for dedicated NextPrayer widget)
+    // Prayer times calculation (always computed for Prayer & phase glow)
     Map<String, String>? prayerTimes;
     String? nextPrayerName;
     String? nextPrayerTime;
     String? nextPrayerKey;
     String? currentPrayerName;
+    String? currentPrayerKey;
     String? currentPrayerTime;
     double prayerProgress = 0.0;
     int? remainingMinutes;
     Set<String>? passedKeys;
+    double? qiblaDegrees;
+    String? iftarTime;
+    String? locationLabel;
 
     final prayerMap = await _calculatePrayerTimes();
     if (prayerMap.isNotEmpty) {
@@ -658,128 +679,235 @@ class AyahOfTheDayService {
       nextPrayerTime = prayerMap["nextTime"] as String?;
       nextPrayerKey = prayerMap["nextKey"] as String?;
       currentPrayerName = prayerMap["currentName"] as String?;
+      currentPrayerKey = prayerMap["currentKey"] as String?;
       currentPrayerTime = prayerMap["currentTime"] as String?;
       prayerProgress = (prayerMap["progress"] as double?) ?? 0.0;
       remainingMinutes = prayerMap["remainingMinutes"] as int?;
       passedKeys = prayerMap["passedKeys"] as Set<String>?;
+      qiblaDegrees = prayerMap["qiblaDegrees"] as double?;
+      iftarTime = prayerMap["iftarTime"] as String?;
+      locationLabel = prayerMap["locationLabel"] as String?;
     }
 
-    final bool isDarkTheme = PremiumWidgetDesign.themeById(widgetTheme).isDark;
-    final double fontSizeMultiplier =
-        (box.get("widget_font_size", defaultValue: 1.0) as num).toDouble();
+    final bool prayerIsAuto =
+        prayerCfg.themeId == WidgetDesignTokens.autoSystemThemeId;
+    final bool ayahIsAuto =
+        ayahCfg.themeId == WidgetDesignTokens.autoSystemThemeId;
+    final bool zekrIsAuto =
+        zekrCfg.themeId == WidgetDesignTokens.autoSystemThemeId;
+    await HomeWidget.saveWidgetData<bool>(
+      WidgetFamily.prayer.autoThemeDataKey,
+      prayerIsAuto,
+    );
+    await HomeWidget.saveWidgetData<bool>(
+      WidgetFamily.ayah.autoThemeDataKey,
+      ayahIsAuto,
+    );
+    await HomeWidget.saveWidgetData<bool>(
+      WidgetFamily.zekr.autoThemeDataKey,
+      zekrIsAuto,
+    );
+    await HomeWidget.saveWidgetData<bool>(
+      'widget_is_auto_theme',
+      prayerIsAuto,
+    );
 
-    debugPrint("Background Fetch: Rendering 5 widget images...");
-
-    // 1. Daily Ayah / Zekr Widget
-    try {
-      await HomeWidget.renderFlutterWidget(
-        PremiumWidgetDesign(
-          ayahText: contentText,
-          surahName: contentReference,
-          themeId: widgetTheme,
-          styleId: widgetStyle,
-          fontFamily: widgetFontFamily,
-          contentType: contentType,
-          fontSizeMultiplier: fontSizeMultiplier,
-          hijriDate: hijriDateStr,
-        ),
-        logicalSize: PremiumWidgetDesign.canvasSize,
-        pixelRatio: 1.0,
-        key: 'ayah_image',
-      );
-    } catch (e) {
-      debugPrint("Error rendering PremiumWidgetDesign: $e");
+    Future<void> renderPrayerSet({
+      required bool darkVariant,
+      required String suffix,
+      required bool writeLegacyAliases,
+    }) async {
+      for (final bucket in const [
+        WidgetSizeBucket.s1x1,
+        WidgetSizeBucket.s2x2,
+        WidgetSizeBucket.s4x2,
+        WidgetSizeBucket.s4x4,
+      ]) {
+        try {
+          final key = 'prayer_img_${bucket.keySuffix}$suffix';
+          await HomeWidget.renderFlutterWidget(
+            ResponsivePrayerWidgetDesign(
+              bucket: bucket,
+              themeId: prayerCfg.themeId,
+              styleId: prayerCfg.styleId,
+              systemDark: darkVariant,
+              fullBleed: true,
+              translucent: prayerCfg.translucent,
+              phaseGlow: prayerCfg.phaseGlow,
+              prayerTimes: prayerTimes,
+              nextPrayerName: nextPrayerName,
+              nextPrayerTime: nextPrayerTime,
+              nextPrayerKey: nextPrayerKey,
+              currentPrayerName: currentPrayerName,
+              currentPrayerKey: currentPrayerKey,
+              currentPrayerTime: currentPrayerTime,
+              progress: prayerProgress,
+              remainingMinutes: remainingMinutes,
+              hijriDate: hijriDateStr,
+              locationLabel: locationLabel,
+              qiblaDegrees: qiblaDegrees,
+              iftarTime: iftarTime,
+              passedPrayerKeys: passedKeys,
+            ),
+            logicalSize: bucket.canvasSize,
+            pixelRatio: 1.5,
+            key: key,
+          );
+          if (writeLegacyAliases && bucket == WidgetSizeBucket.s4x2) {
+            final path = await HomeWidget.getWidgetData<String>(key);
+            if (path != null) {
+              await HomeWidget.saveWidgetData<String>('prayer_image', path);
+            }
+          }
+          if (writeLegacyAliases && bucket == WidgetSizeBucket.s2x2) {
+            final path = await HomeWidget.getWidgetData<String>(key);
+            if (path != null) {
+              await HomeWidget.saveWidgetData<String>('next_prayer_image', path);
+            }
+          }
+        } catch (e) {
+          debugPrint("Error rendering Prayer ${bucket.keySuffix}$suffix: $e");
+        }
+      }
     }
 
-    // 2. Daily Ayah + Translation / Tafsir Study Widget
-    try {
-      await HomeWidget.renderFlutterWidget(
-        AyahStudyWidgetDesign(
-          ayahText: studyAyahText,
-          surahName: studySurahName,
-          translationText: studySnippet.translation,
-          translationSource: studySnippet.translationSource,
-          tafsirText: studySnippet.tafsir,
-          tafsirSource: studySnippet.tafsirSource,
-          studyMode: widgetStudyMode,
-          fontFamily: widgetFontFamily,
-          themeId: widgetTheme,
-          styleId: widgetStyle,
-          fontSizeMultiplier: fontSizeMultiplier,
-        ),
-        logicalSize: AyahStudyWidgetDesign.canvasSize,
-        pixelRatio: 1.0,
-        key: 'ayah_study_image',
-      );
-    } catch (e) {
-      debugPrint("Error rendering AyahStudyWidgetDesign: $e");
+    Future<void> renderAyahSet({
+      required bool darkVariant,
+      required String suffix,
+      required bool writeLegacyAliases,
+    }) async {
+      for (final bucket in const [
+        WidgetSizeBucket.s2x1,
+        WidgetSizeBucket.s2x2,
+        WidgetSizeBucket.s4x2,
+        WidgetSizeBucket.s4x4,
+      ]) {
+        try {
+          final key = 'ayah_img_${bucket.keySuffix}$suffix';
+          await HomeWidget.renderFlutterWidget(
+            ResponsiveAyahWidgetDesign(
+              bucket: bucket,
+              themeId: ayahCfg.themeId,
+              styleId: ayahCfg.styleId,
+              systemDark: darkVariant,
+              fullBleed: true,
+              translucent: ayahCfg.translucent,
+              phaseGlow: ayahCfg.phaseGlow,
+              currentPrayerKey: currentPrayerKey ?? nextPrayerKey,
+              ayahText: studyAyahText,
+              surahName: studySurahName,
+              translationText: studySnippet.translation,
+              translationSource: studySnippet.translationSource,
+              tafsirText: studySnippet.tafsir,
+              tafsirSource: studySnippet.tafsirSource,
+              studyMode: ayahCfg.studyMode,
+              contentType: "quran",
+              fontFamily: ayahCfg.fontFamily,
+              fontSizeMultiplier: ayahCfg.fontSizeMultiplier,
+              hijriDate: hijriDateStr,
+            ),
+            logicalSize: bucket.canvasSize,
+            pixelRatio: 1.5,
+            key: key,
+          );
+          if (writeLegacyAliases && bucket == WidgetSizeBucket.s4x2) {
+            final path = await HomeWidget.getWidgetData<String>(key);
+            if (path != null) {
+              await HomeWidget.saveWidgetData<String>('ayah_image', path);
+            }
+          }
+          if (writeLegacyAliases && bucket == WidgetSizeBucket.s4x4) {
+            final path = await HomeWidget.getWidgetData<String>(key);
+            if (path != null) {
+              await HomeWidget.saveWidgetData<String>('ayah_study_image', path);
+            }
+          }
+        } catch (e) {
+          debugPrint("Error rendering Ayah ${bucket.keySuffix}$suffix: $e");
+        }
+      }
     }
 
-    // 3. Full Prayer Schedule Widget
-    try {
-      await HomeWidget.renderFlutterWidget(
-        PrayerWidgetDesign(
-          themeId: widgetTheme,
-          styleId: widgetStyle,
-          prayerDisplayMode: widgetPrayerMode,
-          prayerTimes: prayerTimes,
-          nextPrayerName: nextPrayerName,
-          nextPrayerTime: nextPrayerTime,
-          nextPrayerKey: nextPrayerKey,
-          remainingMinutes: remainingMinutes,
-          hijriDate: hijriDateStr,
-          passedPrayerKeys: passedKeys,
-          isDark: isDarkTheme,
-        ),
-        logicalSize: PrayerWidgetDesign.canvasSize,
-        pixelRatio: 1.0,
-        key: 'prayer_image',
-      );
-    } catch (e) {
-      debugPrint("Error rendering PrayerWidgetDesign: $e");
+    Future<void> renderZekrSet({
+      required bool darkVariant,
+      required String suffix,
+      required bool writeLegacyAliases,
+    }) async {
+      for (final bucket in const [
+        WidgetSizeBucket.s1x1,
+        WidgetSizeBucket.s2x1,
+        WidgetSizeBucket.s2x2,
+      ]) {
+        try {
+          final key = 'zekr_img_${bucket.keySuffix}$suffix';
+          await HomeWidget.renderFlutterWidget(
+            ResponsiveZekrWidgetDesign(
+              bucket: bucket,
+              themeId: zekrCfg.themeId,
+              styleId: zekrCfg.styleId,
+              systemDark: darkVariant,
+              fullBleed: true,
+              translucent: zekrCfg.translucent,
+              phaseGlow: zekrCfg.phaseGlow,
+              currentPrayerKey: currentPrayerKey ?? nextPrayerKey,
+              zekrText: zekrText,
+              translationText: zekrTranslation,
+              reference: zekrReference,
+              countLabel: zekrCountLabel,
+              fontFamily: zekrCfg.fontFamily,
+              fontSizeMultiplier: zekrCfg.fontSizeMultiplier,
+            ),
+            logicalSize: bucket.canvasSize,
+            pixelRatio: 1.5,
+            key: key,
+          );
+          if (writeLegacyAliases && bucket == WidgetSizeBucket.s2x1) {
+            final path = await HomeWidget.getWidgetData<String>(key);
+            if (path != null) {
+              await HomeWidget.saveWidgetData<String>('word_image', path);
+            }
+          }
+        } catch (e) {
+          debugPrint("Error rendering Zekr ${bucket.keySuffix}$suffix: $e");
+        }
+      }
     }
 
-    // 4. Compact Next Prayer Square Widget
-    try {
-      await HomeWidget.renderFlutterWidget(
-        NextPrayerWidgetDesign(
-          themeId: widgetTheme,
-          styleId: widgetStyle,
-          nextPrayerName: nextPrayerName,
-          nextPrayerTime: nextPrayerTime,
-          nextPrayerKey: nextPrayerKey,
-          currentPrayerName: currentPrayerName,
-          currentPrayerTime: currentPrayerTime,
-          progress: prayerProgress,
-          remainingMinutes: remainingMinutes,
-          hijriDate: hijriDateStr,
-        ),
-        logicalSize: NextPrayerWidgetDesign.canvasSize,
-        pixelRatio: 1.5,
-        key: 'next_prayer_image',
+    debugPrint(
+      "Rendering independent widget families (prayerAuto=$prayerIsAuto, ayahAuto=$ayahIsAuto, zekrAuto=$zekrIsAuto)...",
+    );
+
+    if (prayerIsAuto) {
+      await renderPrayerSet(darkVariant: false, suffix: "_light", writeLegacyAliases: true);
+      await renderPrayerSet(darkVariant: true, suffix: "_dark", writeLegacyAliases: false);
+    } else {
+      await renderPrayerSet(
+        darkVariant: WidgetDesignTokens.themeById(prayerCfg.themeId).isDark,
+        suffix: "",
+        writeLegacyAliases: true,
       );
-    } catch (e) {
-      debugPrint("Error rendering NextPrayerWidgetDesign: $e");
     }
 
-    // 5. Mini Zekr / Ayah Widget
-    try {
-      await HomeWidget.renderFlutterWidget(
-        ZekrMiniWidgetDesign(
-          zekrText: contentText,
-          reference: contentReference,
-          fontFamily: widgetFontFamily,
-          themeId: widgetTheme,
-          styleId: widgetStyle,
-          isDark: isDarkTheme,
-          fontSizeMultiplier: fontSizeMultiplier,
-        ),
-        logicalSize: ZekrMiniWidgetDesign.canvasSize,
-        pixelRatio: 1.5,
-        key: 'word_image',
+    if (ayahIsAuto) {
+      await renderAyahSet(darkVariant: false, suffix: "_light", writeLegacyAliases: true);
+      await renderAyahSet(darkVariant: true, suffix: "_dark", writeLegacyAliases: false);
+    } else {
+      await renderAyahSet(
+        darkVariant: WidgetDesignTokens.themeById(ayahCfg.themeId).isDark,
+        suffix: "",
+        writeLegacyAliases: true,
       );
-    } catch (e) {
-      debugPrint("Error rendering ZekrMiniWidgetDesign: $e");
+    }
+
+    if (zekrIsAuto) {
+      await renderZekrSet(darkVariant: false, suffix: "_light", writeLegacyAliases: true);
+      await renderZekrSet(darkVariant: true, suffix: "_dark", writeLegacyAliases: false);
+    } else {
+      await renderZekrSet(
+        darkVariant: WidgetDesignTokens.themeById(zekrCfg.themeId).isDark,
+        suffix: "",
+        writeLegacyAliases: true,
+      );
     }
 
     await Future.wait([

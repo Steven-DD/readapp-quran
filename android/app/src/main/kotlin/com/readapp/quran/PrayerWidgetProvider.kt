@@ -4,7 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import android.widget.RemoteViews
+import android.os.Bundle
 import es.antonborri.home_widget.HomeWidgetPlugin
 
 class PrayerWidgetProvider : AppWidgetProvider() {
@@ -15,25 +15,29 @@ class PrayerWidgetProvider : AppWidgetProvider() {
 
   override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
     val data = HomeWidgetPlugin.getData(context)
-    val imagePath = data.getString("prayer_image", null)
-    val bitmap = if (!imagePath.isNullOrBlank()) WidgetBitmapHelper.decodeSampledBitmap(imagePath) else null
-    val pendingIntent = WidgetBitmapHelper.buildLaunchPendingIntent(
-      context,
-      2,
-      data.getString("prayer_url", null),
+    WidgetBitmapHelper.updateResponsiveWidget(
+      context = context,
+      appWidgetManager = appWidgetManager,
+      appWidgetIds = appWidgetIds,
+      data = data,
+      buckets = WidgetBitmapHelper.prayerBuckets,
+      legacyFallbackKey = "prayer_image",
+      previewLayoutRes = R.layout.prayer_widget_preview,
+      previewRootId = R.id.root_prayer,
+      requestCode = 2,
+      launchUrl = data.getString("prayer_url", null),
+      autoThemeKey = "prayer_is_auto_theme",
     )
+  }
 
-    for (widgetId in appWidgetIds) {
-      val views = if (bitmap != null) {
-        RemoteViews(context.packageName, R.layout.prayer_widget).apply {
-          setImageViewBitmap(R.id.prayer_image, bitmap)
-        }
-      } else {
-        RemoteViews(context.packageName, R.layout.prayer_widget_preview)
-      }
-      views.setOnClickPendingIntent(R.id.root_prayer, pendingIntent)
-      appWidgetManager.updateAppWidget(widgetId, views)
-    }
+  override fun onAppWidgetOptionsChanged(
+    context: Context,
+    appWidgetManager: AppWidgetManager,
+    appWidgetId: Int,
+    newOptions: Bundle,
+  ) {
+    super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+    onUpdate(context, appWidgetManager, intArrayOf(appWidgetId))
   }
 
   override fun onReceive(context: Context, intent: Intent) {

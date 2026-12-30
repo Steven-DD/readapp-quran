@@ -41,12 +41,37 @@ class _AyaIndexPageState extends State<AyaIndexPage>
       vsync: this,
       initialIndex: widget.initialTabIndex,
     );
+    _tabController.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     super.dispose();
+  }
+
+  String _currentTabTitle(BuildContext context) {
+    if (UiL10n.zhEnabled) {
+      switch (_tabController.index) {
+        case 0:
+          return "笔记";
+        case 1:
+          return "已标星";
+        case 2:
+          return "书签";
+        case 3:
+          return "通读";
+        case 4:
+        default:
+          return "章目索引";
+      }
+    }
+    return UiL10n.t(context, "الفهرس");
   }
 
   @override
@@ -60,17 +85,20 @@ class _AyaIndexPageState extends State<AyaIndexPage>
           ? null
           : AppBar(
               title: Text(
-                UiL10n.t(context, "الفهرس"),
+                _currentTabTitle(context),
                 style: TextStyle(
+                  fontFamily: "NotoSans",
                   color: cs.onSurface,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
                 ),
               ),
-              backgroundColor: cs.surface,
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              surfaceTintColor: Colors.transparent,
               elevation: 0,
               centerTitle: true,
               leading: IconButton(
-                icon: Icon(Icons.arrow_back_ios_new_rounded, color: cs.primary),
+                icon: Icon(Icons.arrow_back_ios_new_rounded, color: cs.onSurface, size: 20),
                 onPressed: () => Navigator.pop(context),
               ),
             ),

@@ -8,7 +8,7 @@ import "package:al_furkan/src/screen/location_handler/location_aquire.dart";
 import "package:al_furkan/src/screen/location_handler/model/location_data_qibla_data_state.dart";
 import "package:al_furkan/src/screen/qibla/ar_qibla_screen.dart";
 import "package:al_furkan/src/screen/qibla/qibla_guidance.dart";
-import "package:al_furkan/src/screen/mushaf/widgets/wahy_side_drawer.dart";
+import "package:al_furkan/src/theme/app_colors.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
 import "package:al_furkan/src/theme/controller/theme_state.dart";
 import "package:al_furkan/src/utils/number_localization.dart";
@@ -210,36 +210,32 @@ class _QiblaDirectionState extends State<QiblaDirection> {
   Widget build(BuildContext context) {
     final themeState = context.watch<ThemeCubit>().state;
     final l10n = AppLocalizations.of(context);
-    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
+    final onBg = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final accent = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
 
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: cs.surface,
-      drawer: WahySideDrawer(
-        primary: cs.primary,
-        onOpenIndex: () {},
-        onOpenBookmarks: () {},
-        onOpenStarred: () {},
-        onOpenNotes: () {},
-        onJumpToAyah: (_) {},
-      ),
+      backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: cs.surface,
+        backgroundColor: bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         title: Text(
-          l10n.qibla,
+          UiL10n.zhEnabled ? "朝向指南针" : l10n.qibla,
           style: TextStyle(
+            fontFamily: "NotoSans",
             fontWeight: FontWeight.w700,
             fontSize: 18,
-            color: cs.onSurface,
+            color: onBg,
           ),
         ),
         leading: IconButton(
-          onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-          icon: Icon(Icons.menu_rounded, color: cs.primary),
-          tooltip: UiL10n.t(context, "القائمة الرئيسية"),
+          onPressed: () => Navigator.of(context).pop(),
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: onBg, size: 20),
+          tooltip: UiL10n.t(context, "رجوع"),
         ),
         actions: [
           IconButton(
@@ -249,7 +245,7 @@ class _QiblaDirectionState extends State<QiblaDirection> {
                 MaterialPageRoute(builder: (_) => const ARQiblaScreen()),
               );
             },
-            icon: Icon(Icons.view_in_ar_rounded, color: cs.primary),
+            icon: Icon(Icons.view_in_ar_rounded, color: accent),
             tooltip: UiL10n.t(context, "القبلة بالواقع المعزز"),
           ),
           const Gap(4),

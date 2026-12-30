@@ -9,8 +9,8 @@ void main() {
         AppColors.lightPrimaryContainer,
         isNot(equals(AppColors.darkPrimaryContainer)),
       );
-      expect(AppColors.lightPrimary, equals(const Color(0xFF73877B)));
-      expect(AppColors.darkPrimary, equals(const Color(0xFF73877B)));
+      expect(AppColors.lightPrimary, equals(const Color(0xFF244636)));
+      expect(AppColors.darkPrimary, equals(const Color(0xFFA9CFB9)));
     });
 
     test('light and dark backgrounds are different colors', () {

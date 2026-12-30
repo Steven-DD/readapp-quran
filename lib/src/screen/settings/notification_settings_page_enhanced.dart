@@ -1,5 +1,4 @@
-import "dart:ui" as ui;
-
+import "package:al_furkan/src/theme/app_colors.dart";
 import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 
@@ -83,32 +82,35 @@ class _NotificationSettingsPageEnhancedState extends State<NotificationSettingsP
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? Theme.of(context).colorScheme.surface : const Color(0xFFF7F1E6);
-    final cardBg = isDark ? const Color(0xFF0A0A0A) : Colors.white;
-    final textColor = isDark ? Colors.white : const Color(0xFF1B1B1B);
-    final subtitleColor = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
-    final primary = context.read<ThemeCubit>().state.primary;
-    final borderColor = isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.06);
+    final bg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
+    final cardBg = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final textColor = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final subtitleColor = isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
     return Directionality(
       textDirection: UiL10n.rtl(context),
       child: Scaffold(
         backgroundColor: bg,
-        extendBodyBehindAppBar: true,
         appBar: AppBar(
           title: Text(
-            UiL10n.t(context, "الإشعارات"),
-            style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w900, color: textColor),
-          ),
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          flexibleSpace: ClipRRect(
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-              child: Container(color: Colors.transparent),
+            UiL10n.zhEnabled ? "日常提醒与通知" : UiL10n.t(context, "الإشعارات"),
+            style: TextStyle(
+              fontFamily: 'NotoSans',
+              fontWeight: FontWeight.w700,
+              fontSize: 18,
+              color: textColor,
             ),
           ),
-          iconTheme: IconThemeData(color: primary),
+          centerTitle: true,
+          backgroundColor: bg,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor, size: 20),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         ),
         body: SafeArea(
           child: ListView(
@@ -120,7 +122,7 @@ class _NotificationSettingsPageEnhancedState extends State<NotificationSettingsP
               const SizedBox(height: 12),
               _buildNotifCard(
                 icon: Icons.menu_book_rounded,
-                iconColor: const Color(0xFF1B8A6B),
+                iconColor: primary,
                 title: UiL10n.t(context, "تذكير الختمة"),
                 subtitle: UiL10n.t(context, "تذكير يومي بورد القراءة"),
                 enabled: _khatmaEnabled,
@@ -369,7 +371,6 @@ class _NotificationSettingsPageEnhancedState extends State<NotificationSettingsP
                 Switch.adaptive(
                   value: enabled,
                   onChanged: onToggle,
-                  activeThumbColor: primary,
                 ),
               ],
             ),

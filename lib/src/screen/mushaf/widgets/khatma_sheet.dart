@@ -16,46 +16,55 @@ Future<void> showKhatmaSheet({
       return Directionality(
         textDirection: UiL10n.rtl(context),
         child: DraggableScrollableSheet(
-          initialChildSize: 0.95,
-          minChildSize: 0.5,
-          maxChildSize: 0.95,
+          initialChildSize: 0.62,
+          minChildSize: 0.45,
+          maxChildSize: 0.92,
+          expand: false,
           builder: (ctx, scrollController) {
             return Container(
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(22),
-                  topRight: Radius.circular(22),
+                  topLeft: Radius.circular(24),
+                  topRight: Radius.circular(24),
                 ),
               ),
               child: Column(
                 children: [
                   const SizedBox(height: 10),
                   Container(
-                    width: 44,
+                    width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.18),
+                      color: onBg.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        UiL10n.t(context, "الختمة"),
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w900,
-                          color: onBg,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            UiL10n.zhEnabled ? "通读计划" : UiL10n.t(context, "الختمة"),
+                            style: TextStyle(
+                              fontFamily: "NotoSans",
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: onBg,
+                            ),
+                          ),
                         ),
-                      ),
+                        IconButton(
+                          icon: Icon(Icons.close_rounded, color: onBg.withValues(alpha: 0.65), size: 22),
+                          onPressed: () => Navigator.of(ctx).pop(),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const Expanded(child: SmartKhatmaPage()),
+                  Divider(height: 1, color: onBg.withValues(alpha: 0.08)),
+                  const Expanded(child: SmartKhatmaPage(embeddedInSheet: true)),
                 ],
               ),
             );

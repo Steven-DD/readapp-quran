@@ -1,6 +1,7 @@
 import "package:al_furkan/src/screen/location_handler/model/lat_lon.dart";
 import "package:al_furkan/src/screen/prayer_time/services/map_app_launcher.dart";
 import "package:al_furkan/src/screen/prayer_time/services/nearby_mosques_service.dart";
+import "package:al_furkan/src/theme/app_colors.dart";
 import "package:flutter/material.dart";
 import "package:gap/gap.dart";
 
@@ -21,9 +22,9 @@ class NearbyMosquesCard extends StatefulWidget {
 }
 
 class _NearbyMosquesCardState extends State<NearbyMosquesCard> {
-  static const Color _cardDark = Color(0xFF1A1F1D);
-  static const Color _cardLight = Colors.white;
-  static const Color _accent = Color(0xFF10B981);
+  static const Color _cardDark = AppColors.darkCard;
+  static const Color _cardLight = AppColors.lightCard;
+  static const Color _accent = AppColors.lightPrimary;
 
   bool _loading = false;
   NearbyMosquesResult? _result;
@@ -114,26 +115,20 @@ class _NearbyMosquesCardState extends State<NearbyMosquesCard> {
   @override
   Widget build(BuildContext context) {
     final isDark = widget.isDark;
-    final textPrimary = isDark ? Colors.white : const Color(0xFF111827);
-    final textSecondary = isDark ? Colors.white60 : Colors.black54;
+    final textPrimary =
+        isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final textSecondary =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final accent = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: isDark ? _cardDark : _cardLight,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : Colors.black.withValues(alpha: 0.06),
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,16 +136,14 @@ class _NearbyMosquesCardState extends State<NearbyMosquesCard> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [_accent, _accent.withValues(alpha: 0.72)],
-                  ),
+                  color: accent.withValues(alpha: isDark ? 0.18 : 0.11),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
-                  Icons.mosque_rounded,
-                  color: Colors.white,
+                child: Icon(
+                  Icons.mosque_outlined,
+                  color: accent,
                   size: 20,
                 ),
               ),

@@ -316,7 +316,7 @@ class AzkarShareDesign extends StatelessWidget {
       final finalSize = customSize ?? (fontSize + sizeBoost);
       final finalHeight = customHeight ?? lineHeight;
       
-      return TextStyle(color: finalColor, fontSize: finalSize, height: finalHeight, fontWeight: weight, fontFamily: finalFont, fontFamilyFallback: const ['Amiri-Regular', 'KFGQPC-Uthmanic-HAFS-Regular']);
+      return TextStyle(color: finalColor, fontSize: finalSize, height: finalHeight, fontWeight: weight, fontFamily: finalFont, fontFamilyFallback: const ['AlQuranNeov5x1', 'KFGQPC-Uthmanic-HAFS-Regular']);
     }
 
     final zekrStyle = getStyle(textColor, zekrFont, zekrColor, zekrFontSize, zekrLineHeight, 16, FontWeight.bold);

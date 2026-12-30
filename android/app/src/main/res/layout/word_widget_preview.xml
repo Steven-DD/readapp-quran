@@ -20,7 +20,7 @@
         android:maxLines="1"
         android:singleLine="true"
         android:text="سُبْحَانَ اللَّهِ وَبِحَمْدِهِ"
-        android:textColor="#F8FAFC"
+        android:textColor="#1D1B16"
         android:textDirection="rtl"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -35,7 +35,7 @@
         android:maxLines="1"
         android:singleLine="true"
         android:text="每日赞词"
-        android:textColor="#94A3B8"
+        android:textColor="#414944"
         android:textSize="9sp" />
 
 </LinearLayout>

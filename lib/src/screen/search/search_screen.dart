@@ -423,7 +423,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   alignment: WrapAlignment.center,
                   spacing: 10,
                   runSpacing: 10,
-                  children: const ["忍耐", "孝敬父母", "天堂", "光明"].map((query) {
+                  children: const ["忍耐", "孝敬父母", "乐园", "光明"].map((query) {
                     return ActionChip(
                       onPressed: () => _applySuggestion(query),
                       label: Text(

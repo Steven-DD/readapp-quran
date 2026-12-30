@@ -13,6 +13,7 @@ class WahyMushafTopHeader extends StatelessWidget {
   final Color iconPrimaryColor;
   final Color menuPrimaryColor;
   final bool isDark;
+  final bool showDrawerButton;
   final VoidCallback onOpenDrawer;
   final VoidCallback onOpenIndex;
   final VoidCallback onOpenSearch;
@@ -30,6 +31,7 @@ class WahyMushafTopHeader extends StatelessWidget {
     required this.iconPrimaryColor,
     required this.menuPrimaryColor,
     required this.isDark,
+    this.showDrawerButton = true,
     required this.onOpenDrawer,
     required this.onOpenIndex,
     required this.onOpenSearch,
@@ -69,12 +71,13 @@ class WahyMushafTopHeader extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _HeaderIconPill(
-                          tooltip: UiL10n.t(context, "القائمة"),
-                          icon: Icons.menu_rounded,
-                          primary: menuPrimaryColor,
-                          onTap: onOpenDrawer,
-                        ),
+                        if (showDrawerButton)
+                          _HeaderIconPill(
+                            tooltip: UiL10n.t(context, "القائمة"),
+                            icon: Icons.menu_rounded,
+                            primary: menuPrimaryColor,
+                            onTap: onOpenDrawer,
+                          ),
                         _HeaderIconPill(
                           tooltip: UiL10n.t(context, "الفهرس"),
                           icon: Icons.notes_rounded,
@@ -97,7 +100,7 @@ class WahyMushafTopHeader extends StatelessWidget {
                         ),
                         _HeaderIconPill(
                           tooltip: UiL10n.t(context, "الختمة"),
-                          icon: Icons.bookmark_border_rounded,
+                          icon: Icons.event_repeat_rounded,
                           primary: iconPrimaryColor,
                           onTap: onOpenKhatma,
                         ),

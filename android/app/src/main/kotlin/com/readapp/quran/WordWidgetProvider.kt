@@ -4,7 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import android.widget.RemoteViews
+import android.os.Bundle
 import es.antonborri.home_widget.HomeWidgetPlugin
 
 class WordWidgetProvider : AppWidgetProvider() {
@@ -15,25 +15,29 @@ class WordWidgetProvider : AppWidgetProvider() {
 
   override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
     val data = HomeWidgetPlugin.getData(context)
-    val imagePath = data.getString("word_image", null)
-    val bitmap = if (!imagePath.isNullOrBlank()) WidgetBitmapHelper.decodeSampledBitmap(imagePath) else null
-    val pendingIntent = WidgetBitmapHelper.buildLaunchPendingIntent(
-      context,
-      1,
-      data.getString("word_url", null),
+    WidgetBitmapHelper.updateResponsiveWidget(
+      context = context,
+      appWidgetManager = appWidgetManager,
+      appWidgetIds = appWidgetIds,
+      data = data,
+      buckets = WidgetBitmapHelper.zekrBuckets,
+      legacyFallbackKey = "word_image",
+      previewLayoutRes = R.layout.word_widget_preview,
+      previewRootId = R.id.root_word,
+      requestCode = 1,
+      launchUrl = data.getString("word_url", null),
+      autoThemeKey = "zekr_is_auto_theme",
     )
+  }
 
-    for (widgetId in appWidgetIds) {
-      val views = if (bitmap != null) {
-        RemoteViews(context.packageName, R.layout.word_widget).apply {
-          setImageViewBitmap(R.id.word_image, bitmap)
-        }
-      } else {
-        RemoteViews(context.packageName, R.layout.word_widget_preview)
-      }
-      views.setOnClickPendingIntent(R.id.root_word, pendingIntent)
-      appWidgetManager.updateAppWidget(widgetId, views)
-    }
+  override fun onAppWidgetOptionsChanged(
+    context: Context,
+    appWidgetManager: AppWidgetManager,
+    appWidgetId: Int,
+    newOptions: Bundle,
+  ) {
+    super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+    onUpdate(context, appWidgetManager, intArrayOf(appWidgetId))
   }
 
   override fun onReceive(context: Context, intent: Intent) {

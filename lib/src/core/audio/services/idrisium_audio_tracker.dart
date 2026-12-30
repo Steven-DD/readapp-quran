@@ -70,6 +70,12 @@ class IdrisiumAudioTracker {
   String? _currentAyahKey;
   List<List>? _currentAyahSegments;
 
+  /// Guards against evaluating a stale tail timestamp from the previous ayah
+  /// right after `ayahCubit` switches to a new ayah.
+  bool _awaitingPositionReset = false;
+  DateTime? _ayahChangedAt;
+  final DateTime Function() _nowProvider;
+
   /// Optional callback invoked when playback stops (pause/stop/complete)
   /// so that external manual-highlight cubits can be cleared.
   VoidCallback? onPlaybackStopped;
@@ -81,7 +87,8 @@ class IdrisiumAudioTracker {
     required this.reciterCubit,
     required this.highlightCubit,
     this.onPlaybackStopped,
-  }) {
+    DateTime Function()? nowProvider,
+  }) : _nowProvider = nowProvider ?? DateTime.now {
     _init();
   }
 
@@ -99,8 +106,11 @@ class IdrisiumAudioTracker {
     _ayahSub = ayahCubit.stream.listen((ayahState) {
       if (_currentAyahKey != ayahState.current) {
         _currentAyahKey = ayahState.current;
+        _awaitingPositionReset = true;
+        _ayahChangedAt = _nowProvider();
         _loadSegmentsForAyah(_currentAyahKey);
-        // Immediately update highlight with ayah key even if no word match yet
+        // Immediately update highlight with ayah key (word=null) and wait for
+        // position to reset near zero before matching word segments.
         if (_isEffectivelyPlaying) {
           highlightCubit.updateHighlight(_currentAyahKey, null);
         }
@@ -231,6 +241,18 @@ class IdrisiumAudioTracker {
 
     if (_currentAyahKey == null || _currentAyahKey!.isEmpty) {
       return;
+    }
+
+    if (_awaitingPositionReset) {
+      final elapsedMs = _ayahChangedAt == null
+          ? 9999
+          : _nowProvider().difference(_ayahChangedAt!).inMilliseconds;
+      if (posMs <= 600 || elapsedMs >= 650) {
+        _awaitingPositionReset = false;
+      } else {
+        // Ignore stale tail timestamp from the previous ayah track.
+        return;
+      }
     }
 
     // If segments are available, use precise word tracking

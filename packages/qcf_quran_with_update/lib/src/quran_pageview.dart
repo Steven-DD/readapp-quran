@@ -154,6 +154,10 @@ class PageviewQuranState extends State<PageviewQuran> {
   double? _lastFontSize;
   int _layoutEpoch = 0;
 
+  /// Tracks an active programmatic `animateToPage` target so rapid word
+  /// highlight updates do not repeatedly restart or fight the animation.
+  int? _inFlightTargetIndex;
+
   // ── Auto-Scroll ──
   Timer? _autoScrollTimer;
   bool _autoScrollActive = false;
@@ -234,14 +238,24 @@ class PageviewQuranState extends State<PageviewQuran> {
     final currentIndex =
         _controller.page?.round() ??
         (_virtualStartOf(_currentPhysicalPage) + _currentSubPage);
-    if (currentIndex == targetIndex) return;
+    if (currentIndex == targetIndex || _inFlightTargetIndex == targetIndex) {
+      return;
+    }
     if (animate && (targetIndex - currentIndex).abs() <= 4) {
-      _controller.animateToPage(
-        targetIndex,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-      );
+      _inFlightTargetIndex = targetIndex;
+      _controller
+          .animateToPage(
+            targetIndex,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+          )
+          .whenComplete(() {
+            if (_inFlightTargetIndex == targetIndex) {
+              _inFlightTargetIndex = null;
+            }
+          });
     } else {
+      _inFlightTargetIndex = null;
       _controller.jumpToPage(targetIndex);
     }
   }
@@ -290,15 +304,25 @@ class PageviewQuranState extends State<PageviewQuran> {
     final currentIndex =
         _controller.page?.round() ??
         (_virtualStartOf(_currentPhysicalPage) + _currentSubPage);
-    if (currentIndex == targetIndex) return;
+    if (currentIndex == targetIndex || _inFlightTargetIndex == targetIndex) {
+      return;
+    }
 
     if (animate && (targetIndex - currentIndex).abs() <= 4) {
-      _controller.animateToPage(
-        targetIndex,
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic,
-      );
+      _inFlightTargetIndex = targetIndex;
+      _controller
+          .animateToPage(
+            targetIndex,
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+          )
+          .whenComplete(() {
+            if (_inFlightTargetIndex == targetIndex) {
+              _inFlightTargetIndex = null;
+            }
+          });
     } else {
+      _inFlightTargetIndex = null;
       _controller.jumpToPage(targetIndex);
     }
   }
@@ -581,6 +605,9 @@ class PageviewQuranState extends State<PageviewQuran> {
               reverse: false, // right-to-left paging order
               itemCount: itemCount,
               onPageChanged: (index) {
+                if (_inFlightTargetIndex == index) {
+                  _inFlightTargetIndex = null;
+                }
                 if (_isVirtual) {
                   final resolved = _resolveVirtualIndex(index);
                   final changedPhysical =

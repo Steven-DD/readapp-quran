@@ -1,4 +1,5 @@
 import "package:al_furkan/src/core/reading_stats/reading_stats_cubit.dart";
+import "package:al_furkan/src/theme/app_colors.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
 import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -17,10 +18,11 @@ class ReadingStatsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = context.read<ThemeCubit>().state.primary;
-    final bg = isDark ? const Color(0xFF212529) : const Color(0xFFF7F1E6);
-    final surface = isDark ? const Color(0xFF343A40) : const Color(0xFFF5EBE0);
-    final text = isDark ? const Color(0xFFF8F9FA) : const Color(0xFF212529);
-    final sub = isDark ? const Color(0xFFADB5BD) : const Color(0xFF495057);
+    final bg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
+    final surface = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final text = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final sub =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
 
     return Directionality(
       textDirection: UiL10n.rtl(context),
@@ -57,7 +59,11 @@ class ReadingStatsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              state.streak > 0 ? "${state.streak} يوم متتالي" : UiL10n.t(context, "ابدأ سلسلتك!"),
+                              state.streak > 0
+                                  ? (UiL10n.zhEnabled
+                                      ? "连续 ${state.streak} 天"
+                                      : "${state.streak} يوم متتالي")
+                                  : UiL10n.t(context, "ابدأ سلسلتك!"),
                               style: TextStyle(color: text, fontWeight: FontWeight.w800, fontSize: 20),
                             ),
                             const Gap(4),

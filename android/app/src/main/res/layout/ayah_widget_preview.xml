@@ -18,7 +18,7 @@
         android:gravity="center"
         android:maxLines="1"
         android:text="至仁主章 - 第 13 节"
-        android:textColor="#94A3B8"
+        android:textColor="#414944"
         android:textSize="12sp"
         android:textStyle="bold" />
 
@@ -30,7 +30,7 @@
         android:gravity="center"
         android:maxLines="2"
         android:text="فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ"
-        android:textColor="#F8FAFC"
+        android:textColor="#1D1B16"
         android:textDirection="rtl"
         android:textSize="19sp" />
 

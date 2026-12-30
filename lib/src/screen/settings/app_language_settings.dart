@@ -1,8 +1,7 @@
-import "dart:ui";
-
 import "package:al_furkan/l10n/app_localizations.dart";
 import "package:al_furkan/src/resources/translation/language_cubit.dart";
 import "package:al_furkan/src/resources/translation/languages.dart";
+import "package:al_furkan/src/theme/app_colors.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
 import "package:al_furkan/src/theme/controller/theme_state.dart";
 import "package:al_furkan/src/theme/values/values.dart";
@@ -60,56 +59,85 @@ class _AppLanguageSettingsState extends State<AppLanguageSettings> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ThemeState themeState = context.read<ThemeCubit>().state;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
     return Scaffold(
-      extendBodyBehindAppBar: true,
+      backgroundColor: bg,
       appBar: AppBar(
-        flexibleSpace: ClipRRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: themeState.mutedGray)),
-              ),
-            ),
+        backgroundColor: bg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textMain, size: 20),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(
+          l10n.languageSettings,
+          style: TextStyle(
+            fontFamily: "NotoSans",
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            color: textMain,
           ),
         ),
-        title: Text(l10n.languageSettings),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: border),
+        ),
       ),
       body: BlocBuilder<LanguageCubit, MyAppLocalization>(
         builder: (_, languageState) {
+          final sortedLanguages = [...usedAppLanguageMap]
+            ..sort((a, b) {
+              final aCur = a.locale.languageCode ==
+                  languageState.locale.languageCode;
+              final bCur = b.locale.languageCode ==
+                  languageState.locale.languageCode;
+              if (aCur != bCur) return aCur ? -1 : 1;
+              return 0;
+            });
           return Scrollbar(
             controller: scrollController,
-            thickness: 10,
+            thickness: 6,
             radius: Radius.circular(roundedRadius),
             interactive: true,
-            child: ListView.builder(
+            child: ListView.separated(
               controller: scrollController,
-              itemCount: usedAppLanguageMap.length,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemCount: sortedLanguages.length,
+              separatorBuilder: (_, _) =>
+                  Divider(height: 1, indent: 56, endIndent: 16, color: border),
               itemBuilder: (_, index) {
-                final MyAppLocalization current = usedAppLanguageMap[index];
-                return Container(
-                  color:
-                      index % 2 == 1
-                          ? themeState.primaryShade100.withValues(alpha: 0.05)
-                          : null,
-                  child: ListTile(
-                    minTileHeight: 40,
-                    title: Text(current.native),
-                    subtitle: Text(current.english),
-                    leading: Icon(
-                      languageState.locale.languageCode ==
-                              current.locale.languageCode
-                          ? Icons.check_circle_rounded
-                          : Icons.circle_outlined,
-                      color: themeState.primary,
+                final MyAppLocalization current = sortedLanguages[index];
+                final selected = languageState.locale.languageCode ==
+                    current.locale.languageCode;
+                return ListTile(
+                  minTileHeight: 52,
+                  title: Text(
+                    current.native,
+                    style: TextStyle(
+                      fontFamily: "NotoSans",
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: textMain,
                     ),
-                    onTap: () {
-                      final bool changed =
-                          languageState.locale.languageCode !=
-                          current.locale.languageCode;
-                      _onSelectLanguage(current, changed);
-                    },
                   ),
+                  subtitle: Text(current.english),
+                  leading: Icon(
+                    selected
+                        ? Icons.check_circle_rounded
+                        : Icons.circle_outlined,
+                    color: selected
+                        ? themeState.primary
+                        : (isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary),
+                  ),
+                  onTap: () {
+                    _onSelectLanguage(current, !selected);
+                  },
                 );
               },
             ),

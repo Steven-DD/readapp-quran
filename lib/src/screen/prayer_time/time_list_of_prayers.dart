@@ -27,21 +27,28 @@ import "package:permission_handler/permission_handler.dart";
 import "package:url_launcher/url_launcher.dart";
 
 import "package:hive_ce_flutter/hive_flutter.dart";
-import "package:al_furkan/features/sunnah/presentation/screens/sunnah_prayer_screen_v2.dart";
+import "package:al_furkan/src/theme/app_colors.dart";
 import "package:al_furkan/src/utils/ui_l10n.dart";
+import "package:al_furkan/src/widget/components/rolling_number_text.dart";
+import "package:al_furkan/src/widget/components/solar_arc_painter.dart";
+import "package:flutter/foundation.dart";
 
-// Design System Colors
-const _primaryGreen = Color(0xFF2D7A5F);
-const _accentGold = Color(0xFFD4AF37);
-const _cardDark = Color(0xFF1A1F26);
-const _cardLight = Color(0xFFFFFCF7);
-const _textLight = Color(0xFFF8F9FA);
-const _textDark = Color(0xFF1A1F26);
-const _mutedLight = Color(0xFFB8BCC2);
-const _mutedDark = Color(0xFF6B7280);
+// Design System Colors (aligned with Stitch DESIGN.md)
+const _primaryGreen = AppColors.lightPrimary;
 
 class TimeListOfPrayers extends StatefulWidget {
-  const TimeListOfPrayers({super.key});
+  final double bottomNavInset;
+  final bool isActiveTab;
+  final ValueListenable<int>? settingsRevision;
+  final VoidCallback? onOpenSettings;
+
+  const TimeListOfPrayers({
+    super.key,
+    this.bottomNavInset = 0,
+    this.isActiveTab = true,
+    this.settingsRevision,
+    this.onOpenSettings,
+  });
 
   @override
   State<TimeListOfPrayers> createState() => _TimeListOfPrayersState();
@@ -74,22 +81,9 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
     }
   }
 
-  // Prayer Colors
+  // Calm Stitch Palette for Prayer Rows (no neon rainbow colors)
   Color _prayerColor(Prayer prayer, bool isDark) {
-    switch (prayer) {
-      case Prayer.fajr:
-        return const Color(0xFF6366F1); // Indigo
-      case Prayer.dhuhr:
-        return const Color(0xFFF59E0B); // Amber
-      case Prayer.asr:
-        return const Color(0xFF10B981); // Emerald
-      case Prayer.maghrib:
-        return const Color(0xFFEC4899); // Pink
-      case Prayer.isha:
-        return const Color(0xFF8B5CF6); // Purple
-      default:
-        return _primaryGreen;
-    }
+    return isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
   }
 
   final _notifications = WahyNotificationService.instance;
@@ -99,7 +93,6 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
   String? _locationKey;
   bool _notifLoaded = false;
   bool _notifEnabled = false;
-  bool _syncing = false;
   int _leadMinutes = 0;
   Set<Prayer> _selectedAlerts = _prayers.toSet();
   String? _scheduleSignature;
@@ -122,10 +115,41 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
   void initState() {
     super.initState();
     _loadAdjustments();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
-    });
+    _syncTicker();
     _restoreNotifications();
+    widget.settingsRevision?.addListener(_onSettingsRevision);
+  }
+
+  void _onSettingsRevision() {
+    if (!mounted) return;
+    _loadAdjustments();
+    _restoreNotifications();
+    _scheduleSignature = null;
+    setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(covariant TimeListOfPrayers oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isActiveTab != widget.isActiveTab) {
+      _syncTicker();
+    }
+    if (oldWidget.settingsRevision != widget.settingsRevision) {
+      oldWidget.settingsRevision?.removeListener(_onSettingsRevision);
+      widget.settingsRevision?.addListener(_onSettingsRevision);
+    }
+  }
+
+  void _syncTicker() {
+    if (widget.isActiveTab) {
+      _now = DateTime.now();
+      _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() => _now = DateTime.now());
+      });
+    } else {
+      _ticker?.cancel();
+      _ticker = null;
+    }
   }
 
   void _loadAdjustments() {
@@ -145,18 +169,6 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
     
   }
 
-  Future<void> _saveAdjustments() async {
-    final box = Hive.box("user");
-    await box.put(
-      "prayer_adjustments",
-      {for (final p in _prayers) p.name: _adjustments[p]},
-    );
-    await box.put(
-      "iqamah_times",
-      {for (final p in _prayers) p.name: _iqamahTimes[p]},
-    );
-  }
-
   Future<void> _restoreNotifications() async {
     if (!mounted) return;
     setState(() {
@@ -169,6 +181,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
 
   @override
   void dispose() {
+    widget.settingsRevision?.removeListener(_onSettingsRevision);
     _ticker?.cancel();
     super.dispose();
   }
@@ -254,14 +267,6 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
     return (_now.difference(start).inSeconds / total).clamp(0.0, 1.0);
   }
 
-  Future<void> _saveNotifPrefs() {
-    return _notifications.savePrayerAlertPreferences(
-      enabled: _notifEnabled,
-      selectedPrayers: _selectedAlerts,
-      minutesBefore: _leadMinutes,
-    );
-  }
-
   Future<void> _syncNotifications({
     required PrayerTimes today,
     required PrayerTimes tomorrow,
@@ -277,17 +282,12 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
       }
       alerts[prayer] = when;
     }
-    setState(() => _syncing = true);
-    try {
-      await _notifications.schedulePrayerAlerts(
-        alertTimes: alerts,
-        selectedPrayers: _selectedAlerts,
-        minutesBefore: _leadMinutes,
-        locationLabel: locationHint,
-      );
-    } finally {
-      if (mounted) setState(() => _syncing = false);
-    }
+    await _notifications.schedulePrayerAlerts(
+      alertTimes: alerts,
+      selectedPrayers: _selectedAlerts,
+      minutesBefore: _leadMinutes,
+      locationLabel: locationHint,
+    );
   }
 
   void _scheduleSync(
@@ -350,20 +350,23 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
     final currentTime = today.currentPrayerDateTime(now: _now);
     final nextTime = today.nextPrayerDateTime(now: _now);
     final progress = _progress(currentTime, nextTime);
-    final locationHint =
-        "${state.latLon!.latitude.toStringAsFixed(2)}, ${state.latLon!.longitude.toStringAsFixed(2)}";
     _scheduleSync(state, today, tomorrow);
 
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        8,
+        16,
+        widget.bottomNavInset > 0 ? (widget.bottomNavInset + 36) : 120,
+      ),
       children: [
-        _buildHeaderCard(
+        _buildCompactHeaderRow(
           state,
           locationName,
           themeState,
           isDark,
-        ).animate().fadeIn(duration: 240.ms).slideY(begin: -0.04),
+        ).animate().fadeIn(duration: 220.ms),
         const Gap(12),
         _buildSummaryCard(
           current,
@@ -372,25 +375,17 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
           nextTime,
           progress,
           themeState,
-        ).animate().fadeIn(duration: 320.ms).slideY(begin: 0.03),
-        const Gap(12),
-        _buildSettingsCard(state, themeState, isDark),
-        const Gap(12),
-        _buildNotificationsCard(
-          today: today,
-          tomorrow: tomorrow,
-          locationHint: locationName?.isNotEmpty == true
-              ? locationName!
-              : locationHint,
-          themeState: themeState,
-          isDark: isDark,
-        ).animate().fadeIn(duration: 360.ms).slideY(begin: 0.03),
-        const Gap(12),
-        NearbyMosquesCard(latLon: state.latLon, isDark: isDark)
-            .animate().fadeIn(duration: 380.ms).slideY(begin: 0.03),
-        const Gap(12),
+        ).animate().fadeIn(duration: 280.ms).slideY(begin: 0.02),
+        const Gap(10),
+        _buildQuickSettingsStrip(state, isDark),
+        const Gap(16),
         _buildPrayerRows(today, current, next, themeState, isDark),
-        const Gap(12),
+        const Gap(16),
+        NearbyMosquesCard(latLon: state.latLon, isDark: isDark)
+            .animate()
+            .fadeIn(duration: 340.ms)
+            .slideY(begin: 0.02),
+        const Gap(14),
         _buildForbiddenCard(today, l10n, themeState, isDark),
         const Gap(12),
         _buildExtraTimes(today, isDark),
@@ -398,158 +393,82 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
     );
   }
 
-  Widget _buildHeaderCard(
+  Widget _buildCompactHeaderRow(
     LocationQiblaPrayerDataState state,
     String? locationName,
     ThemeState themeState,
     bool isDark,
   ) {
-    final locationHint =
-        "${state.latLon!.latitude.toStringAsFixed(2)}, ${state.latLon!.longitude.toStringAsFixed(2)}";
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: isDark
-              ? [
-                  _cardDark,
-                  _cardDark.withValues(alpha: 0.8),
-                ]
-              : [
-                  _cardLight,
-                  const Color(0xFFFFF8E7),
-                ],
-        ),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final textSub =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final accent = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final surface = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      _primaryGreen,
-                      _primaryGreen.withValues(alpha: 0.7),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _primaryGreen.withValues(alpha: 0.3),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.location_on_rounded,
-                  color: Colors.white,
-                  size: 28,
-                ),
-              ),
-              const Gap(14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      locationName?.isNotEmpty == true
-                          ? locationName!
-                          : UiL10n.t(context, "جاري تحديد اسم الموقع..."),
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        color: isDark ? _textLight : _textDark,
-                      ),
-                    ),
-                    const Gap(4),
-                    Text(
-                      hijriDate(context),
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? _mutedLight : _mutedDark,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const Gap(18),
-          Row(
-            children: [
-              Expanded(
-                child: _modernActionPill(
-                  icon: Icons.explore_rounded,
-                  label: UiL10n.t(context, "القبلة"),
-                  color: _primaryGreen,
-                  isDark: isDark,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => QiblaDirection()),
-                    );
-                  },
-                ),
-              ),
-              const Gap(8),
-              Expanded(
-                child: _modernActionPill(
-                  icon: Icons.refresh_rounded,
-                  label: UiL10n.t(context, "تحديث"),
-                  color: const Color(0xFF3B82F6),
-                  isDark: isDark,
-                  onTap: () => _refreshLocation(),
-                ),
-              ),
-            ],
-          ),
-          const Gap(12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.05)
-                  : Colors.black.withValues(alpha: 0.03),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+          Icon(Icons.location_on_outlined, color: accent, size: 20),
+          const Gap(8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.pin_drop_rounded,
-                  size: 14,
-                  color: isDark ? _mutedLight : _mutedDark,
-                ),
-                const Gap(6),
                 Text(
-                  locationHint,
+                  locationName?.isNotEmpty == true
+                      ? locationName!
+                      : UiL10n.t(context, "جاري تحديد اسم الموقع..."),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: 'NotoSans',
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? _mutedLight : _mutedDark,
+                    fontFamily: "NotoSans",
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: textMain,
+                  ),
+                ),
+                const Gap(1),
+                Text(
+                  hijriDate(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: "NotoSans",
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: textSub,
                   ),
                 ),
               ],
+            ),
+          ),
+          const Gap(8),
+          Material(
+            color: surface,
+            shape: CircleBorder(side: BorderSide(color: border)),
+            child: IconButton(
+              tooltip: UiL10n.t(context, "القبلة"),
+              visualDensity: VisualDensity.compact,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => QiblaDirection()),
+                );
+              },
+              icon: Icon(Icons.explore_outlined, color: accent, size: 20),
+            ),
+          ),
+          const Gap(6),
+          Material(
+            color: surface,
+            shape: CircleBorder(side: BorderSide(color: border)),
+            child: IconButton(
+              tooltip: UiL10n.t(context, "تحديث"),
+              visualDensity: VisualDensity.compact,
+              onPressed: _refreshLocation,
+              icon: Icon(Icons.refresh_rounded, color: accent, size: 20),
             ),
           ),
         ],
@@ -557,38 +476,62 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
     );
   }
 
-  Widget _modernActionPill({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
+  Widget _buildQuickSettingsStrip(
+    LocationQiblaPrayerDataState state,
+    bool isDark,
+  ) {
+    final surface = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final textSub =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final accent = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final madhabShort = UiL10n.t(
+      context,
+      (state.madhab ?? Madhab.shafi) == Madhab.shafi
+          ? "المذهب الشافعي"
+          : "المذهب الحنفي",
+    );
+    final methodShort = fromLibraryEnum(
+      state.calculationMethod?.method ?? CalculationMethod.muslimWorldLeague,
+    ).localizedName(context);
+    final alertShort = UiL10n.zhEnabled
+        ? (_notifEnabled ? "提醒已开启" : "提醒已关闭")
+        : (_notifEnabled ? UiL10n.t(context, "مفعلة") : UiL10n.t(context, "معطلة"));
+
     return InkWell(
-      onTap: onTap,
+      onTap: widget.onOpenSettings,
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
+          color: surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: color.withValues(alpha: 0.25),
-            width: 1.5,
-          ),
+          border: Border.all(color: border),
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: color, size: 18),
+            Icon(
+              _notifEnabled
+                  ? Icons.notifications_active_outlined
+                  : Icons.notifications_off_outlined,
+              size: 16,
+              color: _notifEnabled ? accent : textSub,
+            ),
             const Gap(8),
-            Text(
-              label,
-              style: TextStyle(fontFamily: 'NotoSans', fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: color,
+            Expanded(
+              child: Text(
+                "$madhabShort · $methodShort · $alertShort",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: "NotoSans",
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: textSub,
+                ),
               ),
             ),
+            Icon(Icons.chevron_right_rounded, size: 18, color: textSub),
           ],
         ),
       ),
@@ -604,934 +547,134 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
     ThemeState themeState,
   ) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final timeLeft = nextTime.difference(_now);
+    final rawLeft = nextTime.difference(_now);
+    final timeLeft = rawLeft.isNegative ? Duration.zero : rawLeft;
     final hours = timeLeft.inHours;
     final minutes = timeLeft.inMinutes.remainder(60);
     final seconds = timeLeft.inSeconds.remainder(60);
+    final countdown =
+        "${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}";
+
+    final surfaceTop = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final surfaceBottom =
+        isDark ? AppColors.darkBackgroundSecondary : AppColors.lightSurface;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final accent = isDark ? AppColors.darkSecondary : AppColors.lightPrimary;
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final textMuted =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final nextName = PrayerTimeHelper.localizedPrayerName(context, next) ?? "-";
+    final nextTimeFormatted =
+        formatTimeOfDay(context, TimeOfDay.fromDateTime(nextTime));
+    final currentName =
+        PrayerTimeHelper.localizedPrayerName(context, current) ?? "-";
+    final currentTimeFormatted =
+        formatTimeOfDay(context, TimeOfDay.fromDateTime(currentTime));
 
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [
-            _prayerColor(next, isDark).withValues(alpha: 0.9),
-            _prayerColor(next, isDark).withValues(alpha: 0.7),
-            _prayerColor(next, isDark).withValues(alpha: 0.5),
-          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [surfaceTop, surfaceBottom],
         ),
-        borderRadius: BorderRadius.circular(32),
-        boxShadow: [
-          BoxShadow(
-            color: _prayerColor(next, isDark).withValues(alpha: 0.3),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: border, width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(
-                  _prayerIcon(next),
-                  color: Colors.white,
-                  size: 28,
-                ),
-              ).animate(onPlay: (controller) => controller.repeat(reverse: true))
-                  .shimmer(duration: 2000.ms, color: Colors.white.withValues(alpha: 0.3)),
-              const Gap(12),
-              Expanded(
+          // Calm 180° Solar Progress Arc framing next prayer & rolling countdown
+          SizedBox(
+            height: 170,
+            child: SolarArcWidget(
+              progress: progress.clamp(0.03, 0.99),
+              trackColor: textMuted.withValues(alpha: isDark ? 0.22 : 0.16),
+              activeColor: accent,
+              glowColor: accent,
+              strokeWidth: 5.5,
+              style: SolarArcStyle.horizon180,
+              nodeCount: 5,
+              showNodes: true,
+              animate: true,
+              centerAlignment: Alignment.bottomCenter,
+              centerChild: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      UiL10n.t(context, "الصلاة القادمة"),
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.9),
-                      ),
-                    ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.1),
-                    const Gap(2),
-                    Text(
-                      PrayerTimeHelper.localizedPrayerName(context, next) ?? "-",
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        height: 1.2,
-                      ),
-                    ).animate().fadeIn(duration: 500.ms, delay: 100.ms).slideX(begin: -0.1),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          
-          const Gap(20),
-          
-          // Countdown Timer
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.2),
-                width: 1.5,
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _timeUnit(hours.toString().padLeft(2, '0'), UiL10n.t(context, "ساعة"))
-                    .animate().fadeIn(duration: 400.ms, delay: 200.ms).scale(begin: const Offset(0.8, 0.8)),
-                _timeSeparator()
-                    .animate(onPlay: (controller) => controller.repeat())
-                    .fadeOut(duration: 500.ms).then().fadeIn(duration: 500.ms),
-                _timeUnit(minutes.toString().padLeft(2, '0'), UiL10n.t(context, "دقيقة"))
-                    .animate().fadeIn(duration: 400.ms, delay: 250.ms).scale(begin: const Offset(0.8, 0.8)),
-                _timeSeparator()
-                    .animate(onPlay: (controller) => controller.repeat())
-                    .fadeOut(duration: 500.ms).then().fadeIn(duration: 500.ms),
-                _timeUnit(seconds.toString().padLeft(2, '0'), UiL10n.t(context, "ثانية"))
-                    .animate().fadeIn(duration: 400.ms, delay: 300.ms).scale(begin: const Offset(0.8, 0.8)),
-              ],
-            ),
-          ).animate().fadeIn(duration: 500.ms, delay: 150.ms).scale(begin: const Offset(0.95, 0.95)),
-          
-          const Gap(16),
-          
-          // Progress Bar
-          Column(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  minHeight: 10,
-                  value: progress,
-                  backgroundColor: Colors.white.withValues(alpha: 0.2),
-                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              ).animate().fadeIn(duration: 600.ms, delay: 300.ms).slideX(begin: -0.2),
-              const Gap(12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _progressLabel(
-                    PrayerTimeHelper.localizedPrayerName(context, current) ?? "-",
-                    formatTimeOfDay(context, TimeOfDay.fromDateTime(currentTime)),
-                  ).animate().fadeIn(duration: 500.ms, delay: 350.ms).slideX(begin: -0.1),
-                  _progressLabel(
-                    PrayerTimeHelper.localizedPrayerName(context, next) ?? "-",
-                    formatTimeOfDay(context, TimeOfDay.fromDateTime(nextTime)),
-                  ).animate().fadeIn(duration: 500.ms, delay: 400.ms).slideX(begin: 0.1),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _timeUnit(String value, String label) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontFamily: 'NotoSans',
-            fontFeatures: const [FontFeature.tabularFigures()],
-            fontSize: 36,
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            height: 1,
-          ),
-        ),
-        const Gap(4),
-        Text(
-          label,
-          style: TextStyle(fontFamily: 'NotoSans', fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: Colors.white.withValues(alpha: 0.8),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _timeSeparator() {
-    return Text(
-      ":",
-      style: TextStyle(
-        fontFamily: 'NotoSans',
-        fontFeatures: const [FontFeature.tabularFigures()],
-        fontSize: 32,
-        fontWeight: FontWeight.w900,
-        color: Colors.white.withValues(alpha: 0.6),
-      ),
-    );
-  }
-
-  Widget _progressLabel(String title, String time) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: Colors.white.withValues(alpha: 0.9),
-          ),
-        ),
-        Text(
-          time,
-          style: TextStyle(
-            fontFamily: 'NotoSans',
-            fontFeatures: const [FontFeature.tabularFigures()],
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: Colors.white.withValues(alpha: 0.7),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSettingsCard(
-    LocationQiblaPrayerDataState state,
-    ThemeState themeState,
-    bool isDark,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: isDark ? _cardDark : _cardLight,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: _primaryGreen.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.settings_rounded,
-                  color: _primaryGreen,
-                  size: 20,
-                ),
-              ),
-              const Gap(12),
-              Text(
-                UiL10n.t(context, "إعدادات الحساب"),
-                style: TextStyle(fontFamily: 'NotoSans', fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  color: isDark ? _textLight : _textDark,
-                ),
-              ),
-            ],
-          ),
-          const Gap(16),
-          
-          // Madhab Selection
-          InkWell(
-            onTap: () => _showMadhabPicker(state, isDark),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.black.withValues(alpha: 0.03),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: _primaryGreen.withValues(alpha: 0.2),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: _primaryGreen.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.book_rounded,
-                      color: _primaryGreen,
-                      size: 20,
-                    ),
-                  ),
-                  const Gap(12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
+                        Icon(_prayerIcon(next), size: 15, color: accent),
+                        const Gap(6),
                         Text(
-                          UiL10n.t(context, "المذهب الفقهي"),
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: isDark ? _mutedLight : _mutedDark,
-                          ),
-                        ),
-                        const Gap(2),
-                        Text(
-                          UiL10n.t(
-                            context,
-                            (state.madhab ?? Madhab.shafi) == Madhab.shafi
-                                ? "المذهب الشافعي"
-                                : "المذهب الحنفي",
-                          ),
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                            color: isDark ? _textLight : _textDark,
+                          UiL10n.t(context, "الصلاة القادمة"),
+                          style: TextStyle(
+                            fontFamily: "NotoSans",
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: textMuted,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 16,
-                    color: _primaryGreen,
-                  ),
-                ],
+                    const Gap(4),
+                    Text(
+                      "$nextName · $nextTimeFormatted",
+                      style: TextStyle(
+                        fontFamily: "NotoSans",
+                        fontSize: 21,
+                        fontWeight: FontWeight.w700,
+                        color: textMain,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const Gap(4),
+                    RollingNumberText(
+                      text: countdown,
+                      style: TextStyle(
+                        fontFamily: "NotoSans",
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                        color: accent,
+                        height: 1.1,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-          
+          const Gap(14),
+          Divider(height: 1, color: border),
           const Gap(12),
-          
-          // Calculation Method Selection
-          InkWell(
-            onTap: () => _showCalculationMethodPicker(state, isDark),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.black.withValues(alpha: 0.03),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: _primaryGreen.withValues(alpha: 0.2),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: _primaryGreen.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.calculate_rounded,
-                      color: _primaryGreen,
-                      size: 20,
-                    ),
-                  ),
-                  const Gap(12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          UiL10n.t(context, "طريقة الحساب"),
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: isDark ? _mutedLight : _mutedDark,
-                          ),
-                        ),
-                        const Gap(2),
-                        Text(
-                          fromLibraryEnum(
-                            state.calculationMethod?.method ?? CalculationMethod.muslimWorldLeague,
-                          ).localizedName(context),
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                            color: isDark ? _textLight : _textDark,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 16,
-                    color: _primaryGreen,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _showMadhabPicker(LocationQiblaPrayerDataState state, bool isDark) async {
-    final result = await showModalBottomSheet<Madhab>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          color: isDark ? _cardDark : _cardLight,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white24 : Colors.black26,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const Gap(20),
-            Text(
-              UiL10n.t(context, "اختر المذهب الفقهي"),
-              style: TextStyle(fontFamily: 'NotoSans', fontSize: 20,
-                fontWeight: FontWeight.w900,
-                color: isDark ? _textLight : _textDark,
-              ),
-            ),
-            const Gap(8),
-            Text(
-              UiL10n.t(context, "يؤثر على حساب وقت صلاة العصر"),
-              style: TextStyle(fontFamily: 'NotoSans', fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: isDark ? _mutedLight : _mutedDark,
-              ),
-            ),
-            const Gap(24),
-            _madhabOption(
-              title: UiL10n.t(context, "المذهب الشافعي"),
-              subtitle: UiL10n.t(context, "العصر عندما يصبح ظل الشيء مثله"),
-              value: Madhab.shafi,
-              selected: (state.madhab ?? Madhab.shafi) == Madhab.shafi,
-              isDark: isDark,
-            ),
-            const Gap(12),
-            _madhabOption(
-              title: UiL10n.t(context, "المذهب الحنفي"),
-              subtitle: UiL10n.t(context, "العصر عندما يصبح ظل الشيء مثليه"),
-              value: Madhab.hanafi,
-              selected: (state.madhab ?? Madhab.shafi) == Madhab.hanafi,
-              isDark: isDark,
-            ),
-            const Gap(20),
-          ],
-        ),
-      ),
-    );
-    
-    if (result != null) {
-      if (!mounted) return;
-      context.read<LocationQiblaPrayerDataCubit>().saveMadhab(result);
-    }
-  }
-
-  Widget _madhabOption({
-    required String title,
-    required String subtitle,
-    required Madhab value,
-    required bool selected,
-    required bool isDark,
-  }) {
-    return InkWell(
-      onTap: () => Navigator.pop(context, value),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: selected
-              ? _primaryGreen.withValues(alpha: 0.15)
-              : (isDark ? Colors.white.withValues(alpha: 0.03) : Colors.black.withValues(alpha: 0.02)),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected
-                ? _primaryGreen
-                : (isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.08)),
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: selected ? _primaryGreen : (isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.05)),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                color: selected ? Colors.white : (isDark ? Colors.white60 : Colors.black54),
-                size: 24,
-              ),
-            ),
-            const Gap(14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(fontFamily: 'NotoSans', fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      color: selected ? _primaryGreen : (isDark ? _textLight : _textDark),
-                    ),
-                  ),
-                  const Gap(4),
-                  Text(
-                    subtitle,
-                    style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? _mutedLight : _mutedDark,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _showCalculationMethodPicker(LocationQiblaPrayerDataState state, bool isDark) async {
-    final result = await showModalBottomSheet<CalculationMethodEnum>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          color: isDark ? _cardDark : _cardLight,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: isDark ? Colors.white24 : Colors.black26,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const Gap(20),
-            Text(
-              UiL10n.t(context, "اختر طريقة الحساب"),
-              style: TextStyle(fontFamily: 'NotoSans', fontSize: 20,
-                fontWeight: FontWeight.w900,
-                color: isDark ? _textLight : _textDark,
-              ),
-            ),
-            const Gap(8),
-            Text(
-              UiL10n.t(context, "تختلف طرق حساب أوقات الصلاة حسب المنطقة"),
-              style: TextStyle(fontFamily: 'NotoSans', fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: isDark ? _mutedLight : _mutedDark,
-              ),
-            ),
-            const Gap(24),
-            SizedBox(
-              height: 400,
-              child: ListView(
-                children: CalculationMethodEnum.values.map((method) {
-                  final selected = fromLibraryEnum(
-                    state.calculationMethod?.method ?? CalculationMethod.muslimWorldLeague,
-                  ) == method;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _calculationMethodOption(
-                      method: method,
-                      selected: selected,
-                      isDark: isDark,
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-            const Gap(20),
-          ],
-        ),
-      ),
-    );
-    
-    if (result != null) {
-      if (!mounted) return;
-      context.read<LocationQiblaPrayerDataCubit>().saveCalculationMethod(
-        getCalculationParameters(result),
-      );
-    }
-  }
-
-  Widget _calculationMethodOption({
-    required CalculationMethodEnum method,
-    required bool selected,
-    required bool isDark,
-  }) {
-    return InkWell(
-      onTap: () => Navigator.pop(context, method),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: selected
-              ? _primaryGreen.withValues(alpha: 0.15)
-              : (isDark ? Colors.white.withValues(alpha: 0.03) : Colors.black.withValues(alpha: 0.02)),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected
-                ? _primaryGreen
-                : (isDark ? Colors.white.withValues(alpha: 0.1) : Colors.black.withValues(alpha: 0.08)),
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              selected ? Icons.radio_button_checked : Icons.radio_button_off,
-              color: selected ? _primaryGreen : (isDark ? Colors.white60 : Colors.black54),
-              size: 24,
-            ),
-            const Gap(14),
-            Expanded(
-              child: Text(
-                method.localizedName(context),
-                style: TextStyle(fontFamily: 'NotoSans', fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: selected ? _primaryGreen : (isDark ? _textLight : _textDark),
-                ),
-              ),
-            ),
-            if (selected)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _primaryGreen,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  UiL10n.t(context, "محدد"),
-                  style: TextStyle(fontFamily: 'NotoSans', fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNotificationsCard({
-    required PrayerTimes today,
-    required PrayerTimes tomorrow,
-    required String locationHint,
-    required ThemeState themeState,
-    required bool isDark,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: isDark ? _cardDark : _cardLight,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Header with Toggle
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: _notifEnabled
-                        ? [_primaryGreen, _primaryGreen.withValues(alpha: 0.7)]
-                        : [Colors.grey, Colors.grey.withValues(alpha: 0.7)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  _notifEnabled ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
-                  color: Colors.white,
-                  size: 20,
+              Text(
+                "$currentName  $currentTimeFormatted",
+                style: TextStyle(
+                  fontFamily: "NotoSans",
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: textMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-              const Gap(12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      UiL10n.t(context, "تنبيهات الصلوات"),
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        color: isDark ? _textLight : _textDark,
-                      ),
-                    ),
-                    const Gap(2),
-                    Text(
-                      _syncing
-                          ? UiL10n.t(context, "جاري تحديث المواعيد...")
-                          : _notifEnabled
-                          ? UiL10n.t(context, "مفعلة")
-                          : UiL10n.t(context, "معطلة"),
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: _syncing
-                            ? const Color(0xFFF59E0B)
-                            : (_notifEnabled ? _primaryGreen : (isDark ? _mutedLight : _mutedDark)),
-                      ),
-                    ),
-                  ],
+              Text(
+                "$nextName  $nextTimeFormatted",
+                style: TextStyle(
+                  fontFamily: "NotoSans",
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: textMain,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-              ),
-              Switch.adaptive(
-                value: _notifEnabled,
-                activeThumbColor: _primaryGreen,
-                onChanged: !_notifLoaded
-                    ? null
-                    : (value) async {
-                        setState(() => _notifEnabled = value);
-                        await _saveNotifPrefs();
-                        _scheduleSignature = null;
-                        if (!value) {
-                          await _notifications.cancelPrayerAlerts();
-                        } else {
-                          await _syncNotifications(
-                            today: today,
-                            tomorrow: tomorrow,
-                            locationHint: locationHint,
-                          );
-                        }
-                      },
               ),
             ],
           ),
-          
-          if (_notifEnabled) ...[
-            const Gap(20),
-            
-            // Timing Section
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.black.withValues(alpha: 0.03),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.schedule_rounded,
-                        size: 18,
-                        color: _primaryGreen,
-                      ),
-                      const Gap(8),
-                      Text(
-                        UiL10n.t(context, "توقيت التنبيه"),
-                        style: TextStyle(fontFamily: 'NotoSans', fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: isDark ? _textLight : _textDark,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Gap(12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [0, 10, 20, 30]
-                        .map(
-                          (minutes) => _selectablePill(
-                            label: minutes == 0 ? UiL10n.t(context, "عند الوقت") : UiL10n.fmt(context, "قبل {mins} د", {"mins": minutes}),
-                            selected: _leadMinutes == minutes,
-                            isDark: isDark,
-                            color: _primaryGreen,
-                            onTap: () async {
-                              setState(() => _leadMinutes = minutes);
-                              await _saveNotifPrefs();
-                              _scheduleSignature = null;
-                              if (_notifEnabled) {
-                                await _syncNotifications(
-                                  today: today,
-                                  tomorrow: tomorrow,
-                                  locationHint: locationHint,
-                                );
-                              }
-                            },
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ],
-              ),
-            ),
-            
-            const Gap(12),
-            
-            // Prayer Selection Section
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.black.withValues(alpha: 0.03),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle_rounded,
-                        size: 18,
-                        color: _primaryGreen,
-                      ),
-                      const Gap(8),
-                      Text(
-                        UiL10n.t(context, "الصلوات المفعلة"),
-                        style: TextStyle(fontFamily: 'NotoSans', fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: isDark ? _textLight : _textDark,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        UiL10n.fmt(context, "{a} من {b}", {"a": _selectedAlerts.length, "b": _prayers.length}),
-                        style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: _primaryGreen,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Gap(12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _prayers
-                        .map(
-                          (prayer) => _selectablePill(
-                            label:
-                                PrayerTimeHelper.localizedPrayerName(context, prayer) ??
-                                prayer.name,
-                            selected: _selectedAlerts.contains(prayer),
-                            isDark: isDark,
-                            color: _prayerColor(prayer, isDark),
-                            onTap: () async {
-                              final nextSet = Set<Prayer>.from(_selectedAlerts);
-                              if (nextSet.contains(prayer)) {
-                                nextSet.remove(prayer);
-                              } else {
-                                nextSet.add(prayer);
-                              }
-                              if (nextSet.isEmpty) nextSet.add(prayer);
-                              setState(() => _selectedAlerts = nextSet);
-                              await _saveNotifPrefs();
-                              _scheduleSignature = null;
-                              if (_notifEnabled) {
-                                await _syncNotifications(
-                                  today: today,
-                                  tomorrow: tomorrow,
-                                  locationHint: locationHint,
-                                );
-                              }
-                            },
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ],
-              ),
-            ),
-            
-            const Gap(12),
-            
-            // Info Box
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: _primaryGreen.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _primaryGreen.withValues(alpha: 0.2),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_rounded,
-                    size: 16,
-                    color: _primaryGreen,
-                  ),
-                  const Gap(8),
-                  Expanded(
-                    child: Text(
-                      UiL10n.t(context, "سيتم إرسال التنبيهات للصلوات المحددة حسب التوقيت المختار"),
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: _primaryGreen,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -1563,9 +706,11 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
               const Gap(10),
               Text(
                 UiL10n.t(context, "جدول الصلوات اليومية"),
-                style: TextStyle(fontFamily: 'NotoSans', fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: isDark ? _textLight : _textDark,
+                style: TextStyle(
+                  fontFamily: 'NotoSans',
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? AppColors.darkTextMain : AppColors.lightTextMain,
                 ),
               ),
             ],
@@ -1622,537 +767,169 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
     required int index,
   }) {
     final hasIqamah = _iqamahTimes[prayer] != null && _iqamahTimes[prayer]! > 0;
-    final hasNotification = _selectedAlerts.contains(prayer);
-    
+    final hasNotification = _notifEnabled && _selectedAlerts.contains(prayer);
+    final accent = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final secondaryAccent =
+        isDark ? AppColors.darkSecondary : AppColors.lightSecondary;
+    final surface = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final textSub =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    final highlightBorder = isCurrent
+        ? accent.withValues(alpha: 0.55)
+        : (isNext ? secondaryAccent.withValues(alpha: 0.45) : border);
+    final cardBg = isCurrent
+        ? accent.withValues(alpha: isDark ? 0.14 : 0.08)
+        : (isNext
+            ? secondaryAccent.withValues(alpha: isDark ? 0.10 : 0.06)
+            : surface);
+
     return Container(
       decoration: BoxDecoration(
-        gradient: isCurrent
-            ? LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [
-                  prayerColor.withValues(alpha: 0.15),
-                  prayerColor.withValues(alpha: 0.08),
-                ],
-              )
-            : null,
-        color: isCurrent
-            ? null
-            : (isDark ? _cardDark : _cardLight),
-        borderRadius: BorderRadius.circular(24),
+        color: cardBg,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isCurrent
-              ? prayerColor.withValues(alpha: 0.4)
-              : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06)),
-          width: isCurrent ? 2 : 1,
+          color: highlightBorder,
+          width: (isCurrent || isNext) ? 1.4 : 0.9,
         ),
-        boxShadow: isCurrent
-            ? [
-                BoxShadow(
-                  color: prayerColor.withValues(alpha: 0.2),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {
-              // Show prayer details
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                children: [
-                  // Main Row
-                  Row(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: widget.onOpenSettings,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: (isCurrent
+                            ? accent
+                            : (isNext ? secondaryAccent : textSub))
+                        .withValues(alpha: isDark ? 0.18 : 0.11),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    _prayerIcon(prayer),
+                    color: isCurrent
+                        ? accent
+                        : (isNext ? secondaryAccent : textSub),
+                    size: 20,
+                  ),
+                ),
+                const Gap(14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Prayer Icon
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              prayerColor.withValues(alpha: 0.9),
-                              prayerColor.withValues(alpha: 0.7),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: [
-                            BoxShadow(
-                              color: prayerColor.withValues(alpha: 0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          _prayerIcon(prayer),
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ),
-                      
-                      const Gap(16),
-                      
-                      // Prayer Info
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  PrayerTimeHelper.localizedPrayerName(context, prayer) ?? "-",
-                                  style: TextStyle(fontFamily: 'NotoSans', fontSize: 18,
-                                    fontWeight: FontWeight.w900,
-                                    color: isDark ? _textLight : _textDark,
-                                  ),
-                                ),
-                                const Gap(8),
-                                if (isCurrent)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: prayerColor,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      UiL10n.t(context, "الآن"),
-                                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  )
-                                else if (isNext)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: _accentGold,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      UiL10n.t(context, "القادمة"),
-                                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 11,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const Gap(6),
-                            Row(
-                              children: [
-                                if (hasNotification)
-                                  Icon(
-                                    Icons.notifications_active_rounded,
-                                    size: 14,
-                                    color: prayerColor,
-                                  ),
-                                if (hasNotification) const Gap(6),
-                                Text(
-                                  hasNotification ? UiL10n.t(context, "التنبيه مفعّل") : UiL10n.t(context, "بدون تنبيه"),
-                                  style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark ? _mutedLight : _mutedDark,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      
-                      // Time Display
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                      Row(
                         children: [
                           Text(
-                            formatTimeOfDay(context, TimeOfDay.fromDateTime(time)),
+                            PrayerTimeHelper.localizedPrayerName(context, prayer) ?? "-",
                             style: TextStyle(
-                              fontFamily: 'NotoSans',
-                              fontFeatures: const [FontFeature.tabularFigures()],
-                              fontSize: 24,
-                              fontWeight: FontWeight.w900,
-                              color: isDark ? _textLight : _textDark,
+                              fontFamily: "NotoSans",
+                              fontSize: 16,
+                              fontWeight: (isCurrent || isNext)
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: textMain,
                             ),
                           ),
-                          if (hasIqamah) ...[
-                            const Gap(4),
+                          if (isCurrent) ...[
+                            const Gap(8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                               decoration: BoxDecoration(
-                                color: prayerColor.withValues(alpha: 0.15),
+                                color: accent,
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.timer_rounded,
-                                    size: 12,
-                                    color: prayerColor,
-                                  ),
-                                  const Gap(4),
-                                  Text(
-                                    formatTimeOfDay(context, TimeOfDay.fromDateTime(iqamahTime)),
-                                    style: TextStyle(
-                                      fontFamily: 'NotoSans',
-                                      fontFeatures: const [FontFeature.tabularFigures()],
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: prayerColor,
-                                    ),
-                                  ),
-                                ],
+                              child: Text(
+                                UiL10n.t(context, "الآن"),
+                                style: TextStyle(
+                                  fontFamily: "NotoSans",
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark ? AppColors.darkBackground : Colors.white,
+                                ),
+                              ),
+                            ),
+                          ] else if (isNext) ...[
+                            const Gap(8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: secondaryAccent,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                UiL10n.t(context, "القادمة"),
+                                style: TextStyle(
+                                  fontFamily: "NotoSans",
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark ? AppColors.darkBackground : Colors.white,
+                                ),
                               ),
                             ),
                           ],
                         ],
                       ),
-                    ],
-                  ),
-                  
-                  const Gap(14),
-                  
-                  // Action Buttons
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _modernActionButton(
-                          icon: Icons.tune_rounded,
-                          label: UiL10n.t(context, "تعديل"),
-                          color: prayerColor,
-                          isDark: isDark,
-                          onTap: () => _editPrayerAdjustment(prayer, isDark, themeState),
-                        ),
-                      ),
-                      const Gap(8),
-                      Expanded(
-                        child: _modernActionButton(
-                          icon: Icons.timer_rounded,
-                          label: UiL10n.t(context, "الإقامة"),
-                          color: prayerColor,
-                          isDark: isDark,
-                          onTap: () => _editIqamahTime(prayer, isDark, themeState),
-                        ),
-                      ),
-                      if (prayer == Prayer.fajr) ...[
-                        const Gap(8),
-                        Expanded(
-                          child: _modernActionButton(
-                            icon: Icons.menu_book_rounded,
-                            label: UiL10n.t(context, "السنن"),
-                            color: const Color(0xFF0F766E),
-                            isDark: isDark,
-                            onTap: () {
-                              showModalBottomSheet(
-                                context: context,
-                                backgroundColor: Colors.transparent,
-                                isScrollControlled: true,
-                                builder: (context) => _sunnahOptionsSheet(isDark),
-                              );
-                            },
+                      const Gap(2),
+                      Row(
+                        children: [
+                          Icon(
+                            hasNotification
+                                ? Icons.notifications_active_outlined
+                                : Icons.notifications_off_outlined,
+                            size: 13,
+                            color: hasNotification ? accent : textSub,
                           ),
-                        ),
-                      ],
+                          const Gap(5),
+                          Text(
+                            hasIqamah
+                                ? (UiL10n.zhEnabled
+                                    ? "成拜 ${formatTimeOfDay(context, TimeOfDay.fromDateTime(iqamahTime))}"
+                                    : formatTimeOfDay(context, TimeOfDay.fromDateTime(iqamahTime)))
+                                : (hasNotification
+                                    ? UiL10n.t(context, "التنبيه مفعّل")
+                                    : UiL10n.t(context, "بدون تنبيه")),
+                            style: TextStyle(
+                              fontFamily: "NotoSans",
+                              fontSize: 11.5,
+                              color: textSub,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _modernActionButton({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: color.withValues(alpha: 0.2),
-            width: 1,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 16, color: color),
-            const Gap(6),
-            Text(
-              label,
-              style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _sunnahOptionsSheet(bool isDark) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark ? _cardDark : _cardLight,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white24 : Colors.black26,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const Gap(20),
-          Text(
-            UiL10n.t(context, "السنن والآداب"),
-            style: TextStyle(fontFamily: 'NotoSans', fontSize: 20,
-              fontWeight: FontWeight.w900,
-              color: isDark ? _textLight : _textDark,
-            ),
-          ),
-          const Gap(20),
-          _sunnahOption(
-            icon: Icons.water_drop_rounded,
-            title: UiL10n.t(context, "سنن الوضوء"),
-            subtitle: UiL10n.t(context, "تعلم كيفية الوضوء الصحيح"),
-            color: const Color(0xFF0EA5E9),
-            isDark: isDark,
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const SunnahPrayerScreenV2(initialTab: 1),
                 ),
-              );
-            },
-          ),
-          const Gap(12),
-          _sunnahOption(
-            icon: Icons.book_rounded,
-            title: UiL10n.t(context, "سنن الصلاة"),
-            subtitle: UiL10n.t(context, "تعلم سنن وآداب الصلاة"),
-            color: const Color(0xFF10B981),
-            isDark: isDark,
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const SunnahPrayerScreenV2(initialTab: 0),
+                Text(
+                  formatTimeOfDay(context, TimeOfDay.fromDateTime(time)),
+                  style: TextStyle(
+                    fontFamily: "NotoSans",
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    fontSize: 20,
+                    fontWeight: (isCurrent || isNext)
+                        ? FontWeight.w800
+                        : FontWeight.w700,
+                    color: isCurrent
+                        ? accent
+                        : (isNext ? secondaryAccent : textMain),
+                  ),
                 ),
-              );
-            },
+              ],
+            ),
           ),
-          const Gap(20),
-        ],
-      ),
-    );
-  }
-
-  Widget _sunnahOption({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: color.withValues(alpha: 0.2),
-            width: 1.5,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: Colors.white, size: 24),
-            ),
-            const Gap(14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(fontFamily: 'NotoSans', fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: isDark ? _textLight : _textDark,
-                    ),
-                  ),
-                  const Gap(2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(fontFamily: 'NotoSans', fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? _mutedLight : _mutedDark,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 18,
-              color: color,
-            ),
-          ],
         ),
       ),
     );
-  }
-
-  Future<void> _editPrayerAdjustment(Prayer prayer, bool isDark, ThemeState themeState) async {
-    final int currentAdj = _adjustments[prayer] ?? 0;
-    final res = await showDialog<int>(
-      context: context,
-      builder: (ctx) {
-        int tempAdj = currentAdj;
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-              title: Text(UiL10n.t(context, "تعديل وقت الأذان"), textAlign: TextAlign.start, style: _titleStyle(isDark)),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(UiL10n.t(context, "يمكنك تقديم أو تأخير الأذان بالدقائق ليتوافق مع المسجد."), textAlign: TextAlign.start, style: _mutedStyle(isDark)),
-                  const Gap(20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        onPressed: () => setDialogState(() => tempAdj--),
-                        icon: const Icon(Icons.remove_circle_outline_rounded),
-                        color: themeState.primary,
-                      ),
-                      const Gap(12),
-                      Text(UiL10n.fmt(context, "{mins} دقيقة", {"mins": tempAdj}), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
-                      const Gap(12),
-                      IconButton(
-                        onPressed: () => setDialogState(() => tempAdj++),
-                        icon: const Icon(Icons.add_circle_outline_rounded),
-                        color: themeState.primary,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx), child: Text(UiL10n.t(context, "إلغاء"))),
-                FilledButton(onPressed: () => Navigator.pop(ctx, tempAdj), child: Text(UiL10n.t(context, "حفظ"))),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    if (res != null && res != currentAdj) {
-      setState(() => _adjustments[prayer] = res);
-      await _saveAdjustments();
-      _scheduleSignature = null;
-    }
-  }
-
-  Future<void> _editIqamahTime(Prayer prayer, bool isDark, ThemeState themeState) async {
-    final int currentIqamah = _iqamahTimes[prayer] ?? 0;
-    final res = await showDialog<int>(
-      context: context,
-      builder: (ctx) {
-        int tempIqamah = currentIqamah;
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-              title: Text(UiL10n.t(context, "وقت الإقامة"), textAlign: TextAlign.start, style: _titleStyle(isDark)),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(UiL10n.t(context, "كم دقيقة بين الأذان والإقامة؟"), textAlign: TextAlign.start, style: _mutedStyle(isDark)),
-                  const Gap(20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        onPressed: tempIqamah > 0 ? () => setDialogState(() => tempIqamah--) : null,
-                        icon: const Icon(Icons.remove_circle_outline_rounded),
-                        color: themeState.primary,
-                      ),
-                      const Gap(12),
-                      Text(UiL10n.fmt(context, "{mins} دقيقة", {"mins": tempIqamah}), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
-                      const Gap(12),
-                      IconButton(
-                        onPressed: () => setDialogState(() => tempIqamah++),
-                        icon: const Icon(Icons.add_circle_outline_rounded),
-                        color: themeState.primary,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx), child: Text(UiL10n.t(context, "إلغاء"))),
-                FilledButton(onPressed: () => Navigator.pop(ctx, tempIqamah), child: Text(UiL10n.t(context, "حفظ"))),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    if (res != null && res != currentIqamah) {
-      setState(() => _iqamahTimes[prayer] = res);
-      await _saveAdjustments();
-    }
   }
 
   Widget _buildForbiddenCard(
@@ -2213,13 +990,18 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
   }
 
   Widget _buildExtraTimes(PrayerTimes today, bool isDark) {
+    final accent = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final secondary =
+        isDark ? AppColors.darkSecondary : AppColors.lightSecondary;
+    final muted =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
     return Row(
       children: [
         Expanded(
           child: _extraTile(
             UiL10n.t(context, "انتهاء السحور"),
             today.fajrLocal.subtract(const Duration(minutes: 1)),
-            const Color(0xFF0F766E),
+            accent,
             isDark,
           ),
         ),
@@ -2228,7 +1010,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
           child: _extraTile(
             UiL10n.t(context, "بداية الإفطار"),
             today.maghribLocal,
-            const Color(0xFFC2410C),
+            secondary,
             isDark,
           ),
         ),
@@ -2237,7 +1019,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
           child: _extraTile(
             UiL10n.t(context, "بداية التهجد"),
             today.tahajjud,
-            const Color(0xFF7C3AED),
+            muted,
             isDark,
           ),
         ),
@@ -2256,46 +1038,6 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
         ),
       ),
       child: child,
-    );
-  }
-
-  Widget _selectablePill({
-    required String label,
-    required bool selected,
-    required bool isDark,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected
-              ? color.withValues(alpha: 0.14)
-              : (isDark
-                    ? Colors.white.withValues(alpha: 0.04)
-                    : Colors.black.withValues(alpha: 0.02)),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected
-                ? color.withValues(alpha: 0.34)
-                : Colors.transparent,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            color: selected
-                ? color
-                : (isDark ? Colors.white70 : Colors.black54),
-          ),
-        ),
-      ),
     );
   }
 

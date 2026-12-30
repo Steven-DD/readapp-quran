@@ -178,6 +178,11 @@ class AudioPlayerManager {
         return;
       }
 
+      // Immediately reset position to zero before switching ayah key so
+      // word-highlight tracking never evaluates the previous ayah's tail
+      // timestamp against the newly active ayah's segments.
+      bridge?.setCurrentPosition(Duration.zero);
+
       try {
         final sequence = audioPlayer.sequenceState.sequence;
         final tag = event >= 0 && event < sequence.length

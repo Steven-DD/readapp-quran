@@ -3,13 +3,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../core/theme/sunnah_theme.dart';
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
-/// 📦 مجموعة ويدجتس السنن
-/// 
-/// تحتوي على جميع الويدجتس المستخدمة في شاشات السنن
-
-// ═══════════════════════════════════════════
-// INTRO CARD
-// ═══════════════════════════════════════════
+/// Unified editorial Sunnah widgets aligned with `AppColors` & Stitch guide:
+/// - Warm Paper / Dark Obsidian surfaces, 18px radius, 0.8px hairline borders
+/// - Zero drop shadows, calm Pine Sage & Ochre Gold accents
+/// - Consistent typography matching SettingsHubScreen & HadithHubScreen
 
 class SunnahIntroCard extends StatelessWidget {
   final IconData icon;
@@ -27,23 +24,17 @@ class SunnahIntroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = SunnahTheme.getPrimaryColor(isDark);
     return Semantics(
       label: '$title. $description',
       child: Container(
-        padding: EdgeInsets.all(SunnahTheme.space20),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [
-              SunnahTheme.green.withValues(alpha: 0.15),
-              SunnahTheme.green.withValues(alpha: 0.08),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(SunnahTheme.radiusXLarge),
+          color: primary.withValues(alpha: isDark ? 0.14 : 0.08),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: SunnahTheme.green.withValues(alpha: 0.3),
-            width: SunnahTheme.borderStandard,
+            color: primary.withValues(alpha: isDark ? 0.28 : 0.22),
+            width: 0.8,
           ),
         ),
         child: Column(
@@ -52,36 +43,41 @@ class SunnahIntroCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: EdgeInsets.all(SunnahTheme.space12),
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
-                    color: SunnahTheme.green,
-                    borderRadius: BorderRadius.circular(SunnahTheme.radiusMedium),
+                    color: primary,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
                     icon,
-                    color: Colors.white,
-                    size: SunnahTheme.iconXLarge,
+                    color: isDark ? const Color(0xFF15130E) : Colors.white,
+                    size: 22,
                   ),
                 ),
-                SizedBox(width: SunnahTheme.space12),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     title,
-                    style: TextStyle(fontFamily: 'NotoSans', fontSize: 20.sp,
-                      fontWeight: FontWeight.w900,
+                    style: TextStyle(
+                      fontFamily: 'NotoSans',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                       color: SunnahTheme.getTextPrimaryColor(isDark),
                     ),
                   ),
                 ),
               ],
             ),
-            SizedBox(height: SunnahTheme.space16),
+            const SizedBox(height: 12),
             Text(
               description,
-              style: TextStyle(fontFamily: 'NotoSans', fontSize: 14.sp,
-                fontWeight: FontWeight.w600,
+              style: TextStyle(
+                fontFamily: 'NotoSans',
+                fontSize: 13.5,
+                fontWeight: FontWeight.w400,
                 color: SunnahTheme.getTextSecondaryColor(isDark),
-                height: 1.8,
+                height: 1.72,
               ),
             ),
           ],
@@ -90,10 +86,6 @@ class SunnahIntroCard extends StatelessWidget {
     );
   }
 }
-
-// ═══════════════════════════════════════════
-// IMPORTANCE CARD
-// ═══════════════════════════════════════════
 
 class SunnahImportanceCard extends StatelessWidget {
   final bool isDark;
@@ -105,16 +97,17 @@ class SunnahImportanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gold = SunnahTheme.getGoldColor(isDark);
     return Semantics(
       label: UiL10n.t(context, 'فضل الصلاة'),
       child: Container(
-        padding: EdgeInsets.all(SunnahTheme.space20),
+        padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: SunnahTheme.getSurfaceColor(isDark),
-          borderRadius: BorderRadius.circular(SunnahTheme.radiusXLarge),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: SunnahTheme.getBorderColor(isDark),
-            width: SunnahTheme.borderStandard,
+            width: 0.8,
           ),
         ),
         child: Column(
@@ -123,33 +116,40 @@ class SunnahImportanceCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: EdgeInsets.all(SunnahTheme.space12),
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
-                    color: SunnahTheme.gold.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(SunnahTheme.radiusMedium),
+                    color: gold.withValues(alpha: isDark ? 0.16 : 0.11),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
-                    Icons.star_rounded,
-                    color: SunnahTheme.gold,
-                    size: SunnahTheme.iconLarge,
+                    Icons.star_outline_rounded,
+                    color: gold,
+                    size: 20,
                   ),
                 ),
-                SizedBox(width: SunnahTheme.space12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     UiL10n.t(context, 'فضل الصلاة'),
-                    style: TextStyle(fontFamily: 'NotoSans', fontSize: 18.sp,
-                      fontWeight: FontWeight.w900,
+                    style: TextStyle(
+                      fontFamily: 'NotoSans',
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
                       color: SunnahTheme.getTextPrimaryColor(isDark),
                     ),
                   ),
                 ),
               ],
             ),
-            SizedBox(height: SunnahTheme.space16),
+            const SizedBox(height: 14),
             _buildHadithBox(
-              UiL10n.t(context, 'عن أبي هريرة رضي الله عنه قال: سمعت رسول الله ﷺ يقول: "أرأيتم لو أن نهراً بباب أحدكم يغتسل منه كل يوم خمس مرات، هل يبقى من درنه شيء؟" قالوا: لا يبقى من درنه شيء. قال: "فذلك مثل الصلوات الخمس، يمحو الله بهن الخطايا"'),
+              UiL10n.t(
+                context,
+                'عن أبي هريرة رضي الله عنه قال: سمعت رسول الله ﷺ يقول: "أرأيتم لو أن نهراً بباب أحدكم يغتسل منه كل يوم خمس مرات، هل يبقى من درنه شيء؟" قالوا: لا يبقى من درنه شيء. قال: "فذلك مثل الصلوات الخمس، يمحو الله بهن الخطايا"',
+              ),
               UiL10n.t(context, 'متفق عليه'),
+              gold,
               isDark,
             ),
           ],
@@ -158,15 +158,20 @@ class SunnahImportanceCard extends StatelessWidget {
     );
   }
 
-  Widget _buildHadithBox(String hadith, String source, bool isDark) {
+  Widget _buildHadithBox(
+    String hadith,
+    String source,
+    Color gold,
+    bool isDark,
+  ) {
     return Container(
-      padding: EdgeInsets.all(SunnahTheme.space16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: SunnahTheme.gold.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(SunnahTheme.radiusMedium),
+        color: gold.withValues(alpha: isDark ? 0.10 : 0.06),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: SunnahTheme.gold.withValues(alpha: 0.3),
-          width: SunnahTheme.borderStandard,
+          color: gold.withValues(alpha: isDark ? 0.24 : 0.20),
+          width: 0.8,
         ),
       ),
       child: Column(
@@ -174,45 +179,44 @@ class SunnahImportanceCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.format_quote_rounded,
-                color: SunnahTheme.gold,
-                size: SunnahTheme.iconMedium,
-              ),
-              SizedBox(width: SunnahTheme.space8),
+              Icon(Icons.format_quote_rounded, color: gold, size: 17),
+              const SizedBox(width: 6),
               Text(
                 UiL10n.tStatic("حديث شريف"),
-                style: TextStyle(fontFamily: 'NotoSans', fontSize: 13.sp,
-                  fontWeight: FontWeight.w800,
-                  color: SunnahTheme.gold,
+                style: TextStyle(
+                  fontFamily: 'NotoSans',
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: gold,
                 ),
               ),
             ],
           ),
-          SizedBox(height: SunnahTheme.space12),
+          const SizedBox(height: 8),
           Text(
             hadith,
-            style: TextStyle(fontFamily: 'NotoSans', fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
+            style: TextStyle(
+              fontFamily: 'NotoSans',
+              fontSize: 13.5,
+              fontWeight: FontWeight.w400,
               color: SunnahTheme.getTextPrimaryColor(isDark),
-              height: 1.9,
+              height: 1.75,
             ),
           ),
-          SizedBox(height: SunnahTheme.space12),
+          const SizedBox(height: 10),
           Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: SunnahTheme.space12,
-              vertical: SunnahTheme.space8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
-              color: SunnahTheme.gold.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(SunnahTheme.radiusSmall),
+              color: gold.withValues(alpha: isDark ? 0.18 : 0.12),
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
               source,
-              style: TextStyle(fontFamily: 'NotoSans', fontSize: 12.sp,
-                fontWeight: FontWeight.w700,
-                color: SunnahTheme.gold,
+              style: TextStyle(
+                fontFamily: 'NotoSans',
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: gold,
               ),
             ),
           ),
@@ -221,10 +225,6 @@ class SunnahImportanceCard extends StatelessWidget {
     );
   }
 }
-
-// ═══════════════════════════════════════════
-// SECTION HEADER
-// ═══════════════════════════════════════════
 
 class SunnahSectionHeader extends StatelessWidget {
   final String title;
@@ -240,44 +240,34 @@ class SunnahSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final muted = SunnahTheme.getTextSecondaryColor(isDark);
     return Semantics(
       header: true,
       label: title,
-      child: Row(
-        children: [
-          Container(
-            width: 4.w,
-            height: 24.h,
-            decoration: BoxDecoration(
-              color: SunnahTheme.green,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          SizedBox(width: SunnahTheme.space12),
-          Icon(
-            icon,
-            color: SunnahTheme.green,
-            size: SunnahTheme.iconLarge,
-          ),
-          SizedBox(width: SunnahTheme.space8),
-          Expanded(
-            child: Text(
-              title,
-              style: TextStyle(fontFamily: 'NotoSans', fontSize: 20.sp,
-                fontWeight: FontWeight.w900,
-                color: SunnahTheme.getTextPrimaryColor(isDark),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          children: [
+            Icon(icon, color: muted, size: 16),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontFamily: 'NotoSans',
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: muted,
+                  letterSpacing: 0.2,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
-
-// ═══════════════════════════════════════════
-// STEP CARD
-// ═══════════════════════════════════════════
 
 class SunnahStepCard extends StatelessWidget {
   final int number;
@@ -287,7 +277,7 @@ class SunnahStepCard extends StatelessWidget {
   final String? badgeText;
   final Color? badgeColor;
   final bool isDark;
-  final VoidCallback onShare;
+  final VoidCallback? onShare;
 
   const SunnahStepCard({
     super.key,
@@ -298,127 +288,113 @@ class SunnahStepCard extends StatelessWidget {
     this.badgeText,
     this.badgeColor,
     required this.isDark,
-    required this.onShare,
+    this.onShare,
   });
 
   @override
   Widget build(BuildContext context) {
+    final primary = SunnahTheme.getPrimaryColor(isDark);
+    final gold = SunnahTheme.getGoldColor(isDark);
+    final resolvedBadgeColor = badgeColor ?? gold;
+
     return Semantics(
       label: '$title. $description',
       child: Container(
-        padding: EdgeInsets.all(SunnahTheme.space20),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: SunnahTheme.getSurfaceColor(isDark),
-          borderRadius: BorderRadius.circular(SunnahTheme.radiusLarge),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: SunnahTheme.getBorderColor(isDark),
-            width: SunnahTheme.borderStandard,
+            width: 0.8,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                // Number Badge
                 Container(
-                  width: 40.w,
-                  height: 40.h,
+                  width: 30,
+                  height: 30,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        SunnahTheme.green,
-                        SunnahTheme.green.withValues(alpha: 0.7),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(SunnahTheme.radiusMedium),
+                    color: primary.withValues(alpha: isDark ? 0.20 : 0.10),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Center(
                     child: Text(
                       '$number',
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 18.sp,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
+                      style: TextStyle(
+                        fontFamily: 'NotoSans',
+                        fontSize: 13.5.sp.clamp(12.0, 15.0),
+                        fontWeight: FontWeight.w700,
+                        color: primary,
                       ),
                     ),
                   ),
                 ),
-                SizedBox(width: SunnahTheme.space12),
-                
-                // Title
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     title,
-                    style: TextStyle(fontFamily: 'NotoSans', fontSize: 16.sp,
-                      fontWeight: FontWeight.w900,
+                    style: TextStyle(
+                      fontFamily: 'NotoSans',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
                       color: SunnahTheme.getTextPrimaryColor(isDark),
                     ),
                   ),
                 ),
-                
-                // Badge (ركن/سنة)
                 if (badgeText != null) ...[
                   Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: SunnahTheme.space12,
-                      vertical: SunnahTheme.space4,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: (badgeColor ?? SunnahTheme.gold).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(SunnahTheme.radiusSmall),
+                      color: resolvedBadgeColor.withValues(
+                        alpha: isDark ? 0.18 : 0.10,
+                      ),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       badgeText!,
-                      style: TextStyle(fontFamily: 'NotoSans', fontSize: 11.sp,
-                        fontWeight: FontWeight.w800,
-                        color: badgeColor ?? SunnahTheme.gold,
+                      style: TextStyle(
+                        fontFamily: 'NotoSans',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: resolvedBadgeColor,
                       ),
                     ),
                   ),
-                  SizedBox(width: SunnahTheme.space8),
                 ],
-                
-                // Share Button
-                Semantics(
-                  button: true,
-                  label: '',
-                  child: IconButton(
+                if (onShare != null) ...[
+                  const SizedBox(width: 2),
+                  IconButton(
                     onPressed: onShare,
-                    icon: const Icon(Icons.share_rounded),
-                    iconSize: SunnahTheme.iconMedium,
-                    color: SunnahTheme.success,
+                    icon: const Icon(Icons.share_outlined),
+                    iconSize: 18,
+                    visualDensity: VisualDensity.compact,
+                    color: primary,
                     tooltip: UiL10n.t(context, "مشاركة"),
-                    constraints: BoxConstraints(
-                      minWidth: SunnahTheme.touchTarget,
-                      minHeight: SunnahTheme.touchTarget,
-                    ),
                   ),
-                ),
+                ],
               ],
             ),
-            SizedBox(height: SunnahTheme.space12),
-            
-            // Description
+            const SizedBox(height: 10),
             Text(
               description,
-              style: TextStyle(fontFamily: 'NotoSans', fontSize: 14.sp,
-                fontWeight: FontWeight.w600,
+              style: TextStyle(
+                fontFamily: 'NotoSans',
+                fontSize: 13.5,
+                fontWeight: FontWeight.w400,
                 color: SunnahTheme.getTextSecondaryColor(isDark),
-                height: 1.8,
+                height: 1.72,
               ),
             ),
-            
-            // Evidence
             if (evidence != null) ...[
-              SizedBox(height: SunnahTheme.space12),
-              _buildEvidenceBox(evidence!, isDark),
+              const SizedBox(height: 10),
+              _buildEvidenceBox(evidence!, primary, isDark),
             ],
           ],
         ),
@@ -426,33 +402,31 @@ class SunnahStepCard extends StatelessWidget {
     );
   }
 
-  Widget _buildEvidenceBox(String evidence, bool isDark) {
+  Widget _buildEvidenceBox(String evidence, Color primary, bool isDark) {
     return Container(
-      padding: EdgeInsets.all(SunnahTheme.space12),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: SunnahTheme.green.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(SunnahTheme.radiusMedium),
+        color: primary.withValues(alpha: isDark ? 0.10 : 0.06),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: SunnahTheme.green.withValues(alpha: 0.2),
-          width: SunnahTheme.borderStandard,
+          color: primary.withValues(alpha: isDark ? 0.22 : 0.16),
+          width: 0.8,
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.verified_rounded,
-            size: SunnahTheme.iconSmall,
-            color: SunnahTheme.green,
-          ),
-          SizedBox(width: SunnahTheme.space8),
+          Icon(Icons.verified_outlined, size: 15, color: primary),
+          const SizedBox(width: 7),
           Expanded(
             child: Text(
               evidence,
-              style: TextStyle(fontFamily: 'NotoSans', fontSize: 12.sp,
-                fontWeight: FontWeight.w600,
-                color: SunnahTheme.green,
-                height: 1.7,
+              style: TextStyle(
+                fontFamily: 'NotoSans',
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: primary,
+                height: 1.65,
               ),
             ),
           ),
@@ -461,10 +435,6 @@ class SunnahStepCard extends StatelessWidget {
     );
   }
 }
-
-// ═══════════════════════════════════════════
-// SCHOLAR CARD
-// ═══════════════════════════════════════════
 
 class SunnahScholarCard extends StatelessWidget {
   final String scholarName;
@@ -482,16 +452,17 @@ class SunnahScholarCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = SunnahTheme.getPrimaryColor(isDark);
     return Semantics(
       label: '$scholarName. $statement',
       child: Container(
-        padding: EdgeInsets.all(SunnahTheme.space20),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: SunnahTheme.getSurfaceColor(isDark),
-          borderRadius: BorderRadius.circular(SunnahTheme.radiusLarge),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: SunnahTheme.getBorderColor(isDark),
-            width: SunnahTheme.borderStandard,
+            width: 0.8,
           ),
         ),
         child: Column(
@@ -500,36 +471,40 @@ class SunnahScholarCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: EdgeInsets.all(SunnahTheme.space12),
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF8B5CF6).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(SunnahTheme.radiusMedium),
+                    color: primary.withValues(alpha: isDark ? 0.16 : 0.10),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
-                    Icons.person_rounded,
-                    color: Color(0xFF8B5CF6),
-                    size: 20,
+                  child: Icon(
+                    Icons.school_outlined,
+                    color: primary,
+                    size: 18,
                   ),
                 ),
-                SizedBox(width: SunnahTheme.space12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         scholarName,
-                        style: TextStyle(fontFamily: 'NotoSans', fontSize: 15.sp,
-                          fontWeight: FontWeight.w900,
+                        style: TextStyle(
+                          fontFamily: 'NotoSans',
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
                           color: SunnahTheme.getTextPrimaryColor(isDark),
                         ),
                       ),
                       if (scholarTitle != null) ...[
-                        SizedBox(height: 2.h),
+                        const SizedBox(height: 1),
                         Text(
                           scholarTitle!,
-                          style: TextStyle(fontFamily: 'NotoSans', fontSize: 11.sp,
-                            fontWeight: FontWeight.w600,
-                            color: SunnahTheme.getTextSecondaryColor(isDark),
+                          style: TextStyle(
+                            fontFamily: 'NotoSans',
+                            fontSize: 11.5,
+                            color: SunnahTheme.getTextMutedColor(isDark),
                           ),
                         ),
                       ],
@@ -538,13 +513,14 @@ class SunnahScholarCard extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: SunnahTheme.space12),
+            const SizedBox(height: 10),
             Text(
               statement,
-              style: TextStyle(fontFamily: 'NotoSans', fontSize: 14.sp,
-                fontWeight: FontWeight.w600,
+              style: TextStyle(
+                fontFamily: 'NotoSans',
+                fontSize: 13.5,
                 color: SunnahTheme.getTextSecondaryColor(isDark),
-                height: 1.8,
+                height: 1.72,
               ),
             ),
           ],
@@ -553,10 +529,6 @@ class SunnahScholarCard extends StatelessWidget {
     );
   }
 }
-
-// ═══════════════════════════════════════════
-// BENEFIT CARD
-// ═══════════════════════════════════════════
 
 class SunnahBenefitCard extends StatelessWidget {
   final String benefit;
@@ -570,41 +542,36 @@ class SunnahBenefitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = SunnahTheme.getPrimaryColor(isDark);
     return Semantics(
       label: benefit,
       child: Container(
-        padding: EdgeInsets.all(SunnahTheme.space16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: SunnahTheme.getSurfaceColor(isDark),
-          borderRadius: BorderRadius.circular(SunnahTheme.radiusMedium),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: SunnahTheme.getBorderColor(isDark),
-            width: SunnahTheme.borderStandard,
+            width: 0.8,
           ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: EdgeInsets.all(SunnahTheme.space8),
-              decoration: BoxDecoration(
-                color: SunnahTheme.success.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(SunnahTheme.radiusSmall),
-              ),
-              child: Icon(
-                Icons.check_circle_rounded,
-                color: SunnahTheme.success,
-                size: SunnahTheme.iconMedium,
-              ),
+            Icon(
+              Icons.check_circle_outline_rounded,
+              color: primary,
+              size: 18,
             ),
-            SizedBox(width: SunnahTheme.space12),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 benefit,
-                style: TextStyle(fontFamily: 'NotoSans', fontSize: 14.sp,
-                  fontWeight: FontWeight.w600,
+                style: TextStyle(
+                  fontFamily: 'NotoSans',
+                  fontSize: 13.5,
                   color: SunnahTheme.getTextSecondaryColor(isDark),
-                  height: 1.7,
+                  height: 1.68,
                 ),
               ),
             ),

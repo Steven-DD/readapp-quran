@@ -25,7 +25,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="晨礼"
-            android:textColor="#94A3B8"
+            android:textColor="#414944"
             android:textSize="9sp" />
 
         <TextView
@@ -36,7 +36,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="04:30"
-            android:textColor="#CBD5E1"
+            android:textColor="#1D1B16"
             android:textSize="8.5sp" />
     </LinearLayout>
 
@@ -54,7 +54,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="日出"
-            android:textColor="#94A3B8"
+            android:textColor="#414944"
             android:textSize="9sp" />
 
         <TextView
@@ -65,7 +65,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="06:05"
-            android:textColor="#CBD5E1"
+            android:textColor="#1D1B16"
             android:textSize="8.5sp" />
     </LinearLayout>
 
@@ -83,7 +83,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="晌礼"
-            android:textColor="#94A3B8"
+            android:textColor="#414944"
             android:textSize="9sp" />
 
         <TextView
@@ -94,7 +94,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="12:00"
-            android:textColor="#CBD5E1"
+            android:textColor="#1D1B16"
             android:textSize="8.5sp" />
     </LinearLayout>
 
@@ -112,7 +112,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="晡礼"
-            android:textColor="#38BDF8"
+            android:textColor="#244636"
             android:textSize="9sp"
             android:textStyle="bold" />
 
@@ -124,7 +124,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="15:30"
-            android:textColor="#38BDF8"
+            android:textColor="#244636"
             android:textSize="8.5sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -143,7 +143,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="昏礼"
-            android:textColor="#94A3B8"
+            android:textColor="#414944"
             android:textSize="9sp" />
 
         <TextView
@@ -154,7 +154,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="18:15"
-            android:textColor="#CBD5E1"
+            android:textColor="#1D1B16"
             android:textSize="8.5sp" />
     </LinearLayout>
 
@@ -172,7 +172,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="宵礼"
-            android:textColor="#94A3B8"
+            android:textColor="#414944"
             android:textSize="9sp" />
 
         <TextView
@@ -183,7 +183,7 @@
             android:maxLines="1"
             android:singleLine="true"
             android:text="19:40"
-            android:textColor="#CBD5E1"
+            android:textColor="#1D1B16"
             android:textSize="8.5sp" />
     </LinearLayout>
 

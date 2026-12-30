@@ -1,21 +1,17 @@
 import "package:al_furkan/l10n/app_localizations.dart";
-import "package:al_furkan/src/resources/translation/language_cubit.dart";
-import "package:al_furkan/src/resources/translation/languages.dart";
-import "package:al_furkan/src/screen/settings/app_language_settings.dart";
-import "package:al_furkan/src/screen/settings/notification_settings_page_enhanced.dart";
-import "package:al_furkan/src/screen/settings/widgets/home_widget_studio_screen.dart";
+import "package:al_furkan/src/core/hifz/hifz_cubit.dart";
+import "package:al_furkan/src/core/night_mode/night_reading_cubit.dart";
+import "package:al_furkan/src/theme/app_colors.dart";
+import "package:al_furkan/src/utils/ui_l10n.dart";
 import "package:al_furkan/src/widget/theme/theme_icon_button.dart";
 import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:flutter_screenutil/flutter_screenutil.dart";
 import "package:gap/gap.dart";
-import "package:al_furkan/src/core/hifz/hifz_cubit.dart";
-import "package:al_furkan/src/core/night_mode/night_reading_cubit.dart";
 import "package:hive_ce_flutter/hive_flutter.dart";
 
 import "../../theme/controller/theme_cubit.dart";
 import "../../theme/controller/theme_state.dart";
-import "package:al_furkan/src/utils/ui_l10n.dart";
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -53,196 +49,116 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
     return BlocBuilder<ThemeCubit, ThemeState>(
       builder: (context, themeState) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        return BlocBuilder<LanguageCubit, MyAppLocalization>(
-          builder: (context, languageState) {
-            return Scaffold(
-              extendBodyBehindAppBar: true,
-              backgroundColor: isDark ? Theme.of(context).colorScheme.surface : const Color(0xFFF7F1E7),
-              appBar: AppBar(
-                title: Text(
-                  l10n.settings,
-                  style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w900),
-                ),
-                actions: [themeIconButton(context)],
-                backgroundColor: Colors.transparent,
+        final bg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
+        final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+        return Scaffold(
+          backgroundColor: bg,
+          appBar: AppBar(
+            backgroundColor: bg,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            centerTitle: true,
+            leading: IconButton(
+              icon: Icon(Icons.arrow_back_ios_new_rounded, color: textMain, size: 20),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            title: Text(
+              UiL10n.zhEnabled ? "外观与阅读偏好" : l10n.settings,
+              style: TextStyle(
+                fontFamily: 'NotoSans',
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+                color: textMain,
               ),
-              body: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: isDark
-                        ? [Theme.of(context).colorScheme.surface, Theme.of(context).colorScheme.surface]
-                        : [const Color(0xFFF7F1E7), const Color(0xFFFBF8F1)],
-                  ),
+            ),
+            actions: [themeIconButton(context)],
+          ),
+          body: SafeArea(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
+              physics: const BouncingScrollPhysics(),
+              children: [
+                // Theme & Appearance Section
+                _SettingsSectionCard(
+                  title: UiL10n.t(context, "المظهر العام"),
+                  icon: Icons.palette_outlined,
+                  themeState: themeState,
+                  isDark: isDark,
+                  child: _buildThemeModeSelector(context, themeState, isDark),
                 ),
-                child: SafeArea(
-                  child: ListView(
-                    padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
-                    physics: const BouncingScrollPhysics(),
-                    children: [
-                      // Theme & Appearance Section
-                      _SettingsSectionCard(
-                        title: UiL10n.t(context, "المظهر العام"),
-                        icon: Icons.palette_rounded,
-                        themeState: themeState,
-                        isDark: isDark,
-                        child: Column(
-                          children: [
-                            _buildThemeModeSelector(context, themeState, isDark),
-                          ],
-                        ),
-                      ),
-                      Gap(14.h),
-                      
-                      // Auto Scroll Settings
-                      _SettingsSectionCard(
-                        title: UiL10n.t(context, "التمرير التلقائي"),
-                        icon: Icons.auto_mode_rounded,
-                        themeState: themeState,
-                        isDark: isDark,
-                        child: _buildAutoScrollSettings(themeState, isDark),
-                      ),
-                      Gap(14.h),
-                      
-                      // Quick Shortcuts Section
-                      _SettingsSectionCard(
-                        title: UiL10n.t(context, "اختصارات سريعة"),
-                        icon: Icons.dashboard_customize_rounded,
-                        themeState: themeState,
-                        isDark: isDark,
-                        child: Column(
-                          children: [
-                            _SettingsShortcutTile(
-                              icon: Icons.widgets_rounded,
-                              title: UiL10n.t(context, "ويدجيت آية اليوم"),
-                              subtitle: UiL10n.t(context, "تصميم حي، ثيمات، تحديث تلقائي، وآية أو فئة مخصصة."),
-                              themeState: themeState,
-                              isDark: isDark,
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const HomeWidgetStudioScreen(),
-                                ),
-                              ),
-                            ),
-                            Gap(10.h),
-                            _SettingsShortcutTile(
-                              icon: Icons.language_rounded,
-                              title: UiL10n.t(context, "لغة التطبيق"),
-                              subtitle: UiL10n.t(context, "اختيار اللغة الأساسية للتجربة والمحتوى المدعوم."),
-                              themeState: themeState,
-                              isDark: isDark,
-                              trailing: _buildLanguageFlag(languageState),
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const AppLanguageSettings(),
-                                ),
-                              ),
-                            ),
-                            Gap(10.h),
-                            _SettingsShortcutTile(
-                              icon: Icons.notifications_active_rounded,
-                              title: UiL10n.t(context, "الإشعارات"),
-                              subtitle: UiL10n.t(context, "تحكم كامل في جميع أنواع الإشعارات والتنبيهات."),
-                              themeState: themeState,
-                              isDark: isDark,
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const NotificationSettingsPageEnhanced(),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Gap(14.h),
+                Gap(14.h),
 
-                      // Reading Modes Section
-                      _SettingsSectionCard(
-                        title: UiL10n.t(context, "أوضاع القراءة"),
-                        icon: Icons.auto_stories_rounded,
-                        themeState: themeState,
-                        isDark: isDark,
-                        child: Column(
-                          children: [
-                            // Hifz Mode
-                            BlocBuilder<HifzCubit, HifzState>(
-                              builder: (context, hifzState) {
-                                return _SettingsShortcutTile(
-                                  icon: Icons.visibility_off_rounded,
-                                  title: UiL10n.t(context, "وضع الحفظ"),
-                                  subtitle: hifzState.isActive
-                                      ? UiL10n.fmt(context, "نشط — {mode}", {
-                                          "mode": hifzState.hideLevel == HifzHideLevel.blurred
-                                              ? UiL10n.t(context, 'ضبابي')
-                                              : hifzState.hideLevel == HifzHideLevel.hidden
-                                                  ? UiL10n.t(context, 'مخفي')
-                                                  : UiL10n.t(context, 'مرئي'),
-                                        })
-                                      : UiL10n.t(context, "إخفاء تدريجي للآيات واختبار الحفظ"),
-                                  themeState: themeState,
-                                  isDark: isDark,
-                                  trailing: Switch(
-                                    value: hifzState.isActive,
-                                    activeThumbColor: themeState.primary,
-                                    onChanged: (_) => context.read<HifzCubit>().toggleHifz(),
-                                  ),
-                                  onTap: () => _showHifzSettings(context, themeState, isDark),
-                                );
-                              },
+                // Auto Scroll Settings
+                _SettingsSectionCard(
+                  title: UiL10n.t(context, "التمرير التلقائي"),
+                  icon: Icons.auto_mode_rounded,
+                  themeState: themeState,
+                  isDark: isDark,
+                  child: _buildAutoScrollSettings(themeState, isDark),
+                ),
+                Gap(14.h),
+
+                // Reading Modes Section
+                _SettingsSectionCard(
+                  title: UiL10n.t(context, "أوضاع القراءة"),
+                  icon: Icons.auto_stories_outlined,
+                  themeState: themeState,
+                  isDark: isDark,
+                  child: Column(
+                    children: [
+                      // Hifz Mode
+                      BlocBuilder<HifzCubit, HifzState>(
+                        builder: (context, hifzState) {
+                          return _SettingsShortcutTile(
+                            icon: Icons.visibility_off_outlined,
+                            title: UiL10n.t(context, "وضع الحفظ"),
+                            subtitle: hifzState.isActive
+                                ? UiL10n.fmt(context, "نشط — {mode}", {
+                                    "mode": hifzState.hideLevel == HifzHideLevel.blurred
+                                        ? UiL10n.t(context, 'ضبابي')
+                                        : hifzState.hideLevel == HifzHideLevel.hidden
+                                            ? UiL10n.t(context, 'مخفي')
+                                            : UiL10n.t(context, 'مرئي'),
+                                  })
+                                : UiL10n.t(context, "إخفاء تدريجي للآيات واختبار الحفظ"),
+                            themeState: themeState,
+                            isDark: isDark,
+                            trailing: Switch.adaptive(
+                              value: hifzState.isActive,
+                              onChanged: (_) => context.read<HifzCubit>().toggleHifz(),
                             ),
-                            Gap(10.h),
-                            // Night Reading Mode
-                            BlocBuilder<NightReadingCubit, NightReadingState>(
-                              builder: (context, nightState) {
-                                return _SettingsShortcutTile(
-                                  icon: Icons.bedtime_rounded,
-                                  title: UiL10n.t(context, "وضع القراءة الليلية"),
-                                  subtitle: nightState.isActive
-                                      ? UiL10n.t(context, "نشط — ألوان دافئة لحماية العين")
-                                      : UiL10n.t(context, "ألوان كهرمانية دافئة وتقليل الإضاءة"),
-                                  themeState: themeState,
-                                  isDark: isDark,
-                                  trailing: Switch(
-                                    value: nightState.isActive,
-                                    activeThumbColor: themeState.primary,
-                                    onChanged: (_) => context.read<NightReadingCubit>().toggle(),
-                                  ),
-                                  onTap: () => _showNightSettings(context, themeState, isDark),
-                                );
-                              },
+                            onTap: () => _showHifzSettings(context, themeState, isDark),
+                          );
+                        },
+                      ),
+                      Gap(10.h),
+                      // Night Reading Mode
+                      BlocBuilder<NightReadingCubit, NightReadingState>(
+                        builder: (context, nightState) {
+                          return _SettingsShortcutTile(
+                            icon: Icons.bedtime_outlined,
+                            title: UiL10n.t(context, "وضع القراءة الليلية"),
+                            subtitle: nightState.isActive
+                                ? UiL10n.t(context, "نشط — ألوان دافئة لحماية العين")
+                                : UiL10n.t(context, "ألوان كهرمانية دافئة وتقليل الإضاءة"),
+                            themeState: themeState,
+                            isDark: isDark,
+                            trailing: Switch.adaptive(
+                              value: nightState.isActive,
+                              onChanged: (_) => context.read<NightReadingCubit>().toggle(),
                             ),
-                          ],
-                        ),
+                            onTap: () => _showNightSettings(context, themeState, isDark),
+                          );
+                        },
                       ),
                     ],
                   ),
                 ),
-              ),
-            );
-          },
+              ],
+            ),
+          ),
         );
       },
-    );
-  }
-
-  Widget _buildLanguageFlag(MyAppLocalization lang) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFF3B82F6).withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        lang.native,
-        style: TextStyle(fontFamily: 'NotoSans', fontSize: 11.sp,
-          fontWeight: FontWeight.w800,
-          color: const Color(0xFF3B82F6),
-        ),
-      ),
     );
   }
 
@@ -358,9 +274,11 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                   ),
                   Gap(4.h),
                   Text(
-                    UiL10n.t(context, "التمرير التلقائي أثناء القراءة دائماً مفعّل"),
+                    UiL10n.zhEnabled
+                        ? (_autoScrollEnabled ? "诵读时自动跟随滚动" : "已关闭自动跟随滚动")
+                        : UiL10n.t(context, "التمرير التلقائي أثناء القراءة دائماً مفعّل"),
                     style: TextStyle(fontFamily: 'NotoSans', fontSize: 11.sp,
-                      color: isDark ? Colors.white54 : Colors.black54,
+                      color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                     ),
                   ),
                 ],
@@ -372,7 +290,6 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                 setState(() => _autoScrollEnabled = v);
                 Hive.box("user").put("wahy_auto_scroll_enabled", v);
               },
-              activeThumbColor: themeState.primary,
             ),
           ],
         ),
@@ -409,8 +326,14 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-          padding: const EdgeInsets.all(20),
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkCard : AppColors.lightCard,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.all(20),
+        child: SafeArea(
+          top: false,
           child: Directionality(
           textDirection: UiL10n.rtl(context),
           child: Column(
@@ -447,13 +370,13 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                   title: Text(UiL10n.t(context, "وضع الاختبار"), style: TextStyle(color: isDark ? Color(0xFFF8F9FA) : Color(0xFF212529), fontWeight: FontWeight.w600)),
                   subtitle: Text(UiL10n.t(context, "اضغط على الآية لإظهارها"), style: TextStyle(color: isDark ? Color(0xFFADB5BD) : Color(0xFF495057), fontSize: 12)),
                   value: state.isTestMode,
-                  activeThumbColor: themeState.primary,
                   onChanged: (_) => context.read<HifzCubit>().toggleTestMode(),
                 ),
               ),
               const Gap(20),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -464,8 +387,14 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-          padding: const EdgeInsets.all(20),
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkCard : AppColors.lightCard,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        padding: const EdgeInsets.all(20),
+        child: SafeArea(
+          top: false,
           child: Directionality(
           textDirection: UiL10n.rtl(context),
           child: Column(
@@ -498,7 +427,6 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
                     SwitchListTile(
                       title: Text(UiL10n.t(context, "تفعيل تلقائي عند الغروب"), style: TextStyle(color: isDark ? Color(0xFFF8F9FA) : Color(0xFF212529), fontWeight: FontWeight.w600)),
                       value: state.autoAtSunset,
-                      activeThumbColor: themeState.primary,
                       onChanged: (_) => context.read<NightReadingCubit>().setAutoAtSunset(!state.autoAtSunset),
                     ),
                   ],
@@ -507,6 +435,7 @@ class _SettingsPageState extends State<SettingsPage> with SingleTickerProviderSt
               const Gap(20),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -533,16 +462,11 @@ class _SettingsSectionCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(18.w),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-        border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
+        borderRadius: BorderRadius.circular(20),
+        color: isDark ? AppColors.darkCard : AppColors.lightCard,
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -604,42 +528,27 @@ class _SettingsShortcutTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [Colors.white.withValues(alpha: 0.05), Colors.white.withValues(alpha: 0.02)]
-                : [themeState.primary.withValues(alpha: 0.05), themeState.primary.withValues(alpha: 0.02)],
-          ),
-          borderRadius: BorderRadius.circular(20),
+          color: isDark ? AppColors.darkBackgroundSecondary : AppColors.lightSurface,
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: 0.08) : themeState.primary.withValues(alpha: 0.1),
+            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
           ),
         ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: 48.w,
-              height: 48.w,
+              width: 42.w,
+              height: 42.w,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [themeState.primary, themeState.primary.withValues(alpha: 0.8)],
-                ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: themeState.primary.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
+                color: themeState.primary.withValues(alpha: isDark ? 0.18 : 0.12),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: Colors.white, size: 24),
+              child: Icon(icon, color: themeState.primary, size: 22),
             ),
             Gap(14.w),
             Expanded(

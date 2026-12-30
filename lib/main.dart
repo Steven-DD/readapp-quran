@@ -32,12 +32,8 @@ import "package:al_furkan/src/resources/translation/language_cubit.dart";
 import "package:al_furkan/src/resources/translation/languages.dart";
 import "package:al_furkan/src/screen/location_handler/cubit/location_data_qibla_data_cubit.dart";
 import "package:al_furkan/src/screen/location_handler/model/location_data_qibla_data_state.dart";
-import "package:al_furkan/src/screen/mushaf/mushaf_screen.dart";
+import "package:al_furkan/src/screen/main_shell/main_shell_screen.dart";
 import "package:al_furkan/src/screen/prayer_time/cubit/prayer_time_cubit.dart";
-import "package:al_furkan/src/screen/prayer_time/prayer_time_page.dart";
-import "package:al_furkan/src/screen/azkar/azkar_categories_screen.dart";
-import "package:al_furkan/src/screen/quran_script_view/quran_script_view.dart";
-import "package:al_furkan/src/utils/quran_ayahs_function/gen_ayahs_key.dart";
 import "package:al_furkan/src/utils/quran_resources/preinstalled_translations.dart";
 import "package:al_furkan/src/utils/restart_widget.dart";
 import "package:al_furkan/src/screen/quran_reader/cubit/reader_ui_cubit.dart";
@@ -62,7 +58,6 @@ import "package:flutter_native_splash/flutter_native_splash.dart";
 import "package:flutter_screenutil/flutter_screenutil.dart";
 import "package:google_fonts/google_fonts.dart";
 import "package:hive_ce_flutter/hive_flutter.dart";
-import "package:home_widget/home_widget.dart";
 import "package:just_audio_background/just_audio_background.dart";
 import "package:just_audio_media_kit/just_audio_media_kit.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -403,7 +398,6 @@ class _UsageTimeTrackerState extends State<_UsageTimeTracker>
     _sessionStart = DateTime.now();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkPendingSunnahPage();
-      _setupHomeWidgetDeepLinks();
       _connectSleepTimerAndRepeat();
       // Delay offscreen home-widget rendering until the engine/surface is ready.
       Future.delayed(const Duration(seconds: 2), () {
@@ -430,68 +424,6 @@ class _UsageTimeTrackerState extends State<_UsageTimeTracker>
         repeatCubit.onRepetitionCompleted();
       }
     };
-  }
-
-  void _setupHomeWidgetDeepLinks() {
-    HomeWidget.initiallyLaunchedFromHomeWidget().then(_handleWidgetDeepLink);
-    HomeWidget.widgetClicked.listen(_handleWidgetDeepLink);
-  }
-
-  void _handleWidgetDeepLink(Uri? uri) {
-    if (uri == null || navigatorKey.currentContext == null) return;
-    final action = uri.queryParameters['action'];
-    if (action == 'jump_to_ayah') {
-      final surahStr = uri.queryParameters['surah'];
-      final verseStr = uri.queryParameters['verse'];
-      if (surahStr != null && verseStr != null) {
-        final surah = int.tryParse(surahStr);
-        final verse = int.tryParse(verseStr);
-        if (surah != null && verse != null) {
-          final context = navigatorKey.currentContext!;
-          Navigator.of(context).popUntil((route) => route.isFirst);
-
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => QuranScriptView(
-                startKey: "$surah:1",
-                endKey: getEndAyahKeyFromSurahNumber(surah),
-                toScrollKey: "$surah:$verse",
-              ),
-            ),
-          );
-
-          final isAudioPlaying =
-              context.read<AudioAyahHighlightCubit>().state.activeAyahKey !=
-              null;
-          if (!isAudioPlaying) {
-            context.read<AyahToHighlight>().changeAyah("$surah:$verse");
-          }
-
-          Future.delayed(const Duration(seconds: 5), () {
-            if (context.mounted && !isAudioPlaying) {
-              context.read<AyahToHighlight>().changeAyah(null);
-            }
-          });
-        }
-      }
-    } else if (action == 'open_azkar') {
-      Navigator.of(
-        navigatorKey.currentContext!,
-      ).popUntil((route) => route.isFirst);
-      Navigator.push(
-        navigatorKey.currentContext!,
-        MaterialPageRoute(builder: (_) => const AzkarCategoriesScreen()),
-      );
-    } else if (action == 'open_prayer') {
-      Navigator.of(
-        navigatorKey.currentContext!,
-      ).popUntil((route) => route.isFirst);
-      Navigator.push(
-        navigatorKey.currentContext!,
-        MaterialPageRoute(builder: (_) => const PrayerTimePage()),
-      );
-    }
   }
 
   @override
@@ -675,9 +607,7 @@ class _DefaultScreenHandler extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // الأدمن والمستخدم كلهم بيفتحوا المصحف.
-    // لوحة التحكم بتتفتح من القائمة الجانبية (WahySideDrawer).
-    return MushafScreen();
+    return const MainShellScreen();
   }
 }
 

@@ -1,6 +1,5 @@
 import "package:al_furkan/src/screen/quran_resources/mutashabihat_resources_view.dart";
 import "package:al_furkan/src/screen/quran_resources/tafsir_resources_view.dart";
-import "package:al_furkan/src/screen/quran_resources/transliteration_resources_view.dart";
 import "package:al_furkan/src/screen/quran_resources/translation_resources_view.dart";
 import "package:al_furkan/src/screen/quran_resources/word_info_resources_view.dart";
 import "package:al_furkan/src/theme/app_colors.dart";
@@ -36,10 +35,6 @@ class _QuranResourcesViewState extends State<QuranResourcesView>
     _ResourceCategory(
       label: UiL10n.tStatic("المتشابهات"),
       icon: Icons.compare_arrows_rounded,
-    ),
-    _ResourceCategory(
-      label: UiL10n.tStatic("النطق اللاتيني"),
-      icon: Icons.abc_rounded,
     ),
   ];
 
@@ -82,7 +77,7 @@ class _QuranResourcesViewState extends State<QuranResourcesView>
               backgroundColor: bg,
               surfaceTintColor: Colors.transparent,
               title: Text(
-                UiL10n.t(context, "المكتبة"),
+                UiL10n.zhEnabled ? "古兰经资源库" : UiL10n.t(context, "المكتبة"),
                 style: TextStyle(
                   fontSize: 20.sp,
                   fontWeight: FontWeight.w800,
@@ -197,7 +192,6 @@ class _QuranResourcesViewState extends State<QuranResourcesView>
             TafsirResourcesView(),
             WordInfoResourcesView(),
             MutashabihatResourcesView(),
-            TransliterationResourcesView(),
           ],
         ),
       ),

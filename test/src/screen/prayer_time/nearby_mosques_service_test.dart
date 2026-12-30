@@ -243,15 +243,39 @@ void main() {
       wgsLon: 108.939,
     );
 
-    test("builds valid external map app schemes", () {
-      expect(
-        MapAppLauncher.buildAmapUri(mosque, isIOS: false).scheme,
-        "androidamap",
+    test("builds valid external map app schemes with %20 encoding", () {
+      const spaced = NearbyMosque(
+        id: "2",
+        name: "Grand Mosque Xi'an",
+        address: "Huajue Lane 30",
+        distanceMeters: 450,
+        gcjLat: 34.265,
+        gcjLon: 108.943,
+        wgsLat: 34.266,
+        wgsLon: 108.939,
       );
-      expect(
-        MapAppLauncher.buildAmapUri(mosque, isIOS: true).scheme,
-        "iosamap",
-      );
+
+      final amapRoute = MapAppLauncher.buildAmapRouteUri(spaced, isIOS: false);
+      expect(amapRoute.scheme, "amapuri");
+      expect(amapRoute.toString(), contains("Grand%20Mosque"));
+      expect(amapRoute.toString(), isNot(contains("Grand+Mosque")));
+
+      final amapClassic = MapAppLauncher.buildAmapUri(spaced, isIOS: false);
+      expect(amapClassic.scheme, "androidamap");
+      expect(amapClassic.path, "/plan/");
+      expect(amapClassic.toString(), contains("Grand%20Mosque"));
+
+      final amapNavi = MapAppLauncher.buildAmapNaviUri(spaced, isIOS: false);
+      expect(amapNavi.scheme, "androidamap");
+      expect(amapNavi.host, "navi");
+
+      final amapIos = MapAppLauncher.buildAmapUri(mosque, isIOS: true);
+      expect(amapIos.scheme, "iosamap");
+
+      final amapWebNav = MapAppLauncher.buildAmapWebNavigationUri(spaced);
+      expect(amapWebNav.host, "uri.amap.com");
+      expect(amapWebNav.path, "/navigation");
+
       expect(MapAppLauncher.buildBaiduMapUri(mosque).scheme, "baidumap");
       expect(MapAppLauncher.buildTencentMapUri(mosque).scheme, "qqmap");
       expect(

@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:al_furkan/src/screen/mushaf/widgets/wahy_side_drawer.dart';
 import 'package:al_furkan/src/screen/prayer_time/sunnah_wudu_page.dart';
 import '../../core/theme/sunnah_theme.dart';
-import '../../services/sunnah_share_service.dart';
 import '../widgets/sunnah_intro_card.dart';
 import '../widgets/sunnah_importance_card.dart';
 import '../widgets/sunnah_section_header.dart';
 import '../widgets/sunnah_step_card.dart';
 import '../widgets/sunnah_scholar_card.dart';
 import '../widgets/sunnah_benefit_card.dart';
-import '../widgets/sunnah_share_bottom_sheet.dart';
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
 /// 🕌 شاشة سنن الصلاة - النسخة المحسّنة V2
@@ -28,8 +24,17 @@ import "package:al_furkan/src/utils/ui_l10n.dart";
 /// ✅ Touch targets أكبر (44dp)
 class SunnahPrayerScreenV2 extends StatefulWidget {
   final int initialTab;
+  final bool embeddedInShell;
+  final double bottomNavInset;
+  final bool showTabs;
 
-  const SunnahPrayerScreenV2({super.key, this.initialTab = 0});
+  const SunnahPrayerScreenV2({
+    super.key,
+    this.initialTab = 0,
+    this.embeddedInShell = false,
+    this.bottomNavInset = 0,
+    this.showTabs = true,
+  });
 
   @override
   State<SunnahPrayerScreenV2> createState() => _SunnahPrayerScreenV2State();
@@ -98,75 +103,148 @@ class _SunnahPrayerScreenV2State extends State<SunnahPrayerScreenV2>
     final isTablet = MediaQuery.of(context).size.width > 600;
     final cs = Theme.of(context).colorScheme;
     
+    if (widget.embeddedInShell) {
+      final primary = SunnahTheme.getPrimaryColor(isDark);
+      final surface = SunnahTheme.getSurfaceVariantColor(isDark);
+      final border = SunnahTheme.getBorderColor(isDark);
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 12, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 38,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: border, width: 0.8),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      dividerColor: Colors.transparent,
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      indicator: BoxDecoration(
+                        color: primary,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      labelColor:
+                          isDark ? const Color(0xFF15130E) : Colors.white,
+                      unselectedLabelColor:
+                          SunnahTheme.getTextSecondaryColor(isDark),
+                      labelStyle: const TextStyle(
+                        fontFamily: 'NotoSans',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                      unselectedLabelStyle: const TextStyle(
+                        fontFamily: 'NotoSans',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                      tabs: [
+                        Tab(text: UiL10n.t(context, 'سنن الصلاة')),
+                        Tab(text: UiL10n.t(context, 'سنن الوضوء')),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildBody(isDark, isTablet),
+                SunnahWuduPage(
+                  embedded: true,
+                  bottomInset: widget.bottomNavInset,
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: SunnahTheme.getBgColor(isDark),
-      drawer: WahySideDrawer(
-        primary: cs.primary,
-        onOpenIndex: () {},
-        onOpenBookmarks: () {},
-        onOpenStarred: () {},
-        onOpenNotes: () {},
-        onJumpToAyah: (_) {},
-      ),
       appBar: _buildAppBar(isDark, cs),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildBody(isDark, isTablet),
-          const SunnahWuduPage(embedded: true),
-        ],
-      ),
+      body: widget.showTabs
+          ? TabBarView(
+              controller: _tabController,
+              children: [
+                _buildBody(isDark, isTablet),
+                const SunnahWuduPage(embedded: true),
+              ],
+            )
+          : _buildBody(isDark, isTablet),
       floatingActionButton: _buildFab(isDark),
     );
   }
 
   PreferredSizeWidget _buildAppBar(bool isDark, ColorScheme cs) {
+    final bg = SunnahTheme.getBgColor(isDark);
+    final textMain = SunnahTheme.getTextPrimaryColor(isDark);
+    final primary = SunnahTheme.getPrimaryColor(isDark);
     return AppBar(
       title: Text(
-        UiL10n.t(context, 'سنن الصلاة وآدابها'),
-        style: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w900,
-          fontSize: 20.sp,
+        widget.showTabs
+            ? UiL10n.t(context, 'سنن الصلاة وآدابها')
+            : UiL10n.t(context, 'سنن الصلاة'),
+        style: TextStyle(
+          fontFamily: 'NotoSans',
+          fontWeight: FontWeight.w700,
+          fontSize: 17,
+          color: textMain,
         ),
-        semanticsLabel: UiL10n.t(context, 'سنن الصلاة وآدابها'),
+        semanticsLabel: widget.showTabs
+            ? UiL10n.t(context, 'سنن الصلاة وآدابها')
+            : UiL10n.t(context, 'سنن الصلاة'),
       ),
       centerTitle: true,
-      backgroundColor: SunnahTheme.getSurfaceColor(isDark),
+      backgroundColor: bg,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       elevation: 0,
       leading: IconButton(
-        icon: const Icon(Icons.menu_rounded),
-        onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-        tooltip: UiL10n.t(context, 'القائمة الرئيسية'),
-        iconSize: SunnahTheme.iconLarge,
+        icon: Icon(Icons.arrow_back_ios_rounded, size: 20, color: textMain),
+        onPressed: () => Navigator.of(context).pop(),
+        tooltip: UiL10n.t(context, 'رجوع'),
       ),
-      bottom: TabBar(
-        controller: _tabController,
-        labelColor: SunnahTheme.green,
-        unselectedLabelColor: SunnahTheme.getTextSecondaryColor(isDark),
-        indicatorColor: SunnahTheme.green,
-        indicatorWeight: 3,
-        labelStyle: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w800, fontSize: 14),
-        unselectedLabelStyle: TextStyle(fontFamily: 'NotoSans', fontWeight: FontWeight.w600, fontSize: 14),
-        tabs: [
-          Tab(
-            icon: const Icon(Icons.menu_book_rounded, size: 18),
-            text: UiL10n.t(context, 'سنن الصلاة'),
-          ),
-          Tab(
-            icon: const Icon(Icons.water_drop_rounded, size: 18),
-            text: UiL10n.t(context, 'سنن الوضوء'),
-          ),
-        ],
-      ),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.share_rounded),
-          onPressed: () => _shareScreen(),
-          tooltip: UiL10n.t(context, 'مشاركة'),
-          iconSize: SunnahTheme.iconLarge,
-        ),
-        SizedBox(width: SunnahTheme.space8),
-      ],
+      bottom: widget.showTabs
+          ? TabBar(
+              controller: _tabController,
+              labelColor: primary,
+              unselectedLabelColor: SunnahTheme.getTextSecondaryColor(isDark),
+              indicatorColor: primary,
+              indicatorWeight: 3,
+              labelStyle: const TextStyle(
+                fontFamily: 'NotoSans',
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+              ),
+              unselectedLabelStyle: const TextStyle(
+                fontFamily: 'NotoSans',
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
+              tabs: [
+                Tab(
+                  icon: const Icon(Icons.menu_book_rounded, size: 18),
+                  text: UiL10n.t(context, 'سنن الصلاة'),
+                ),
+                Tab(
+                  icon: const Icon(Icons.water_drop_rounded, size: 18),
+                  text: UiL10n.t(context, 'سنن الوضوء'),
+                ),
+              ],
+            )
+          : null,
     );
   }
 
@@ -266,7 +344,10 @@ class _SunnahPrayerScreenV2State extends State<SunnahPrayerScreenV2>
             // Benefits
             ..._buildBenefits(isDark),
             
-            SizedBox(height: SunnahTheme.space40 * 2),
+            SizedBox(
+              height: SunnahTheme.space40 * 2 +
+                  (widget.embeddedInShell ? widget.bottomNavInset : 0),
+            ),
           ],
         ),
       ),
@@ -290,7 +371,6 @@ class _SunnahPrayerScreenV2State extends State<SunnahPrayerScreenV2>
               ? SunnahTheme.badgeRukn 
               : SunnahTheme.badgeSunnah,
           isDark: isDark,
-          onShare: () => _shareStep(step),
         ),
       )
           .animate()
@@ -360,32 +440,6 @@ class _SunnahPrayerScreenV2State extends State<SunnahPrayerScreenV2>
           color: Colors.white,
         ),
       ),
-    );
-  }
-
-  void _shareStep(PrayerStep step) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => SunnahShareBottomSheet(
-        title: step.title,
-        description: step.description,
-        evidence: step.evidence,
-        type: UiL10n.t(context, "سنن الصلاة"),
-        badgeText: step.type,
-        badgeColor: step.type == UiL10n.t(context, 'ركن') 
-            ? SunnahTheme.badgeRukn 
-            : SunnahTheme.badgeSunnah,
-      ),
-    );
-  }
-
-  void _shareScreen() {
-    SunnahShareService.shareAsText(
-      title: UiL10n.t(context, "سنن الصلاة وآدابها"),
-      description: UiL10n.t(context, "دليل شامل لأركان الصلاة وسننها وآدابها"),
-      type: UiL10n.t(context, "سنن الصلاة"),
     );
   }
 }
