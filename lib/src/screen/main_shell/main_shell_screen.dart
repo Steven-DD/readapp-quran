@@ -1,5 +1,8 @@
 import "dart:async";
 
+import "package:al_furkan/src/core/update/app_update_dialog.dart";
+import "package:al_furkan/src/core/update/app_update_models.dart";
+import "package:al_furkan/src/core/update/app_update_service.dart";
 import "package:al_furkan/src/screen/learning/learning_hub_screen.dart";
 import "package:al_furkan/src/screen/mushaf/mushaf_screen.dart";
 import "package:al_furkan/src/screen/prayer_time/prayer_time_page.dart";
@@ -15,7 +18,7 @@ import "package:home_widget/home_widget.dart";
 /// - 0: 诵读 (`MushafScreen`, with Apple Books-style synchronized chrome auto-hide)
 /// - 1: 礼拜 (`PrayerTimePage`)
 /// - 2: 学习 (`LearningHubScreen`: 赞词 / 圣训 / 圣行)
-/// - 3: 设置 (`SettingsHubScreen`, grouped cleanly into 4 categories)
+/// - 3: 设置 (`SettingsHubScreen`, grouped cleanly into 3 categories)
 class MainShellScreen extends StatefulWidget {
   final int initialIndex;
 
@@ -36,15 +39,40 @@ class _MainShellScreenState extends State<MainShellScreen> {
   int _jumpNonce = 0;
 
   final ValueNotifier<MushafJumpTarget?> _jumpRequest = ValueNotifier(null);
-  final ValueNotifier<int> _openBookmarksSignal = ValueNotifier(0);
   final ValueNotifier<int> _learningSubTabRequest = ValueNotifier(0);
   StreamSubscription<Uri?>? _widgetClickSub;
+  Timer? _startupUpdateTimer;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex.clamp(0, 3);
     _initWidgetDeepLinks();
+    _scheduleStartupUpdateCheck();
+  }
+
+  void _scheduleStartupUpdateCheck() {
+    if (!AppUpdateService.instance.isPlatformSupported) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _startupUpdateTimer = Timer(
+        const Duration(milliseconds: 2500),
+        _runStartupUpdateCheck,
+      );
+    });
+  }
+
+  Future<void> _runStartupUpdateCheck() async {
+    final svc = AppUpdateService.instance;
+    await svc.init();
+    final outcome = await svc.checkForUpdate(manual: false);
+    if (!mounted) return;
+    if (outcome == UpdateCheckOutcome.available) {
+      final info = svc.state.availableUpdate;
+      if (info != null) {
+        await showAppUpdateDialog(context, info, service: svc);
+      }
+    }
   }
 
   Future<void> _initWidgetDeepLinks() async {
@@ -104,32 +132,11 @@ class _MainShellScreenState extends State<MainShellScreen> {
     });
   }
 
-  void _jumpToLocationFromSettings(int page, String ayahKey) {
-    final parts = ayahKey.split(":");
-    final surah = parts.length == 2 ? int.tryParse(parts[0]) : null;
-    final verse = parts.length == 2 ? int.tryParse(parts[1]) : null;
-    setState(() {
-      _currentIndex = 0;
-      _mushafChromeVisible = true;
-    });
-    if (surah != null && verse != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _jumpNonce++;
-        _jumpRequest.value = MushafJumpTarget(
-          surah: surah,
-          verse: verse,
-          nonce: _jumpNonce,
-        );
-      });
-    }
-  }
-
   @override
   void dispose() {
+    _startupUpdateTimer?.cancel();
     _widgetClickSub?.cancel();
     _jumpRequest.dispose();
-    _openBookmarksSignal.dispose();
     _learningSubTabRequest.dispose();
     super.dispose();
   }
@@ -157,7 +164,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
                   embeddedInShell: true,
                   bottomNavInset: bottomNavInset,
                   jumpRequest: _jumpRequest,
-                  openBookmarksSignal: _openBookmarksSignal,
                   onChromeVisibilityChanged: (visible) {
                     if (_mushafChromeVisible != visible) {
                       setState(() => _mushafChromeVisible = visible);
@@ -177,7 +183,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 SettingsHubScreen(
                   embeddedInShell: true,
                   bottomNavInset: bottomNavInset,
-                  onJumpToLocation: _jumpToLocationFromSettings,
                 ),
               ],
             ),

@@ -1,13 +1,12 @@
-import "package:al_furkan/src/utils/number_localization.dart";
 import "package:al_furkan/src/resources/quran_resources/meaning_of_surah.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
+import "package:al_furkan/src/utils/number_localization.dart";
+import "package:al_furkan/src/utils/ui_l10n.dart";
 import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
-import "package:hive_ce_flutter/hive_flutter.dart";
-import "package:al_furkan/src/utils/ui_l10n.dart";
 
-/// Options sheet that appears when long pressing on an Ayah
-/// Contains: Share as image, Share with Tafsir, View Tafsir, Listen, Bookmark, Copy, Share as text
+/// Options sheet that appears when long pressing on an Ayah.
+/// Contains: Share, Listen, Listen Range, View Tafsir/Library, Words Pronunciation.
 class AyahOptionsSheet extends StatelessWidget {
   final String ayahKey;
   final String ayahText;
@@ -15,12 +14,8 @@ class AyahOptionsSheet extends StatelessWidget {
   final VoidCallback? onShareWithTafsir;
   final VoidCallback? onViewTafsir;
   final VoidCallback? onWordsPronunciation;
-  final VoidCallback? onNotes;
   final VoidCallback? onListen;
   final Future<void> Function()? onListenRange;
-  final VoidCallback? onBookmark;
-  final Future<void> Function(String colorId)? onSetBookmarkColor;
-  final Future<void> Function()? onRemoveBookmark;
   final VoidCallback? onCopy;
   final VoidCallback? onShareAsText;
 
@@ -32,17 +27,13 @@ class AyahOptionsSheet extends StatelessWidget {
     this.onShareWithTafsir,
     this.onViewTafsir,
     this.onWordsPronunciation,
-    this.onNotes,
     this.onListen,
     this.onListenRange,
-    this.onBookmark,
-    this.onSetBookmarkColor,
-    this.onRemoveBookmark,
     this.onCopy,
     this.onShareAsText,
   });
 
-  /// Show the options sheet as a modal bottom sheet
+  /// Show the options sheet as a modal bottom sheet.
   static Future<void> show({
     required BuildContext context,
     required String ayahKey,
@@ -51,12 +42,8 @@ class AyahOptionsSheet extends StatelessWidget {
     VoidCallback? onShareWithTafsir,
     VoidCallback? onViewTafsir,
     VoidCallback? onWordsPronunciation,
-    VoidCallback? onNotes,
     VoidCallback? onListen,
     Future<void> Function()? onListenRange,
-    VoidCallback? onBookmark,
-    Future<void> Function(String colorId)? onSetBookmarkColor,
-    Future<void> Function()? onRemoveBookmark,
     VoidCallback? onCopy,
     VoidCallback? onShareAsText,
   }) {
@@ -72,12 +59,8 @@ class AyahOptionsSheet extends StatelessWidget {
         onShareWithTafsir: onShareWithTafsir,
         onViewTafsir: onViewTafsir,
         onWordsPronunciation: onWordsPronunciation,
-        onNotes: onNotes,
         onListen: onListen,
         onListenRange: onListenRange,
-        onBookmark: onBookmark,
-        onSetBookmarkColor: onSetBookmarkColor,
-        onRemoveBookmark: onRemoveBookmark,
         onCopy: onCopy,
         onShareAsText: onShareAsText,
       ),
@@ -89,21 +72,6 @@ class AyahOptionsSheet extends StatelessWidget {
     final themeState = context.read<ThemeCubit>().state;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final setBookmarkColor = onSetBookmarkColor;
-    final removeBookmark = onRemoveBookmark;
-
-    const kWahyBookmarks = "wahy_bookmarks";
-    final box = Hive.box("user");
-    final rawBookmarks = box.get(kWahyBookmarks, defaultValue: const []) as List?;
-    final bookmarks = (rawBookmarks ?? const [])
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
-    final currentBookmark = bookmarks.firstWhere(
-      (e) => (e["ayahKey"] as String?) == ayahKey,
-      orElse: () => const <String, dynamic>{},
-    );
-    final currentColor = (currentBookmark["color"] as String?)?.trim();
-
     final parts = ayahKey.split(":");
     final surahNum = parts.isNotEmpty ? int.tryParse(parts[0]) : null;
     final verseNum = parts.length == 2 ? int.tryParse(parts[1]) : null;
@@ -114,21 +82,17 @@ class AyahOptionsSheet extends StatelessWidget {
     final titleVerse = verseNum == null
         ? (parts.length == 2 ? parts[1] : "")
         : localizedNumber(context, verseNum);
-    final titleText = "${titleSurah.isEmpty ? "" : titleSurah}: ${titleVerse.isEmpty ? "" : titleVerse}".trim();
+    final titleText =
+        "${titleSurah.isEmpty ? "" : titleSurah}: ${titleVerse.isEmpty ? "" : titleVerse}"
+            .trim();
 
     final bg = isDark ? const Color(0xFF1A1A1A) : const Color(0xFFEDE4D4);
     final card = isDark ? const Color(0xFF252525) : const Color(0xFFF5EBE0);
     final onBg = isDark ? Colors.white : const Color(0xFF1B1B1B);
-    final dividerColor = isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06);
+    final dividerColor =
+        isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06);
     final subtitleColor = onBg.withValues(alpha: 0.55);
     final green = themeState.primary;
-
-    final colors = <String, ({String name, Color color})>{
-      "red": (name: UiL10n.t(context, "الأحمر"), color: Color(0xFFB3261E)),
-      "yellow": (name: UiL10n.t(context, "الأصفر"), color: Color(0xFFB68A00)),
-      "green": (name: UiL10n.t(context, "الأخضر"), color: themeState.primary),
-      "blue": (name: UiL10n.t(context, "الأزرق"), color: Color(0xFF2962FF)),
-    };
 
     return Directionality(
       textDirection: UiL10n.rtl(context),
@@ -151,57 +115,34 @@ class AyahOptionsSheet extends StatelessWidget {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.white24 : Colors.black.withValues(alpha: 0.18),
+                    color: isDark
+                        ? Colors.white24
+                        : Colors.black.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
                 const SizedBox(height: 10),
-
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          onPressed: () async {
-                            if (currentColor != null && currentColor.isNotEmpty) {
-                              await removeBookmark?.call();
-                            } else {
-                              if (setBookmarkColor != null) {
-                                await setBookmarkColor("green");
-                              } else {
-                                onBookmark?.call();
-                              }
-                            }
-                            if (context.mounted) Navigator.pop(context);
-                          },
-                          icon: Icon(
-                            (currentColor != null && currentColor.isNotEmpty)
-                                ? Icons.star_rounded
-                                : Icons.star_outline_rounded,
-                            color: (currentColor != null && currentColor.isNotEmpty)
-                                ? const Color(0xFFFFB300)
-                                : subtitleColor,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                            onShareAsImage?.call();
-                          },
-                          icon: Icon(
-                            Icons.share_outlined,
-                            color: subtitleColor,
-                          ),
-                        ),
-                      ],
+                    IconButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        onShareAsImage?.call();
+                      },
+                      icon: Icon(
+                        Icons.share_outlined,
+                        color: subtitleColor,
+                      ),
                     ),
                     Expanded(
                       child: Text(
                         titleText,
                         textAlign: TextAlign.start,
                         style: TextStyle(
-                          fontFamily: UiL10n.rtl(context) == TextDirection.rtl ? "Uthmanic" : "NotoSans",
+                          fontFamily: UiL10n.rtl(context) == TextDirection.rtl
+                              ? "Uthmanic"
+                              : "NotoSans",
                           fontSize: 20,
                           height: 1.2,
                           fontWeight: FontWeight.w700,
@@ -212,135 +153,8 @@ class AyahOptionsSheet extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-
                 Container(height: 1, color: dividerColor),
                 const SizedBox(height: 12),
-
-                _MenuGroup(
-                  cardColor: card,
-                  dividerColor: dividerColor,
-                  children: [
-                    _MenuItem(
-                      title: (currentColor != null && currentColor.isNotEmpty)
-                          ? UiL10n.t(context, "إزالة الفاصل")
-                          : UiL10n.t(context, "فاصل تلقائي"),
-                      subtitle: (currentColor != null && currentColor.isNotEmpty)
-                          ? UiL10n.t(context, "إزالة الفاصل من هذه الآية")
-                          : UiL10n.t(context, "يحط فاصل بسرعة بنفس النوع الافتراضي"),
-                      trailing: Icon(
-                        (currentColor != null && currentColor.isNotEmpty)
-                            ? Icons.delete_outline_rounded
-                            : Icons.bookmark_rounded,
-                      ),
-                      trailingColor: (currentColor != null && currentColor.isNotEmpty)
-                          ? const Color(0xFF8F8F8F)
-                          : green,
-                      onBg: onBg,
-                      subtitleColor: subtitleColor,
-                      onTap: () async {
-                        Navigator.pop(context);
-                        if (currentColor != null && currentColor.isNotEmpty) {
-                          await removeBookmark?.call();
-                          return;
-                        }
-                        if (setBookmarkColor != null) {
-                          await setBookmarkColor("green");
-                          return;
-                        }
-                        onBookmark?.call();
-                      },
-                    ),
-                    _MenuItem(
-                      title: UiL10n.t(context, "اختيار نوع الفاصل"),
-                      subtitle: UiL10n.t(context, "يفتح نافذة لاختيار لون/نوع الفاصل"),
-                      trailing: const Icon(Icons.tune_rounded),
-                      trailingColor: green,
-                      onBg: onBg,
-                      subtitleColor: subtitleColor,
-                      onTap: (setBookmarkColor == null && onBookmark == null)
-                          ? null
-                          : () async {
-                              Navigator.pop(context);
-                              await showModalBottomSheet(
-                                context: context,
-                                useRootNavigator: true,
-                                backgroundColor: Colors.transparent,
-                                builder: (ctx) {
-                                  return Directionality(
-                                    textDirection: UiL10n.rtl(context),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: bg,
-                                        borderRadius: const BorderRadius.only(
-                                          topLeft: Radius.circular(22),
-                                          topRight: Radius.circular(22),
-                                        ),
-                                      ),
-                                      child: SafeArea(
-                                        top: false,
-                                        child: Padding(
-                                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Container(
-                                                width: 44,
-                                                height: 4,
-                                                decoration: BoxDecoration(
-                                                  color: isDark ? Colors.white24 : Colors.black.withValues(alpha: 0.18),
-                                                  borderRadius: BorderRadius.circular(4),
-                                                ),
-                                              ),
-                                              const SizedBox(height: 10),
-                                              Text(
-                                                UiL10n.t(context, "أنواع الفواصل"),
-                                                style: TextStyle(
-                                                  fontSize: 18,
-                                                  fontWeight: FontWeight.w800,
-                                                  color: onBg,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 12),
-                                              _MenuGroup(
-                                                cardColor: card,
-                                                dividerColor: dividerColor,
-                                                children: [
-                                                  ...colors.entries.map((entry) {
-                                                    final isSelected = currentColor == entry.key;
-                                                    return _MenuItem(
-                                                      title: entry.value.name,
-                                                      trailing: isSelected
-                                                          ? const Icon(Icons.check_circle_rounded)
-                                                          : const Icon(Icons.bookmark_rounded),
-                                                      trailingColor: entry.value.color,
-                                                      onBg: onBg,
-                                                      subtitleColor: subtitleColor,
-                                                      onTap: () async {
-                                                        Navigator.pop(ctx);
-                                                        if (setBookmarkColor != null) {
-                                                          await setBookmarkColor(entry.key);
-                                                          return;
-                                                        }
-                                                        onBookmark?.call();
-                                                      },
-                                                    );
-                                                  }),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              );
-                            },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
                 _MenuGroup(
                   cardColor: card,
                   dividerColor: dividerColor,
@@ -374,7 +188,6 @@ class AyahOptionsSheet extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-
                 _MenuGroup(
                   cardColor: card,
                   dividerColor: dividerColor,
@@ -395,7 +208,10 @@ class AyahOptionsSheet extends StatelessWidget {
                     ),
                     _MenuItem(
                       title: UiL10n.t(context, "نطق الكلمات"),
-                      subtitle: UiL10n.t(context, "عرض كلمات الآية وتشغيل نطق كل كلمة"),
+                      subtitle: UiL10n.t(
+                        context,
+                        "عرض كلمات الآية وتشغيل نطق كل كلمة",
+                      ),
                       trailing: const Icon(Icons.record_voice_over_outlined),
                       trailingColor: green,
                       onBg: onBg,
@@ -409,32 +225,12 @@ class AyahOptionsSheet extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-
-                _MenuGroup(
-                  cardColor: card,
-                  dividerColor: dividerColor,
-                  children: [
-                    _MenuItem(
-                      title: UiL10n.t(context, "الملاحظات"),
-                      trailing: const Icon(Icons.edit_outlined),
-                      trailingColor: green,
-                      onBg: onBg,
-                      subtitleColor: subtitleColor,
-                      onTap: onNotes == null
-                          ? null
-                          : () {
-                              Navigator.pop(context);
-                              onNotes?.call();
-                            },
-                    ),
-                  ],
-                ),
-
                 const SizedBox(height: 6),
                 SafeArea(
                   top: false,
-                  child: SizedBox(height: MediaQuery.of(context).padding.bottom > 0 ? 0 : 8),
+                  child: SizedBox(
+                    height: MediaQuery.of(context).padding.bottom > 0 ? 0 : 8,
+                  ),
                 ),
               ],
             ),
@@ -444,6 +240,7 @@ class AyahOptionsSheet extends StatelessWidget {
     );
   }
 }
+
 class _MenuGroup extends StatelessWidget {
   final List<Widget> children;
   final Color cardColor;

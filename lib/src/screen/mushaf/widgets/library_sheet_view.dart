@@ -2,7 +2,6 @@ import "package:al_furkan/src/utils/number_localization.dart";
 import "package:al_furkan/src/resources/quran_resources/models/tafsir_book_model.dart";
 import "package:al_furkan/src/resources/quran_resources/quran_ayah_count.dart";
 import "package:al_furkan/src/resources/quran_resources/meaning_of_surah.dart";
-import "package:al_furkan/src/core/unified_quran_settings/cubit/quran_settings_cubit.dart";
 import "package:al_furkan/src/screen/quran_resources/quran_resources_view.dart";
 import "package:al_furkan/src/screen/settings/cubit/quran_script_view_cubit.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
@@ -399,7 +398,6 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
   @override
   Widget build(BuildContext context) {
     final themeState = context.watch<ThemeCubit>().state;
-    final quranSettings = context.watch<QuranSettingsCubit>().state;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scriptType = context.watch<QuranViewCubit>().state.quranScriptType;
     final totalVerses = quranAyahCount[widget.surahNumber - 1];
@@ -536,7 +534,6 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
                                 isDark: isDark,
                                 themeState: themeState,
                                 surfaceColor: surfaceColor,
-                                quranSettings: quranSettings,
                               ),
                               _buildWordContent(
                                 ayahKey: ayahKey,
@@ -554,7 +551,6 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
                                 isDark: isDark,
                                 cardColor: cardColor,
                                 themeState: themeState,
-                                quranSettings: quranSettings,
                               ),
                             ],
                           ),
@@ -579,7 +575,6 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
                   isDark: isDark,
                   cardColor: cardColor,
                   themeState: themeState,
-                  quranSettings: quranSettings,
                 ),
                 SizedBox(height: 20.h),
               ],
@@ -799,71 +794,10 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
     );
   }
 
-  Widget _buildFeaturePrompt({
-    required bool isDark,
-    required theme.ThemeState themeState,
-    required IconData icon,
-    required String title,
-    required String message,
-    required String actionLabel,
-    required VoidCallback onAction,
-  }) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: themeState.primary.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: themeState.primary.withValues(alpha: 0.14)),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: themeState.primary, size: 24.sp),
-          SizedBox(height: 10.h),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w800,
-              color: isDark ? Colors.white : Colors.black87,
-            ),
-          ),
-          SizedBox(height: 6.h),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12.sp,
-              height: 1.6,
-              color: isDark ? Colors.white54 : Colors.black54,
-            ),
-          ),
-          SizedBox(height: 12.h),
-          FilledButton.tonal(
-            onPressed: onAction,
-            style: FilledButton.styleFrom(
-              backgroundColor: themeState.primary.withValues(alpha: 0.12),
-              foregroundColor: themeState.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-            ),
-            child: Text(
-              actionLabel,
-              style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildMinimalTabs({
     required bool isDark,
     required theme.ThemeState themeState,
     required Color surfaceColor,
-    required QuranSettingsState quranSettings,
   }) {
     return Container(
       margin: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 6.h),
@@ -898,22 +832,10 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
               ),
               Row(
                 children: _LibraryWordTab.values.map((tab) {
-                  final isDisabled =
-                      tab == _LibraryWordTab.eerab && !quranSettings.enableIrab;
                   return Expanded(
                     child: InkWell(
                       borderRadius: BorderRadius.circular(12),
                       onTap: () {
-                        if (isDisabled) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                UiL10n.t(context, "فعّل الإعراب والتحليل أولًا من إعدادات المصحف."),
-                              ),
-                            ),
-                          );
-                          return;
-                        }
                         setState(() {
                           _activeTab = tab;
                         });
@@ -923,52 +845,29 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
                           vertical: 9.h,
                           horizontal: 4.w,
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (isDisabled) ...[
-                              Icon(
-                                Icons.lock_outline_rounded,
-                                size: 13.sp,
-                                color: isDark
-                                    ? Colors.white.withValues(alpha: 0.45)
-                                    : Colors.black38,
-                              ),
-                              SizedBox(width: 4.w),
-                            ],
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: AnimatedDefaultTextStyle(
-                                  duration: const Duration(milliseconds: 220),
-                                  curve: Curves.easeOutCubic,
-                                  style: TextStyle(
-                                    fontSize: 12.sp,
-                                    fontWeight: _activeTab == tab
-                                        ? FontWeight.w800
-                                        : FontWeight.w600,
-                                    color: isDisabled
-                                        ? (isDark
-                                              ? Colors.white.withValues(
-                                                  alpha: 0.45,
-                                                )
-                                              : Colors.black38)
-                                        : _activeTab == tab
-                                        ? themeState.primary
-                                        : (isDark
-                                              ? Colors.white60
-                                              : Colors.black54),
-                                  ),
-                                  child: Text(
-                                    tab.label,
-                                    textAlign: TextAlign.center,
-                                    maxLines: 1,
-                                    softWrap: false,
-                                  ),
-                                ),
-                              ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AnimatedDefaultTextStyle(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: _activeTab == tab
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              color: _activeTab == tab
+                                  ? themeState.primary
+                                  : (isDark
+                                        ? Colors.white60
+                                        : Colors.black54),
                             ),
-                          ],
+                            child: Text(
+                              tab.label,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -993,7 +892,6 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
     required bool isDark,
     required Color cardColor,
     required theme.ThemeState themeState,
-    required QuranSettingsState quranSettings,
   }) {
     return Padding(
       padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 4.h),
@@ -1039,17 +937,6 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
                   ayahKey: ayahKey,
                   selectedWord: selectedWord,
                   isDark: isDark,
-                )
-              : _activeTab == _LibraryWordTab.eerab && !quranSettings.enableIrab
-              ? _buildFeaturePrompt(
-                  isDark: isDark,
-                  themeState: themeState,
-                  icon: Icons.lock_outline_rounded,
-                  title: UiL10n.t(context, "الإعراب غير مفعل"),
-                  message:
-                      "فعّل تبويب الإعراب والتحليل من إعدادات المصحف ليظهر هذا المحتوى مباشرة داخل المكتبة.",
-                  actionLabel: UiL10n.t(context, "تفعيل الآن"),
-                  onAction: () {},
                 )
               : _buildWordInfoTab(
                   kind: _activeTab.infoKind!,
@@ -1223,9 +1110,6 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
         }
       }
       if (targetVariants.isEmpty) {
-        if (direct != null && direct.content.trim().isNotEmpty) {
-          return direct;
-        }
         return direct;
       }
 
@@ -1594,24 +1478,7 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
     required bool isDark,
     required Color cardColor,
     required theme.ThemeState themeState,
-    required QuranSettingsState quranSettings,
   }) {
-    if (!quranSettings.enableTafsir) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-        child: _buildFeaturePrompt(
-          isDark: isDark,
-          themeState: themeState,
-          icon: Icons.menu_book_outlined,
-          title: UiL10n.t(context, "التفسير متوقف"),
-          message:
-              "فعّل عرض التفاسير من إعدادات المصحف ليظهر هذا القسم تلقائيًا في المكتبة.",
-          actionLabel: UiL10n.t(context, "تفعيل الآن"),
-          onAction: () {},
-        ),
-      );
-    }
-
     return FutureBuilder<List<_ResolvedTafsirCard>>(
       future: _tafsirFuture(ayahKey),
       builder: (context, snapshot) {
@@ -1768,7 +1635,7 @@ class _WahyLibrarySheetViewState extends State<WahyLibrarySheetView> {
     final isArabicText =
         RegExp(r'[\u0600-\u06FF]').hasMatch(text) &&
         !RegExp(r'[\u4E00-\u9FFF]').hasMatch(text);
-    final resolvedAlign = isArabicText ? TextAlign.start : TextAlign.start;
+    const resolvedAlign = TextAlign.start;
     final resolvedDir = isArabicText ? TextDirection.rtl : UiL10n.rtl(context);
 
     if (matches.isEmpty) {

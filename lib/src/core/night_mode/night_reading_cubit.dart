@@ -2,11 +2,6 @@ import "package:flutter_bloc/flutter_bloc.dart";
 import "package:hive_ce_flutter/hive_flutter.dart";
 import "package:al_furkan/src/core/storage/app_boxes.dart";
 
-// ═══════════════════════════════════════════════════════════════════
-//  IDRISIUM Night Reading Mode — وضع القراءة الليلية
-//  ألوان كهرمانية دافئة + تقليل الإضاءة لحماية العين
-// ═══════════════════════════════════════════════════════════════════
-
 class NightReadingState {
   /// Whether night reading mode is active
   final bool isActive;

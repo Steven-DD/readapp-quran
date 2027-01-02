@@ -15,7 +15,6 @@ import "package:al_furkan/src/core/audio/cubit/ayah_repeat_cubit.dart";
 import "package:al_furkan/src/core/reading_stats/reading_stats_cubit.dart";
 import "package:al_furkan/src/core/hifz/hifz_cubit.dart";
 import "package:al_furkan/src/core/night_mode/night_reading_cubit.dart";
-import "package:al_furkan/src/core/audio/cubit/custom_playlist_cubit.dart";
 import "package:al_furkan/src/core/audio/player/audio_player_manager.dart";
 import "package:al_furkan/src/core/audio/services/audio_player_ui_bridge.dart";
 import "package:al_furkan/src/core/bootstrap/app_bootstrap_coordinator.dart";
@@ -39,18 +38,16 @@ import "package:al_furkan/src/utils/restart_widget.dart";
 import "package:al_furkan/src/screen/quran_reader/cubit/reader_ui_cubit.dart";
 import "package:al_furkan/src/screen/quran_script_view/cubit/ayah_by_ayah_in_scroll_info_cubit.dart";
 import "package:al_furkan/src/screen/quran_script_view/cubit/ayah_to_highlight.dart";
-import "package:al_furkan/src/screen/quran_script_view/cubit/landscape_scroll_effect.dart";
 import "package:al_furkan/src/screen/settings/cubit/quran_script_view_cubit.dart";
 import "package:al_furkan/src/screen/setup/cubit/resources_progress_cubit_cubit.dart";
-import "package:al_furkan/core/auth/auth_cubit.dart";
 import "package:al_furkan/src/theme/app_theme.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
 import "package:al_furkan/src/theme/controller/theme_state.dart";
 import "package:al_furkan/src/core/audio/services/idrisium_audio_tracker.dart";
 import "package:al_furkan/src/widget/history/cubit/quran_history_cubit.dart";
 import "package:al_furkan/src/widget/quran_script_words/cubit/word_playing_state_cubit.dart";
-import "package:flutter/material.dart";
 import "package:flutter/cupertino.dart";
+import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:flutter_localizations/flutter_localizations.dart";
@@ -64,7 +61,6 @@ import "package:shared_preferences/shared_preferences.dart";
 
 import "package:al_furkan/features/sunnah/presentation/screens/sunnah_prayer_screen_v2.dart";
 import "package:al_furkan/core/services/firebase_service.dart";
-// Analytics module was removed from this fork (network-dependent).
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
 String? applicationDataPath;
@@ -96,20 +92,18 @@ Future<void> _safeOpenBox(
       log("✅ Box '$name' recovered successfully", name: "HiveSafeOpen");
     } catch (e2) {
       log(
-        "❌ CRITICAL: Box '$name' recovery also failed: $e2 — nuclear reset",
+        "❌ CRITICAL: Box '$name' recovery also failed: $e2 — final reset",
         name: "HiveSafeOpen",
       );
-      // Nuclear: delete ALL boxes from disk and retry
       try {
         await Hive.deleteBoxFromDisk(name).timeout(const Duration(seconds: 5));
         await Hive.openBox(name).timeout(timeout);
-        log("✅ Box '$name' opened after nuclear reset", name: "HiveSafeOpen");
+        log("✅ Box '$name' opened after reset", name: "HiveSafeOpen");
       } catch (e3) {
         log(
           "💥 UNRECOVERABLE: Box '$name' cannot be opened: $e3",
           name: "HiveSafeOpen",
         );
-        // Don't silently swallow — let the caller know
         rethrow;
       }
     }
@@ -203,8 +197,6 @@ Future<Widget> buildConfiguredApp() async {
 
     log(bootstrapSnapshot.locationState.madhab.toString(), name: "Madhab");
 
-    // Analytics tracker was removed (network-dependent module).
-
     platform_services.hideLoadingIndicator();
     try {
       FlutterNativeSplash.remove();
@@ -268,7 +260,6 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // إزالة الـ splash screen بشكل آمن
     try {
       FlutterNativeSplash.remove();
     } catch (e) {
@@ -288,7 +279,6 @@ class MyApp extends StatelessWidget {
     return _UsageTimeTracker(
       child: MultiBlocProvider(
         providers: [
-          BlocProvider(create: (_) => AuthCubit()),
           BlocProvider(create: (_) => ResourcesProgressCubit()),
           BlocProvider(create: (_) => ThemeCubit()),
           BlocProvider(create: (_) => AudioUiCubit()),
@@ -310,7 +300,6 @@ class MyApp extends StatelessWidget {
           BlocProvider(create: (_) => ReadingStatsCubit()),
           BlocProvider(create: (_) => HifzCubit()),
           BlocProvider(create: (_) => NightReadingCubit()),
-          BlocProvider(create: (_) => CustomPlaylistCubit()),
           BlocProvider(
             create: (_) => QuranViewCubit(getIt<SettingsRepository>()),
           ),
@@ -318,7 +307,6 @@ class MyApp extends StatelessWidget {
             create: (_) => PrayerReminderCubit(getIt<SettingsRepository>()),
           ),
           BlocProvider(create: (_) => LanguageCubit(initialLocale)),
-          BlocProvider(create: (_) => LandscapeScrollEffect()),
           BlocProvider(create: (_) => QuranHistoryCubit()),
           BlocProvider(create: (_) => AyahToHighlight(null)),
           BlocProvider(
@@ -554,9 +542,8 @@ class _AudioPlayerBridgeBinderState extends State<_AudioPlayerBridgeBinder> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// 🖥️ يفرض وضع ملء الشاشة (immersiveSticky) بشكل دائم
-/// أي تغيير في SystemUiOverlayStyle من أي widget بيخلي الـ bars تظهر
-/// هذا الـ wrapper بيعيد فرض الـ immersive mode كل ما الـ widget يترسم
+/// Enforces immersiveSticky fullscreen mode across widget rebuilds and
+/// lifecycle changes so individual widgets cannot leave system bars visible.
 class _FullscreenEnforcer extends StatefulWidget {
   final Widget child;
   const _FullscreenEnforcer({required this.child});
@@ -600,8 +587,6 @@ class _FullscreenEnforcerState extends State<_FullscreenEnforcer>
   }
 }
 
-/// 🏠 معالج الشاشة الافتراضية
-/// دائماً يفتح على شاشة المصحف
 class _DefaultScreenHandler extends StatelessWidget {
   const _DefaultScreenHandler();
 
@@ -714,7 +699,6 @@ class _FatalErrorScreenState extends State<_FatalErrorScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 32),
-                  // Reset button — primary action
                   SizedBox(
                     width: double.infinity,
                     height: 52,
@@ -749,7 +733,6 @@ class _FatalErrorScreenState extends State<_FatalErrorScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  // Close button — secondary action
                   SizedBox(
                     width: double.infinity,
                     height: 48,

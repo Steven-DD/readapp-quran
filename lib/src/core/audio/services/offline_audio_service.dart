@@ -14,10 +14,6 @@ import "package:dio/dio.dart";
 import "package:flutter/foundation.dart";
 import "package:path/path.dart" as p;
 
-// ═══════════════════════════════════════════════════════════════════
-//  IDRISIUM Offline Audio Service — Download Manager & Storage
-// ═══════════════════════════════════════════════════════════════════
-
 /// Tracks download progress for a single surah.
 class SurahDownloadProgress {
   final int surahNumber;
@@ -95,8 +91,6 @@ class OfflineAudioService {
     );
     return _progressControllers[key]!.stream;
   }
-
-  // ─── Download ──────────────────────────────────────────────
 
   /// Download all ayahs of a surah for a specific reciter.
   static Future<bool> downloadSurah({
@@ -349,8 +343,6 @@ class OfflineAudioService {
     _cancelTokens.remove(key);
   }
 
-  // ─── Delete ─────────────────────────────────────────────────
-
   /// Delete a downloaded surah directory.
   static Future<bool> deleteSurah({
     required ReciterInfoModel reciter,
@@ -387,8 +379,6 @@ class OfflineAudioService {
       debugPrint("🗑️ Deleted all offline recitations");
     }
   }
-
-  // ─── Query ──────────────────────────────────────────────────
 
   /// Check if a specific surah is fully downloaded for a reciter.
   static Future<bool> isSurahDownloaded({
@@ -559,8 +549,6 @@ class OfflineAudioService {
     }
     return "${size.toStringAsFixed(i == 0 ? 0 : 1)} ${suffixes[i]}";
   }
-
-  // ─── Helpers ────────────────────────────────────────────────
 
   static String _downloadKey(ReciterInfoModel r, int surahNumber) =>
       "${r.name}_${r.style}_$surahNumber";

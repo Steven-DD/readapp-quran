@@ -24,6 +24,9 @@ class PreinstalledTranslations {
       "preinstalled_identity_migration_v1";
   static const String _zhTafsirDefaultFlag =
       "preinstalled_zh_tafsir_default_v2";
+  static const String _zhTafsirAssetVersionKey =
+      "preinstalled_zh_tafsir_asset_version";
+  static const int _zhTafsirAssetVersion = 2;
 
   /// Bundled Ma Jian (Madinah-reviewed) translation. Identity = the catalog
   /// entry "马坚译本（简体）"; the actual content served is the user's
@@ -168,7 +171,7 @@ class PreinstalledTranslations {
     );
 
     if (!hasZh && (hasSaadi || selected.isEmpty)) {
-      final List<TafsirBookModel> updated = [zhTafsir, ...selected];
+      final List<TafsirBookModel> updated = [zhTafsir];
       await userBox.put(
         QuranTafsirFunction.selectedTafsirListKey,
         updated.map((e) => e.toMap()).toList(),
@@ -238,12 +241,18 @@ class PreinstalledTranslations {
     await _migrateZhTafsirDefault();
   }
 
-  /// Unpacks the bundled Chinese tafsir into its Hive box (once).
+  /// Unpacks the bundled Chinese tafsir into its Hive box on first install
+  /// or when [_zhTafsirAssetVersion] increases (so upgraded installs pick up
+  /// cleaned text without wiping user preferences).
   static Future<void> ensureTafsirInstalled() async {
+    final userBox = Hive.box("user");
     final String boxName = QuranTafsirFunction.getTafsirBoxName(
       tafsirBook: zhTafsir,
     );
-    if (await Hive.boxExists(boxName)) {
+    final int installedVersion =
+        userBox.get(_zhTafsirAssetVersionKey, defaultValue: 0) as int? ?? 0;
+    final bool boxExists = await Hive.boxExists(boxName);
+    if (boxExists && installedVersion >= _zhTafsirAssetVersion) {
       // Register as downloaded so resource screens treat it as installed.
       await QuranTafsirFunction.setToListAlreadyDownloaded(
         tafsirBook: zhTafsir,
@@ -268,6 +277,7 @@ class PreinstalledTranslations {
       if (box.isOpen) await box.close();
     }
 
+    await userBox.put(_zhTafsirAssetVersionKey, _zhTafsirAssetVersion);
     await QuranTafsirFunction.setToListAlreadyDownloaded(tafsirBook: zhTafsir);
   }
 }

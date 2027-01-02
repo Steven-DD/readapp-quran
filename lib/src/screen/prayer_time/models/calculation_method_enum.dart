@@ -1,6 +1,3 @@
-
-// Enum to represent different calculation methods for prayer times
-// Mirrors functionality that was likely present in the local package or legacy code.
 import "package:adhan_dart/adhan_dart.dart";
 import "package:al_furkan/src/utils/ui_l10n.dart";
 import "package:flutter/widgets.dart";
@@ -11,7 +8,6 @@ enum CalculationMethodEnum {
   karachi,
   ummAlQura,
   dubai,
-  // qatar, // Check if supported by official package or map to similar
   kuwait,
   moonsightingCommittee,
   singapore,
@@ -42,7 +38,7 @@ CalculationParameters getCalculationParameters(CalculationMethodEnum method) {
     case CalculationMethodEnum.northAmerica:
       return CalculationMethodParameters.northAmerica();
     case CalculationMethodEnum.turkey:
-      return CalculationMethodParameters.turkiye(); // Note: spelling in file is turkiye
+      return CalculationMethodParameters.turkiye();
     case CalculationMethodEnum.tehran:
       return CalculationMethodParameters.tehran();
     case CalculationMethodEnum.other:

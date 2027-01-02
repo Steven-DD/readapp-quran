@@ -26,6 +26,8 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission
         android:name="android.permission.USE_EXACT_ALARM"/>
+    <uses-permission
+        android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- alarm -->
     <!-- REMOVE THE PERMISSION FROM A DEPENDENCY -->
     <uses-permission
@@ -182,6 +184,15 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <provider
+            android:name="com.readapp.quran.UpdateFileProvider"
+            android:authorities="${applicationId}.update_fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_file_paths" />
+        </provider>
     </application>
     <queries>
         <intent>

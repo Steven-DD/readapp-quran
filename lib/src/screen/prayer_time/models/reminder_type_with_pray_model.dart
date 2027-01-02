@@ -10,7 +10,6 @@ class ReminderTypeWithPrayModel {
     required this.prayerTimesType,
   });
 
-  // Factory constructor for deserialization
   factory ReminderTypeWithPrayModel.fromJson(Map<String, dynamic> json) {
     return ReminderTypeWithPrayModel(
       reminderType: PrayerReminderType.values.byName(
@@ -20,7 +19,6 @@ class ReminderTypeWithPrayModel {
     );
   }
 
-  // Method for serialization
   Map<String, dynamic> toJson() {
     return {
       "reminderType": reminderType.name,

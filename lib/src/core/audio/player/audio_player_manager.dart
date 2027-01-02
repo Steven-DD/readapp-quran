@@ -13,7 +13,6 @@ import "package:al_furkan/src/resources/quran_resources/meta/meta_data_surah.dar
 import "package:al_furkan/src/utils/ui_l10n.dart";
 import "package:al_furkan/src/screen/surah_list_view/model/surah_info_model.dart";
 import "package:al_furkan/src/utils/quran_ayahs_function/gen_ayahs_key.dart";
-import "package:dio/dio.dart";
 import "package:just_audio/just_audio.dart";
 import "package:just_audio_background/just_audio_background.dart";
 import "package:path/path.dart";
@@ -25,12 +24,9 @@ class AudioPlayerManager {
   static bool isWordPlaying = false;
 
   static AudioPlayer audioPlayer = AudioPlayer();
-  static CancelToken? _downloadCancelToken;
 
   /// Callback when playback completes — used by SleepTimer & Repeat
   static void Function()? onPlaybackCompleted;
-  /// Callback when sleep timer expires — stops playback
-  static void Function()? onSleepTimerExpired;
 
   static StreamSubscription<Duration>? positionStream;
   static StreamSubscription<PlayerException>? errorStream;
@@ -39,7 +35,6 @@ class AudioPlayerManager {
   static StreamSubscription<Duration?>? durationStream;
   static StreamSubscription<Duration>? bufferedPositionStream;
   static StreamSubscription<int?>? currentIndexStream;
-  static StreamSubscription<PlayerState>? _wordCompletionStream;
 
   static AudioPlayerUiBridge? _uiBridge;
 
@@ -239,8 +234,6 @@ class AudioPlayerManager {
     await durationStream?.cancel();
     await bufferedPositionStream?.cancel();
     await currentIndexStream?.cancel();
-    await _wordCompletionStream?.cancel();
-    _wordCompletionStream = null;
 
     isListening = false;
 
@@ -319,16 +312,6 @@ class AudioPlayerManager {
       _uiBridge?.setWordPlaying(null);
     }
   }
-
-  static void cancelDownload() {
-    _downloadCancelToken?.cancel();
-  }
-
-  static Future<void> downloadSurah({
-    required SurahInfoModel surahInfoModel,
-    required ReciterInfoModel reciterInfoModel,
-    required dynamic audioDownloadCubit,
-  }) async {}
 
   static Future<int> getFilesCount(
     ReciterInfoModel reciter,
@@ -705,11 +688,6 @@ class AudioPlayerManager {
     ReciterInfoModel reciter,
   ) {
     return HfAudioMirror.preferredAyahUrl(ayahKey, reciter);
-  }
-
-  static String ayahKeyToAudioAyahID(String ayahKey) {
-    final sections = ayahKey.split(":");
-    return "${sections[0].padLeft(3, '0')}${sections[1].padLeft(3, '0')}";
   }
 
   static int? durationToDecSec(Duration? duration) {

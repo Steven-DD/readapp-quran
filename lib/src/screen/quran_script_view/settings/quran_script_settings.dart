@@ -1,20 +1,11 @@
 import "package:al_furkan/l10n/app_localizations.dart";
-import "package:al_furkan/src/core/audio/cubit/segmented_quran_reciter_cubit.dart";
-import "package:al_furkan/src/core/audio/model/ayahkey_management.dart";
-import "package:al_furkan/src/core/audio/model/recitation_info_model.dart";
-import "package:al_furkan/src/core/audio/services/audio_playback_service_access.dart";
 import "package:al_furkan/src/screen/quran_script_view/cubit/ayah_by_ayah_in_scroll_info_cubit.dart";
-import "package:al_furkan/src/theme/controller/theme_cubit.dart";
-import "package:al_furkan/src/theme/values/values.dart";
-import "package:al_furkan/src/widget/audio/reciter_overview.dart";
 import "package:al_furkan/src/widget/theme/theme_icon_button.dart";
 import "package:flutter/material.dart";
-import "package:flutter_animate/flutter_animate.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:fluttertoast/fluttertoast.dart";
 import "package:gap/gap.dart";
 
-// import "../../../widget/preview_quran_script/ayah_preview_widget.dart";
 import "../../settings/cubit/quran_script_view_cubit.dart";
 import "../../settings/cubit/quran_script_view_state.dart";
 
@@ -117,67 +108,5 @@ class QuranScriptSettings extends StatelessWidget {
             ),
           )
         : bodyWidget;
-  }
-
-  Widget buildReciterOverViewWidget(
-    BuildContext context,
-    ReciterInfoModel reciter,
-    AyahKeyManagement ayahState,
-  ) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    return BlocBuilder<SegmentedQuranReciterCubit, ReciterInfoModel>(
-      builder: (context, state) {
-        final Widget toReturn = getReciterWidget(
-          context: context,
-          audioTabScreenState: reciter,
-          ayahKeyState: ayahState,
-          isWordByWord: true,
-          onReciterChanged: (reciterInfoModel) async {
-            Navigator.pop(context);
-            final bool isSuccess = await context
-                .read<SegmentedQuranReciterCubit>()
-                .changeReciter(context, reciterInfoModel);
-
-            if (!isSuccess) {
-              Fluttertoast.showToast(msg: l10n.unableToDownloadResources);
-              return;
-            } else {
-              Fluttertoast.showToast(msg: l10n.success);
-            }
-
-            if (audioPlaybackService.isPlaying) {
-              if (audioPlaybackService.sourceCount > 1) {
-                await audioPlaybackService.playPlaylist(
-                  startAyahKey: ayahState.start,
-                  endAyahKey: ayahState.end,
-                  isInsideQuran: true,
-                  reciterInfoModel: reciterInfoModel,
-                );
-              } else {
-                audioPlaybackService.playSingleAyah(
-                  ayahKey: ayahState.current,
-                  reciterInfoModel: reciterInfoModel,
-                  isInsideQuran: true,
-                );
-              }
-            }
-          },
-        );
-        if (state.isDownloading) {
-          return Container(
-                decoration: BoxDecoration(
-                  color: context.read<ThemeCubit>().state.primaryShade300,
-                  borderRadius: BorderRadius.circular(roundedRadius),
-                ),
-                child: toReturn,
-              )
-              .animate(onPlay: (controller) => controller.repeat())
-              .shimmer(duration: 1200.ms, color: const Color(0x80000000))
-              .animate()
-              .fadeIn(duration: 1200.ms, curve: Curves.easeOutQuad);
-        }
-        return toReturn;
-      },
-    );
   }
 }

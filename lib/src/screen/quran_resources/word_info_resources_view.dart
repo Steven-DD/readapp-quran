@@ -58,11 +58,6 @@ class _WordInfoResourcesViewState extends State<WordInfoResourcesView> {
     }
   }
 
-  bool _isBusy(ResourcesProgressCubitState state, WordInfoKind kind) {
-    if (state.onProcess != true) return false;
-    return state.progressMap.containsKey(kind.name);
-  }
-
   Future<void> _downloadKind(WordInfoKind kind) async {
     final cubit = context.read<ResourcesProgressCubit>();
     final totalBytes = _sizes[kind];
@@ -122,32 +117,17 @@ class _WordInfoResourcesViewState extends State<WordInfoResourcesView> {
   }
 
   Future<void> _deleteKind(WordInfoKind kind) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(UiL10n.t(context, "حذف المورد"), textAlign: TextAlign.start),
-        content: Text(
-          UiL10n.fmt(
-            ctx,
-            "سيتم حذف {name} من الجهاز.",
-            {"name": _label(kind)},
-          ),
-          textAlign: TextAlign.start,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(UiL10n.t(context, "إلغاء")),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(UiL10n.t(context, "حذف"), style: TextStyle(color: Colors.red)),
-          ),
-        ],
+    final confirmed = await confirmDeleteResourceDialog(
+      context,
+      title: UiL10n.t(context, "حذف المورد"),
+      content: UiL10n.fmt(
+        context,
+        "سيتم حذف {name} من الجهاز.",
+        {"name": _label(kind)},
       ),
     );
 
-    if (confirmed != true) return;
+    if (!confirmed) return;
     await _wordInfoRepo.deleteKind(kind);
     if (mounted) setState(() {});
   }
@@ -159,7 +139,7 @@ class _WordInfoResourcesViewState extends State<WordInfoResourcesView> {
     };
     return WordInfoKind.values.map((kind) {
       final downloaded = _wordInfoRepo.isKindDownloaded(kind);
-      final busy = _isBusy(state, kind);
+      final busy = isResourceBusy(state, kind.name);
       return ManagedResourceItem(
         id: kind.name,
         title: _label(kind),
@@ -168,7 +148,7 @@ class _WordInfoResourcesViewState extends State<WordInfoResourcesView> {
         badges: const [],
         isDownloaded: downloaded,
         isBusy: busy,
-        progress: busy ? (state.progressMap[kind.name] ?? 0.0) : 0,
+        progress: resourceBusyProgress(state, kind.name),
         orderIndex: downloaded ? orderMap[kind.name] : null,
         sizeBytes: downloaded ? null : _sizes[kind],
         onLoadSize: downloaded ? () => _wordInfoRepo.getLocalKindSizeBytes(kind) : null,

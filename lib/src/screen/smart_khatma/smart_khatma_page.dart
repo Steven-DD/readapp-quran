@@ -1,19 +1,15 @@
-import "package:al_furkan/src/resources/quran_resources/meaning_of_surah.dart";
 import "dart:math";
 
-import "package:al_furkan/src/resources/quran_resources/quran_pages_info.dart";
 import "package:al_furkan/src/core/notifications/khatma_notification_service.dart";
-import "package:al_furkan/src/theme/controller/theme_cubit.dart";
-import "package:al_furkan/src/theme/controller/theme_state.dart";
+import "package:al_furkan/src/resources/quran_resources/meaning_of_surah.dart";
+import "package:al_furkan/src/screen/smart_khatma/khatma_plan_calculator.dart";
 import "package:al_furkan/src/theme/app_colors.dart";
-import "package:al_furkan/src/utils/basic_functions.dart";
-import "package:al_furkan/src/utils/number_localization.dart";
+import "package:al_furkan/src/utils/ui_l10n.dart";
 import "package:flutter/material.dart";
-import "package:flutter_bloc/flutter_bloc.dart";
+import "package:flutter/services.dart";
 import "package:gap/gap.dart";
 import "package:hive_ce_flutter/hive_flutter.dart";
 import "package:percent_indicator/percent_indicator.dart";
-import "package:al_furkan/src/utils/ui_l10n.dart";
 
 class SmartKhatmaPage extends StatefulWidget {
   final bool embeddedInSheet;
@@ -27,72 +23,188 @@ class SmartKhatmaPage extends StatefulWidget {
   State<SmartKhatmaPage> createState() => _SmartKhatmaPageState();
 }
 
-enum SmartKhatmaPlanPreset { ramadan30, days20, days10, custom }
-
-enum _WahyKhatmaStep { empty, newKhatma, program, startFrom, active, allWirds }
+enum _KhatmaStep { empty, setup, pickStart, active, schedule }
 
 class _SmartKhatmaPageState extends State<SmartKhatmaPage> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  static const String _boxName = "user";
 
+  static const String _boxName = "user";
   static const String _kEnabledKey = "smart_khatma_enabled";
   static const String _kPlanDaysKey = "smart_khatma_plan_days";
   static const String _kCurrentDayIndexKey = "smart_khatma_current_day_index";
   static const String _kStartedAtKey = "smart_khatma_started_at";
+  static const String _kDivisionModeKey = "smart_khatma_division_mode";
   static const String _kReminderEnabledKey = "wahy_khatma_reminder_enabled";
   static const String _kReminderTimeKey = "wahy_khatma_reminder_time";
 
-  static const int _totalPages = 604;
+  static const List<int> _presetDays = <int>[30, 60, 15, 7];
+  static const List<int> _quickCustomDays = <int>[10, 20, 45, 90];
 
   bool _enabled = false;
   int _planDays = 30;
   int _dayIndex = 0;
+  KhatmaDivisionMode _activeMode = KhatmaDivisionMode.juz;
 
   bool _reminderEnabled = false;
   TimeOfDay _reminderTime = const TimeOfDay(hour: 7, minute: 0);
 
-  _WahyKhatmaStep _step = _WahyKhatmaStep.empty;
-  int _selectedProgramDays = 29;
+  _KhatmaStep _step = _KhatmaStep.empty;
+
+  // Draft setup selections
+  KhatmaDivisionMode _draftMode = KhatmaDivisionMode.juz;
+  int _draftDays = 30;
+  bool _isCustomDays = false;
+  bool _pickStartManually = false;
 
   @override
   void initState() {
     super.initState();
-    _load();
-  }
-
-  Future<void> _startPlanWithDays(int days) async {
-    final box = Hive.box(_boxName);
-    final now = DateTime.now();
-
-    await box.put(_kEnabledKey, true);
-    await box.put(_kPlanDaysKey, days);
-    await box.put(_kCurrentDayIndexKey, 0);
-    await box.put(_kStartedAtKey, now.toIso8601String());
-
+    if (surahNameLocalization.isEmpty) {
+      loadMetaSurah().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
     _load();
   }
 
   void _load() {
     final box = Hive.box(_boxName);
+    final enabled = box.get(_kEnabledKey, defaultValue: false) == true;
+    final rawMode = box.get(_kDivisionModeKey);
+    final mode = KhatmaDivisionMode.fromStorageKey(rawMode);
+    final rawDays = (box.get(_kPlanDaysKey, defaultValue: 30) as int?) ?? 30;
+    final clampedDays = KhatmaPlanCalculator.clampDays(rawDays, mode);
+    final rawIdx =
+        (box.get(_kCurrentDayIndexKey, defaultValue: 0) as int?) ?? 0;
+
+    final reminderEnabled =
+        box.get(_kReminderEnabledKey, defaultValue: false) == true;
+    final parsedTime = _parseTimeOfDay(box.get(_kReminderTimeKey));
 
     setState(() {
-      _enabled = box.get(_kEnabledKey, defaultValue: false) == true;
-      _planDays = (box.get(_kPlanDaysKey, defaultValue: 30) as int?) ?? 30;
-      _dayIndex = (box.get(_kCurrentDayIndexKey, defaultValue: 0) as int?) ?? 0;
-
-      _reminderEnabled =
-          box.get(_kReminderEnabledKey, defaultValue: false) == true;
-      final rawTime = box.get(_kReminderTimeKey);
-      final parsed = _parseTimeOfDay(rawTime);
-      if (parsed != null) _reminderTime = parsed;
-
-      if (_enabled) {
-        _selectedProgramDays = _planDays;
-        _step = _WahyKhatmaStep.active;
-      } else {
-        _step = _WahyKhatmaStep.empty;
-      }
+      _enabled = enabled;
+      _activeMode = mode;
+      _planDays = clampedDays;
+      _dayIndex = rawIdx.clamp(0, clampedDays);
+      _reminderEnabled = reminderEnabled;
+      if (parsedTime != null) _reminderTime = parsedTime;
+      _step = _enabled ? _KhatmaStep.active : _KhatmaStep.empty;
     });
+  }
+
+  Future<void> _startPlan({
+    required int days,
+    required KhatmaDivisionMode mode,
+    int startDayIndex = 0,
+  }) async {
+    final box = Hive.box(_boxName);
+    final clampedDays = KhatmaPlanCalculator.clampDays(days, mode);
+    final clampedStart = startDayIndex.clamp(0, clampedDays - 1);
+
+    await box.put(_kEnabledKey, true);
+    await box.put(_kPlanDaysKey, clampedDays);
+    await box.put(_kDivisionModeKey, mode.storageKey);
+    await box.put(_kCurrentDayIndexKey, clampedStart);
+    await box.put(_kStartedAtKey, DateTime.now().toIso8601String());
+
+    _load();
+  }
+
+  Future<void> _markTodayDone() async {
+    if (!_enabled || _dayIndex >= _planDays) return;
+    HapticFeedback.lightImpact();
+    final box = Hive.box(_boxName);
+    final next = min(_planDays, _dayIndex + 1);
+    await box.put(_kCurrentDayIndexKey, next);
+    _load();
+  }
+
+  Future<void> _undoLastCheckIn() async {
+    if (!_enabled || _dayIndex <= 0) return;
+    HapticFeedback.selectionClick();
+    final box = Hive.box(_boxName);
+    await box.put(_kCurrentDayIndexKey, _dayIndex - 1);
+    _load();
+  }
+
+  Future<void> _resetPlan() async {
+    final box = Hive.box(_boxName);
+    await box.put(_kEnabledKey, false);
+    await box.delete(_kPlanDaysKey);
+    await box.delete(_kCurrentDayIndexKey);
+    await box.delete(_kStartedAtKey);
+    await box.delete(_kDivisionModeKey);
+    await KhatmaNotificationService.instance.cancelDailyReminder();
+    await box.put(_kReminderEnabledKey, false);
+    _load();
+  }
+
+  Future<void> _confirmResetPlan(BuildContext context, bool zh) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final card = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final textSub =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: UiL10n.rtl(context),
+        child: AlertDialog(
+          backgroundColor: card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: Text(
+            zh ? "重置通读计划" : UiL10n.t(context, "حذف الختمة"),
+            style: TextStyle(
+              fontFamily: "NotoSans",
+              fontWeight: FontWeight.w700,
+              color: textMain,
+            ),
+          ),
+          content: Text(
+            zh
+                ? "确定要重置当前通读计划并清除已有进度吗？"
+                : UiL10n.t(
+                    context,
+                    "هل أنت متأكد من حذف الختمة الحالية ومسح جميع بيانات تقدمك؟",
+                  ),
+            style: TextStyle(
+              fontFamily: "NotoSans",
+              height: 1.5,
+              color: textSub,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(
+                zh ? "取消" : UiL10n.t(context, "إلغاء"),
+                style: TextStyle(
+                  fontFamily: "NotoSans",
+                  color: textSub,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(
+                zh ? "确认重置" : UiL10n.t(context, "حذف"),
+                style: const TextStyle(
+                  fontFamily: "NotoSans",
+                  color: Color(0xFFDC2626),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirm == true) {
+      await _resetPlan();
+    }
   }
 
   TimeOfDay? _parseTimeOfDay(dynamic raw) {
@@ -112,21 +224,13 @@ class _SmartKhatmaPageState extends State<SmartKhatmaPage> {
     return "$hh:$mm";
   }
 
-  String _formatTimeForUi(TimeOfDay t) {
-    final h12 = (t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod);
-    final mm = t.minute.toString().padLeft(2, "0");
-    final suffix = t.period == DayPeriod.am
-        ? UiL10n.t(context, "ص")
-        : UiL10n.t(context, "م");
-    return "${localizedNumber(context, h12)}:$mm $suffix";
-  }
-
   Future<void> _setReminderEnabled(bool value) async {
     final box = Hive.box(_boxName);
     if (value) {
       final granted = await KhatmaNotificationService.instance
           .requestPermissionIfNeeded();
       if (!granted) {
+        if (!mounted) return;
         setState(() => _reminderEnabled = false);
         await box.put(_kReminderEnabledKey, false);
         return;
@@ -136,12 +240,14 @@ class _SmartKhatmaPageState extends State<SmartKhatmaPage> {
       );
       await box.put(_kReminderEnabledKey, true);
       await box.put(_kReminderTimeKey, _formatTimeOfDay(_reminderTime));
+      if (!mounted) return;
       setState(() => _reminderEnabled = true);
       return;
     }
 
     await KhatmaNotificationService.instance.cancelDailyReminder();
     await box.put(_kReminderEnabledKey, false);
+    if (!mounted) return;
     setState(() => _reminderEnabled = false);
   }
 
@@ -159,6 +265,7 @@ class _SmartKhatmaPageState extends State<SmartKhatmaPage> {
     if (picked == null) return;
 
     final box = Hive.box(_boxName);
+    if (!mounted) return;
     setState(() => _reminderTime = picked);
     await box.put(_kReminderTimeKey, _formatTimeOfDay(picked));
 
@@ -169,827 +276,1499 @@ class _SmartKhatmaPageState extends State<SmartKhatmaPage> {
     }
   }
 
-  int _pagesPerDay(int days) {
-    return (_totalPages / days).ceil();
+  void _openSetup() {
+    setState(() {
+      _draftMode = KhatmaDivisionMode.juz;
+      _draftDays = 30;
+      _isCustomDays = false;
+      _pickStartManually = false;
+      _step = _KhatmaStep.setup;
+    });
   }
 
-  ({int startPage, int endPage}) _rangeForDay(int dayIndex, int days) {
-    final perDay = _pagesPerDay(days);
-    final start = (dayIndex * perDay) + 1;
-    final end = min(_totalPages, start + perDay - 1);
-    return (startPage: start, endPage: end);
+  void _setDraftMode(KhatmaDivisionMode mode) {
+    if (_draftMode == mode) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _draftMode = mode;
+      _draftDays = KhatmaPlanCalculator.clampDays(_draftDays, mode);
+    });
   }
 
-  String _ayahKeyForPageStart(int pageNumber) {
-    final idx = (pageNumber - 1).clamp(0, quranPagesInfo.length - 1);
-    final startAyahNumber = quranPagesInfo[idx]["s"] ?? 1;
-    return convertAyahNumberToKey(startAyahNumber) ?? "1:1";
+  void _adjustCustomDays(int delta) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _draftDays =
+          KhatmaPlanCalculator.clampDays(_draftDays + delta, _draftMode);
+    });
   }
 
-  String _ayahKeyForPageEnd(int pageNumber) {
-    final idx = (pageNumber - 1).clamp(0, quranPagesInfo.length - 1);
-    final endAyahNumber = quranPagesInfo[idx]["e"] ?? 7;
-    return convertAyahNumberToKey(endAyahNumber) ?? "1:7";
+  String _presetTitle(int days, bool zh) {
+    if (zh) {
+      switch (days) {
+        case 30:
+          return "30 天 · 一月通读";
+        case 60:
+          return "60 天 · 两月通读";
+        case 15:
+          return "15 天 · 半月通读";
+        case 7:
+          return "7 天 · 一周通读";
+        default:
+          return "$days 天通读";
+      }
+    }
+    switch (days) {
+      case 30:
+        return "30 يوماً · ختمة شهر";
+      case 60:
+        return "60 يوماً · ختمة شهرين";
+      case 15:
+        return "15 يوماً · نصف شهر";
+      case 7:
+        return "7 أيام · ختمة أسبوع";
+      default:
+        return "$days يوماً";
+    }
   }
 
-  Future<void> _markTodayDone() async {
-    if (!_enabled) return;
-    final box = Hive.box(_boxName);
-    final next = min(_planDays, _dayIndex + 1);
-    await box.put(_kCurrentDayIndexKey, next);
-    _load();
+  String _modeLabel(KhatmaDivisionMode mode, bool zh) {
+    if (mode == KhatmaDivisionMode.juz) {
+      return zh ? "按卷划分" : "حسب الأجزاء";
+    }
+    return zh ? "按页均分" : "حسب الصفحات";
   }
 
-  Future<void> _resetPlan() async {
-    final box = Hive.box(_boxName);
-    await box.put(_kEnabledKey, false);
-    await box.delete(_kPlanDaysKey);
-    await box.delete(_kCurrentDayIndexKey);
-    await box.delete(_kStartedAtKey);
-    await KhatmaNotificationService.instance.cancelDailyReminder();
-    await box.put(_kReminderEnabledKey, false);
-    _load();
+  Widget _editorialCard({
+    required Widget child,
+    EdgeInsetsGeometry? margin,
+    EdgeInsetsGeometry? padding,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final card = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    return Container(
+      margin: margin,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: border, width: 0.8),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
   }
 
-  Future<void> _confirmResetPlan(BuildContext context) async {
-    final bool? confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: UiL10n.rtl(context),
-        child: AlertDialog(
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          title: Text(
-            UiL10n.t(context, "حذف الختمة"),
-            style: TextStyle(fontWeight: FontWeight.bold),
+  Widget _sectionLabel(String text) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textSub =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontFamily: "NotoSans",
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: textSub,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
+  }
+
+  Widget _stepHeader({
+    required String title,
+    required VoidCallback onBack,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 4, 12, 8),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: onBack,
+            icon: Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: textMain,
+              size: 19,
+            ),
           ),
-          content: Text(
-            UiL10n.t(context, "هل أنت متأكد من حذف الختمة الحالية ومسح جميع بيانات تقدمك؟"),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(
-                UiL10n.t(context, "إلغاء"),
-                style: TextStyle(color: Colors.grey),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontFamily: "NotoSans",
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: textMain,
               ),
             ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(
-                UiL10n.t(context, "حذف"),
-                style: TextStyle(
-                  color: Colors.red,
-                  fontWeight: FontWeight.bold,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _scopeBadge(String label, {Color? color}) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final resolved = color ?? primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: resolved.withValues(alpha: isDark ? 0.18 : 0.10),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontFamily: "NotoSans",
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          color: resolved,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmpty(bool zh) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final textSub =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: isDark ? 0.16 : 0.10),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Icon(
+              Icons.auto_stories_outlined,
+              size: 34,
+              color: primary,
+            ),
+          ),
+          const Gap(20),
+          Text(
+            zh ? "制定古兰经通读计划" : "خطّة لختم القرآن الكريم",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: "NotoSans",
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: textMain,
+            ),
+          ),
+          const Gap(10),
+          Text(
+            zh
+                ? "自由选择按卷或按页规划周期，每日按节奏跟进诵读，从容完成全经通读。"
+                : "اختر التقسيم المناسب بالأجزاء أو الصفحات وتابع قراءتك اليومية بهدوء وانتظام.",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: "NotoSans",
+              fontSize: 14.5,
+              height: 1.65,
+              color: textSub,
+            ),
+          ),
+          const Gap(28),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
+              ),
+              onPressed: _openSetup,
+              child: Text(
+                zh ? "新建通读计划" : "إنشاء خطة ختمة",
+                style: const TextStyle(
+                  fontFamily: "NotoSans",
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          const Gap(40),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSetup(bool zh) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surface = isDark ? AppColors.darkCard : AppColors.lightSurface;
+    final card = isDark ? AppColors.darkCard : AppColors.lightCard;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final textSub =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    final caption = _draftMode == KhatmaDivisionMode.juz
+        ? (zh
+            ? "严格对齐标准 30 卷 / 240 篇分界，每份从完整节首起止。"
+            : "مقسم بدقة وفق الأجزاء الثلاثين والأرباع المعتمدة.")
+        : (zh
+            ? "将标准 604 页按所选天数均匀分配，每日页数基本一致。"
+            : "تقسيم صفحات المصحف الـ 604 بالتساوي على عدد الأيام.");
+
+    return ListView(
+      physics: const BouncingScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        4,
+        16,
+        24 + MediaQuery.of(context).padding.bottom,
+      ),
+      children: [
+        _stepHeader(
+          title: zh ? "新建通读计划" : "إنشاء خطة ختمة",
+          onBack: () => setState(
+            () => _step = _enabled ? _KhatmaStep.active : _KhatmaStep.empty,
+          ),
+        ),
+        _sectionLabel(zh ? "划分方式" : "طريقة التقسيم"),
+        Container(
+          height: 46,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: border, width: 0.8),
+          ),
+          child: Row(
+            children: [
+              for (final mode in KhatmaDivisionMode.values)
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => _setDraftMode(mode),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: _draftMode == mode ? card : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
+                        border: _draftMode == mode
+                            ? Border.all(
+                                color: primary.withValues(alpha: 0.25),
+                                width: 0.8,
+                              )
+                            : null,
+                      ),
+                      child: Text(
+                        _modeLabel(mode, zh),
+                        style: TextStyle(
+                          fontFamily: "NotoSans",
+                          fontSize: 13.5,
+                          fontWeight: _draftMode == mode
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: _draftMode == mode ? primary : textSub,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
+          child: Text(
+            caption,
+            style: TextStyle(
+              fontFamily: "NotoSans",
+              fontSize: 12,
+              height: 1.45,
+              color: textSub,
+            ),
+          ),
+        ),
+        _sectionLabel(zh ? "通读周期" : "مدة الختمة"),
+        _editorialCard(
+          child: Column(
+            children: [
+              for (int i = 0; i < _presetDays.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    height: 1,
+                    thickness: 0.7,
+                    indent: 48,
+                    endIndent: 16,
+                    color: border,
+                  ),
+                _buildPresetRow(
+                  days: _presetDays[i],
+                  recommended: _presetDays[i] == 30,
+                  zh: zh,
+                  primary: primary,
+                  textMain: textMain,
+                  textSub: textSub,
+                ),
+              ],
+              Divider(
+                height: 1,
+                thickness: 0.7,
+                indent: 48,
+                endIndent: 16,
+                color: border,
+              ),
+              InkWell(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    _isCustomDays = true;
+                    if (_presetDays.contains(_draftDays)) {
+                      _draftDays = 45;
+                    }
+                  });
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _isCustomDays
+                            ? Icons.radio_button_checked_rounded
+                            : Icons.radio_button_off_rounded,
+                        size: 20,
+                        color: _isCustomDays ? primary : textSub,
+                      ),
+                      const Gap(14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              zh ? "自定义天数" : "مدة مخصصة",
+                              style: TextStyle(
+                                fontFamily: "NotoSans",
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: textMain,
+                              ),
+                            ),
+                            if (_isCustomDays) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                KhatmaPlanCalculator.formatPresetSubtitle(
+                                  days: _draftDays,
+                                  mode: _draftMode,
+                                  zh: zh,
+                                ),
+                                style: TextStyle(
+                                  fontFamily: "NotoSans",
+                                  fontSize: 12,
+                                  color: textSub,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_isCustomDays)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _stepperButton(
+                            icon: Icons.remove_rounded,
+                            onTap: () => _adjustCustomDays(-1),
+                            border: border,
+                            color: textMain,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Text(
+                              zh ? "$_draftDays 天" : "$_draftDays يوم",
+                              style: TextStyle(
+                                fontFamily: "NotoSans",
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: primary,
+                              ),
+                            ),
+                          ),
+                          _stepperButton(
+                            icon: Icons.add_rounded,
+                            onTap: () => _adjustCustomDays(1),
+                            border: border,
+                            color: textMain,
+                          ),
+                        ],
+                      ),
+                      const Gap(10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          for (final q in _quickCustomDays)
+                            GestureDetector(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(
+                                  () => _draftDays =
+                                      KhatmaPlanCalculator.clampDays(
+                                    q,
+                                    _draftMode,
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _draftDays == q
+                                      ? primary.withValues(
+                                          alpha: isDark ? 0.20 : 0.12,
+                                        )
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: _draftDays == q ? primary : border,
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Text(
+                                  zh ? "$q 天" : "$q ي",
+                                  style: TextStyle(
+                                    fontFamily: "NotoSans",
+                                    fontSize: 12,
+                                    fontWeight: _draftDays == q
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: _draftDays == q ? primary : textSub,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        _sectionLabel(zh ? "起始位置" : "نقطة البداية"),
+        _editorialCard(
+          child: Column(
+            children: [
+              _buildStartOptionRow(
+                selected: !_pickStartManually,
+                title: zh ? "从头开始" : "من بداية المصحف",
+                subtitle: zh
+                    ? "第 1 天 · 开端章 第 1 节"
+                    : "اليوم 1 · الفاتحة آية 1",
+                onTap: () => setState(() => _pickStartManually = false),
+                primary: primary,
+                textMain: textMain,
+                textSub: textSub,
+              ),
+              Divider(
+                height: 1,
+                thickness: 0.7,
+                indent: 48,
+                endIndent: 16,
+                color: border,
+              ),
+              _buildStartOptionRow(
+                selected: _pickStartManually,
+                title: zh ? "从指定进度开始" : "البدء من يوم محدد",
+                subtitle: zh
+                    ? "从进度表中选择起始天数"
+                    : "اختر اليوم الذي ترغب في البدء منه",
+                onTap: () => setState(() => _pickStartManually = true),
+                primary: primary,
+                textMain: textMain,
+                textSub: textSub,
+              ),
+            ],
+          ),
+        ),
+        const Gap(24),
+        SizedBox(
+          width: double.infinity,
+          height: 48,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primary,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: () async {
+              if (_pickStartManually) {
+                setState(() => _step = _KhatmaStep.pickStart);
+                return;
+              }
+              await _startPlan(
+                days: _draftDays,
+                mode: _draftMode,
+                startDayIndex: 0,
+              );
+            },
+            child: Text(
+              _pickStartManually
+                  ? (zh ? "选择起始进度" : "اختيار اليوم")
+                  : (zh ? "开启通读计划" : "بدء الخطة"),
+              style: const TextStyle(
+                fontFamily: "NotoSans",
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPresetRow({
+    required int days,
+    required bool recommended,
+    required bool zh,
+    required Color primary,
+    required Color textMain,
+    required Color textSub,
+  }) {
+    final selected = !_isCustomDays && _draftDays == days;
+    return InkWell(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() {
+          _isCustomDays = false;
+          _draftDays = days;
+        });
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+        child: Row(
+          children: [
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              size: 20,
+              color: selected ? primary : textSub,
+            ),
+            const Gap(14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          _presetTitle(days, zh),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: "NotoSans",
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: textMain,
+                          ),
+                        ),
+                      ),
+                      if (recommended) ...[
+                        const Gap(8),
+                        _scopeBadge(zh ? "推荐" : "مقترح"),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    KhatmaPlanCalculator.formatPresetSubtitle(
+                      days: days,
+                      mode: _draftMode,
+                      zh: zh,
+                    ),
+                    style: TextStyle(
+                      fontFamily: "NotoSans",
+                      fontSize: 12,
+                      color: textSub,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
       ),
     );
-    if (confirm == true) {
-      await _resetPlan();
-    }
   }
 
-  String _rangeLabelForDay(int dayIndex, int days) {
-    final r = _rangeForDay(dayIndex, days);
-    final startKey = _ayahKeyForPageStart(r.startPage);
-    final endKey = _ayahKeyForPageEnd(r.endPage);
-
-    final sp = startKey.split(":");
-    final ep = endKey.split(":");
-    final ss = int.tryParse(sp.first) ?? 1;
-    final sv = int.tryParse(sp.last) ?? 1;
-    final es = int.tryParse(ep.first) ?? 1;
-    final ev = int.tryParse(ep.last) ?? 1;
-
-    return UiL10n.fmt(context, "من {s1}: {v1}\nإلى {s2}: {v2}", {"s1": getSurahName(context, ss), "v1": localizedNumber(context, sv), "s2": getSurahName(context, es), "v2": localizedNumber(context, ev)});
-  }
-
-  Widget _topTitle(String title, {VoidCallback? onBack}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-      child: Row(
-        children: [
-          if (onBack != null)
-            IconButton(
-              onPressed: onBack,
-              icon: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: textMain,
-                size: 20,
-              ),
-            )
-          else
-            const SizedBox(width: 44),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: "NotoSans",
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: textMain,
-              ),
+  Widget _buildStartOptionRow({
+    required bool selected,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    required Color primary,
+    required Color textMain,
+    required Color textSub,
+  }) {
+    return InkWell(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+        child: Row(
+          children: [
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              size: 20,
+              color: selected ? primary : textSub,
             ),
-          ),
-          const SizedBox(width: 44),
-        ],
-      ),
-    );
-  }
-
-  Widget _card(Widget child) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : AppColors.lightCard,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
-        ),
-      ),
-      child: child,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final themeState = context.watch<ThemeCubit>().state;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    Widget empty() {
-      return Column(
-        children: [
-          const Spacer(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 26),
-            child: Text(
-              UiL10n.t(context, "حدد وردك اليومي أو المدة التي تريد ختم القرآن فيها، وتابع ختمتك في شهر رمضان وطوال العام."),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                height: 1.7,
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: isDark ? Colors.white70 : Colors.black54,
-              ),
-            ),
-          ),
-          const Gap(18),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 26),
-            child: SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: themeState.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+            const Gap(14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: "NotoSans",
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: textMain,
+                    ),
                   ),
-                ),
-                onPressed: () =>
-                    setState(() => _step = _WahyKhatmaStep.newKhatma),
-                child: Text(
-                  UiL10n.t(context, "بدء ختمة جديدة"),
-                  style: TextStyle(fontWeight: FontWeight.w900),
-                ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontFamily: "NotoSans",
+                      fontSize: 12,
+                      color: textSub,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          const Spacer(flex: 2),
-        ],
-      );
-    }
-
-    Widget newKhatma() {
-      return ListView(
-        padding: EdgeInsets.only(
-          top: 6,
-          bottom: 18 + MediaQuery.of(context).padding.bottom,
+          ],
         ),
-        children: [
-          _topTitle(
-            UiL10n.t(context, "ختمة جديدة"),
-            onBack: () => setState(() => _step = _WahyKhatmaStep.empty),
+      ),
+    );
+  }
+
+  Widget _stepperButton({
+    required IconData icon,
+    required VoidCallback onTap,
+    required Color border,
+    required Color color,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: border, width: 0.9),
+        ),
+        child: Icon(icon, size: 18, color: color),
+      ),
+    );
+  }
+
+  Widget _buildPickStart(bool zh) {
+    final days = KhatmaPlanCalculator.clampDays(_draftDays, _draftMode);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final textSub =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: _stepHeader(
+            title: zh ? "选择起始进度" : "اختر اليوم الذي تبدأ منه",
+            onBack: () => setState(() => _step = _KhatmaStep.setup),
           ),
-          const Gap(6),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Text(
-              UiL10n.t(context, "ختمة مقترحة"),
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                color: isDark ? Colors.white60 : Colors.black45,
-              ),
+        ),
+        Expanded(
+          child: _editorialCard(
+            margin: EdgeInsets.fromLTRB(
+              16,
+              4,
+              16,
+              16 + MediaQuery.of(context).padding.bottom,
             ),
-          ),
-          _card(
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 6,
+            child: ListView.separated(
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.zero,
+              itemCount: days,
+              separatorBuilder: (_, _) => Divider(
+                height: 1,
+                thickness: 0.7,
+                indent: 16,
+                endIndent: 16,
+                color: border,
               ),
-              title: Text(
-                UiL10n.t(context, "ختمة شهر (29 يوماً)"),
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
-              subtitle: Text(
-                UiL10n.fmt(context, "الورد اليومي: {n} صفحة تقريباً", {"n": localizedNumber(context, 21)}),
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white60 : Colors.black45,
-                ),
-              ),
-              onTap: () {
-                _selectedProgramDays = 29;
-                setState(() => _step = _WahyKhatmaStep.program);
+              itemBuilder: (ctx, idx) {
+                final task = KhatmaPlanCalculator.taskForDay(
+                  dayIndex: idx,
+                  totalDays: days,
+                  mode: _draftMode,
+                );
+                final startRef = KhatmaPlanCalculator.formatAyahRef(
+                  ctx,
+                  task.startAyahKey,
+                  zh: zh,
+                );
+                final endRef = KhatmaPlanCalculator.formatAyahRef(
+                  ctx,
+                  task.endAyahKey,
+                  zh: zh,
+                );
+                return InkWell(
+                  onTap: () => _startPlan(
+                    days: days,
+                    mode: _draftMode,
+                    startDayIndex: idx,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 13,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              zh ? "第 ${task.dayNumber} 天" : "اليوم ${task.dayNumber}",
+                              style: TextStyle(
+                                fontFamily: "NotoSans",
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: textMain,
+                              ),
+                            ),
+                            const Spacer(),
+                            _scopeBadge(
+                              KhatmaPlanCalculator.formatScopeBadge(
+                                task,
+                                zh: zh,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          "$startRef → $endRef",
+                          style: TextStyle(
+                            fontFamily: "NotoSans",
+                            fontSize: 12.5,
+                            color: textSub,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
               },
             ),
           ),
-          const Gap(10),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Text(
-              UiL10n.t(context, "أخرى"),
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                color: isDark ? Colors.white60 : Colors.black45,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildActive(bool zh) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final textSub =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    final isComplete = _dayIndex >= _planDays;
+    final percentTotal = (_dayIndex / _planDays).clamp(0.0, 1.0);
+    final pagesRead = KhatmaPlanCalculator.pagesReadThroughDay(
+      completedDays: _dayIndex,
+      totalDays: _planDays,
+      mode: _activeMode,
+    );
+    final pagesRemaining =
+        max(0, KhatmaPlanCalculator.totalPages - pagesRead);
+
+    final todayTask = isComplete
+        ? null
+        : KhatmaPlanCalculator.taskForDay(
+            dayIndex: _dayIndex,
+            totalDays: _planDays,
+            mode: _activeMode,
+          );
+
+    return ListView(
+      physics: const BouncingScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        10,
+        16,
+        24 + MediaQuery.of(context).padding.bottom,
+      ),
+      children: [
+        // Progress Hero Card
+        _editorialCard(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _scopeBadge(
+                zh
+                    ? "$_planDays 天通读 · ${_modeLabel(_activeMode, zh)}"
+                    : "خطة $_planDays يوم · ${_modeLabel(_activeMode, zh)}",
               ),
-            ),
-          ),
-          _card(
-            Column(
-              children: [
-                ListTile(
-                  title: Text(
-                    UiL10n.t(context, "ختمة مقسمة بالمعنى"),
-                    style: TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                  onTap: () {
-                    _selectedProgramDays = 60;
-                    setState(() => _step = _WahyKhatmaStep.program);
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  title: Text(
-                    UiL10n.t(context, "ختمة مقسمة بالأجزاء والأرباع"),
-                    style: TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                  onTap: () {
-                    _selectedProgramDays = 7;
-                    setState(() => _step = _WahyKhatmaStep.program);
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
-    Widget program() {
-      return ListView(
-        padding: EdgeInsets.only(
-          top: 6,
-          bottom: 18 + MediaQuery.of(context).padding.bottom,
-        ),
-        children: [
-          _topTitle(
-            UiL10n.t(context, "برنامج الختمة"),
-            onBack: () => setState(() => _step = _WahyKhatmaStep.newKhatma),
-          ),
-          _card(
-            Column(
-              children: [
-                ListTile(
-                  title: Text(
-                    UiL10n.t(context, "ختمة شهرين (60 يوماً)"),
-                    style: TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                  subtitle: Text(
-                    UiL10n.fmt(context, "الورد اليومي: {n} صفحات تقريباً", {"n": localizedNumber(context, 10)}),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white60 : Colors.black45,
-                    ),
-                  ),
-                  onTap: () {
-                    _selectedProgramDays = 60;
-                    setState(() => _step = _WahyKhatmaStep.startFrom);
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  title: Text(
-                    UiL10n.t(context, "ختمة شهر (29 يوماً)"),
-                    style: TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                  subtitle: Text(
-                    UiL10n.fmt(context, "الورد اليومي: {n} صفحة تقريباً", {"n": localizedNumber(context, 21)}),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white60 : Colors.black45,
-                    ),
-                  ),
-                  onTap: () {
-                    _selectedProgramDays = 29;
-                    setState(() => _step = _WahyKhatmaStep.startFrom);
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  title: Text(
-                    UiL10n.t(context, "ختمة أسبوع (7 أيام)"),
-                    style: TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                  subtitle: Text(
-                    UiL10n.fmt(context, "الورد اليومي: {n} أجزاء تقريباً", {"n": localizedNumber(context, 5)}),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white60 : Colors.black45,
-                    ),
-                  ),
-                  onTap: () {
-                    _selectedProgramDays = 7;
-                    setState(() => _step = _WahyKhatmaStep.startFrom);
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
-    Widget startFrom() {
-      final daysLocal = _selectedProgramDays;
-      return ListView(
-        padding: EdgeInsets.only(
-          top: 6,
-          bottom: 18 + MediaQuery.of(context).padding.bottom,
-        ),
-        children: [
-          _topTitle(
-            UiL10n.t(context, "بدء الختمة من"),
-            onBack: () => setState(() => _step = _WahyKhatmaStep.program),
-          ),
-          _card(
-            Column(
-              children: [
-                ListTile(
-                  title: Text(
-                    UiL10n.t(context, "بداية المصحف"),
-                    style: TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                  onTap: () async {
-                    await _startPlanWithDays(daysLocal);
-                    setState(() => _step = _WahyKhatmaStep.active);
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  title: Text(
-                    UiL10n.t(context, "ورد محدد"),
-                    style: TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                  onTap: () => setState(() => _step = _WahyKhatmaStep.allWirds),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
-    Widget active() {
-      final todayLabel = _rangeLabelForDay(_dayIndex, _planDays);
-      final yesterdayLabel = _rangeLabelForDay(
-        max(0, _dayIndex - 1),
-        _planDays,
-      );
-
-      final totalPagesRead = _dayIndex * _pagesPerDay(_planDays);
-      final pagesRemaining = max(0, _totalPages - totalPagesRead);
-      final percentTotal = (_dayIndex / _planDays).clamp(0.0, 1.0);
-      final daysRemaining = max(0, _planDays - _dayIndex);
-
-      // Calculate daily progress
-      // Assuming today is done if we hit _markTodayDone, we'll give 100% for today if _dayIndex increased.
-      // Since this is a simple tracker, we mimic daily completion by checking if today's index > actual days passed.
-      // For visual flair, we will assume daily ring is full if they are on track, otherwise 0%.
-      final DateTime? startTime = Hive.box(_boxName).get(_kStartedAtKey) != null
-          ? DateTime.tryParse(Hive.box(_boxName).get(_kStartedAtKey))
-          : null;
-
-      double percentDaily = 0.0;
-      double percentPacing = 0.0;
-
-      if (startTime != null) {
-        final int actualDaysPassed = DateTime.now()
-            .difference(startTime)
-            .inDays;
-
-        // Daily Progress Ring (Orange)
-        if (_dayIndex > actualDaysPassed) {
-          percentDaily = 1.0; // Ahead or Finished today
-        } else if (_dayIndex == actualDaysPassed) {
-          percentDaily = 0.1; // Just started today
-        } else {
-          percentDaily = 0.0; // Behind on daily
-        }
-
-        // Pacing / Commitment Ring (Blue)
-        if (actualDaysPassed == 0) {
-          percentPacing = 1.0;
-        } else {
-          percentPacing = (_dayIndex / actualDaysPassed).clamp(0.0, 1.0);
-        }
-      } else {
-        percentDaily = 0.1;
-        percentPacing = 1.0;
-      }
-
-      return ListView(
-        padding: EdgeInsets.only(
-          top: 6,
-          bottom: 18 + MediaQuery.of(context).padding.bottom,
-        ),
-        children: [
-          _topTitle(UiL10n.t(context, "إحصائيات الختمة")),
-          _card(
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
-              child: Column(
+              const Gap(16),
+              Row(
                 children: [
-                  // 3 Concentric Rings (Apple Fitness Style)
                   CircularPercentIndicator(
-                    radius: 95.0,
-                    lineWidth: 18.0,
+                    radius: 48,
+                    lineWidth: 9,
                     animation: true,
                     animateFromLastPercent: true,
-                    animationDuration: 1200,
+                    animationDuration: 700,
                     curve: Curves.easeOutCubic,
                     percent: percentTotal,
                     circularStrokeCap: CircularStrokeCap.round,
-                    backgroundColor: isDark ? Colors.white10 : Colors.black12,
-                    linearGradient: const LinearGradient(
-                      colors: [Colors.greenAccent, Colors.green],
-                    ),
-                    center: CircularPercentIndicator(
-                      radius: 75.0,
-                      lineWidth: 16.0,
-                      animation: true,
-                      animateFromLastPercent: true,
-                      animationDuration: 1400,
-                      curve: Curves.easeOutCubic,
-                      percent: percentDaily,
-                      circularStrokeCap: CircularStrokeCap.round,
-                      backgroundColor: isDark ? Colors.white10 : Colors.black12,
-                      linearGradient: const LinearGradient(
-                        colors: [Colors.orangeAccent, Colors.deepOrange],
+                    backgroundColor: border,
+                    progressColor: primary,
+                    center: Text(
+                      "${(percentTotal * 100).round()}%",
+                      style: TextStyle(
+                        fontFamily: "NotoSans",
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: textMain,
                       ),
-                      center: CircularPercentIndicator(
-                        radius: 56.0,
-                        lineWidth: 14.0,
-                        animation: true,
-                        animateFromLastPercent: true,
-                        animationDuration: 1600,
-                        curve: Curves.easeOutCubic,
-                        percent: percentPacing,
-                        circularStrokeCap: CircularStrokeCap.round,
-                        backgroundColor: isDark
-                            ? Colors.white10
-                            : Colors.black12,
-                        linearGradient: const LinearGradient(
-                          colors: [Colors.cyanAccent, Colors.blue],
+                    ),
+                  ),
+                  const Gap(20),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _metricRow(
+                          label: zh ? "已完成" : "المنجز",
+                          value: zh
+                              ? "$_dayIndex / $_planDays 天"
+                              : "$_dayIndex / $_planDays يوم",
+                          textMain: textMain,
+                          textSub: textSub,
                         ),
-                        center: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        const Gap(8),
+                        _metricRow(
+                          label: zh ? "已读页数" : "صفحات مقروءة",
+                          value: zh ? "$pagesRead 页" : "$pagesRead ص",
+                          textMain: textMain,
+                          textSub: textSub,
+                        ),
+                        const Gap(8),
+                        _metricRow(
+                          label: zh ? "剩余页数" : "صفحات متبقية",
+                          value: zh ? "$pagesRemaining 页" : "$pagesRemaining ص",
+                          textMain: primary,
+                          textSub: textSub,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+
+        // Today's Task Card
+        _sectionLabel(zh ? "今日诵读任务" : "ورد اليوم"),
+        if (isComplete)
+          _editorialCard(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: isDark ? 0.18 : 0.10),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.check_rounded,
+                    size: 30,
+                    color: primary,
+                  ),
+                ),
+                const Gap(14),
+                Text(
+                  zh ? "恭喜完成本轮通读" : "مبارك! أتممت الختمة",
+                  style: TextStyle(
+                    fontFamily: "NotoSans",
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: textMain,
+                  ),
+                ),
+                const Gap(6),
+                Text(
+                  zh
+                      ? "愿主接纳你的诵读与功修，你可以随时开启新一轮计划。"
+                      : "تقبّل الله منك، يمكنك بدء خطة ختمة جديدة في أي وقت.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: "NotoSans",
+                    fontSize: 13.5,
+                    height: 1.5,
+                    color: textSub,
+                  ),
+                ),
+                const Gap(18),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: _openSetup,
+                    child: Text(
+                      zh ? "开启新一轮通读" : "بدء ختمة جديدة",
+                      style: const TextStyle(
+                        fontFamily: "NotoSans",
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          _editorialCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      zh
+                          ? "第 ${todayTask!.dayNumber} 天"
+                          : "اليوم ${todayTask!.dayNumber}",
+                      style: TextStyle(
+                        fontFamily: "NotoSans",
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: textMain,
+                      ),
+                    ),
+                    const Spacer(),
+                    _scopeBadge(
+                      KhatmaPlanCalculator.formatScopeBadge(
+                        todayTask,
+                        zh: zh,
+                      ),
+                    ),
+                  ],
+                ),
+                const Gap(14),
+                _rangeRow(
+                  tag: zh ? "起" : "من",
+                  text: KhatmaPlanCalculator.formatAyahRef(
+                    context,
+                    todayTask.startAyahKey,
+                    zh: zh,
+                  ),
+                  primary: primary,
+                  textMain: textMain,
+                ),
+                const Gap(8),
+                _rangeRow(
+                  tag: zh ? "止" : "إلى",
+                  text: KhatmaPlanCalculator.formatAyahRef(
+                    context,
+                    todayTask.endAyahKey,
+                    zh: zh,
+                  ),
+                  primary: primary,
+                  textMain: textMain,
+                ),
+                const Gap(16),
+                SizedBox(
+                  height: 46,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: _markTodayDone,
+                    icon: const Icon(Icons.check_circle_outline_rounded, size: 19),
+                    label: Text(
+                      zh ? "标记今日已完成" : "إتمام ورد اليوم",
+                      style: const TextStyle(
+                        fontFamily: "NotoSans",
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                if (_dayIndex > 0) ...[
+                  const Gap(4),
+                  Center(
+                    child: TextButton(
+                      onPressed: _undoLastCheckIn,
+                      child: Text(
+                        zh ? "撤销上次打卡" : "التراجع عن آخر إتمام",
+                        style: TextStyle(
+                          fontFamily: "NotoSans",
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: textSub,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+        // Daily Reminder Card
+        _sectionLabel(zh ? "每日诵读提醒" : "التذكير اليومي"),
+        _editorialCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              InkWell(
+                onTap: _reminderEnabled ? _pickReminderTime : null,
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _reminderEnabled
+                        ? primary.withValues(alpha: isDark ? 0.16 : 0.09)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: _reminderEnabled
+                          ? primary.withValues(alpha: 0.3)
+                          : border,
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Text(
+                    _formatTimeOfDay(_reminderTime),
+                    style: TextStyle(
+                      fontFamily: "NotoSans",
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: _reminderEnabled ? primary : textSub,
+                    ),
+                  ),
+                ),
+              ),
+              const Gap(12),
+              Expanded(
+                child: Text(
+                  zh ? "每日定时提醒" : "تذكير يومي",
+                  style: TextStyle(
+                    fontFamily: "NotoSans",
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w500,
+                    color: textMain,
+                  ),
+                ),
+              ),
+              if (_reminderEnabled)
+                IconButton(
+                  onPressed: () {
+                    KhatmaNotificationService.instance.sendTestNotification();
+                  },
+                  icon: Icon(
+                    Icons.notifications_active_outlined,
+                    size: 20,
+                    color: primary,
+                  ),
+                  tooltip: zh ? "发送测试通知" : "إرسال إشعار تجريبي",
+                ),
+              Switch(
+                value: _reminderEnabled,
+                activeThumbColor: primary,
+                onChanged: _setReminderEnabled,
+              ),
+            ],
+          ),
+        ),
+
+        // Management Card
+        const Gap(16),
+        _editorialCard(
+          child: Column(
+            children: [
+              InkWell(
+                onTap: () => setState(() => _step = _KhatmaStep.schedule),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.format_list_bulleted_rounded,
+                        size: 20,
+                        color: primary,
+                      ),
+                      const Gap(12),
+                      Expanded(
+                        child: Text(
+                          zh ? "查看完整进度表" : "عرض كامل الجدول",
+                          style: TextStyle(
+                            fontFamily: "NotoSans",
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: textMain,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: textSub.withValues(alpha: 0.6),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Divider(
+                height: 1,
+                thickness: 0.7,
+                indent: 48,
+                endIndent: 16,
+                color: border,
+              ),
+              InkWell(
+                onTap: () => _confirmResetPlan(context, zh),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.restart_alt_rounded,
+                        size: 20,
+                        color: Color(0xFFDC2626),
+                      ),
+                      const Gap(12),
+                      Expanded(
+                        child: Text(
+                          zh ? "重置通读计划" : "إعادة ضبط الخطة",
+                          style: const TextStyle(
+                            fontFamily: "NotoSans",
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFDC2626),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _metricRow({
+    required String label,
+    required String value,
+    required Color textMain,
+    required Color textSub,
+  }) {
+    return Row(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: "NotoSans",
+            fontSize: 13,
+            color: textSub,
+          ),
+        ),
+        const Spacer(),
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: "NotoSans",
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: textMain,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _rangeRow({
+    required String tag,
+    required String text,
+    required Color primary,
+    required Color textMain,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 26,
+          height: 26,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: primary.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            tag,
+            style: TextStyle(
+              fontFamily: "NotoSans",
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: primary,
+            ),
+          ),
+        ),
+        const Gap(12),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontFamily: "NotoSans",
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: textMain,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSchedule(bool zh) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
+    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
+    final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final textSub =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: _stepHeader(
+            title: zh ? "完整进度表" : "جدول الختمة الكامل",
+            onBack: () => setState(() => _step = _KhatmaStep.active),
+          ),
+        ),
+        Expanded(
+          child: _editorialCard(
+            margin: EdgeInsets.fromLTRB(
+              16,
+              4,
+              16,
+              16 + MediaQuery.of(context).padding.bottom,
+            ),
+            child: ListView.separated(
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.zero,
+              itemCount: _planDays,
+              separatorBuilder: (_, _) => Divider(
+                height: 1,
+                thickness: 0.7,
+                indent: 52,
+                endIndent: 16,
+                color: border,
+              ),
+              itemBuilder: (ctx, idx) {
+                final task = KhatmaPlanCalculator.taskForDay(
+                  dayIndex: idx,
+                  totalDays: _planDays,
+                  mode: _activeMode,
+                );
+                final isDone = idx < _dayIndex;
+                final isToday = idx == _dayIndex;
+                final startRef = KhatmaPlanCalculator.formatAyahRef(
+                  ctx,
+                  task.startAyahKey,
+                  zh: zh,
+                );
+                final endRef = KhatmaPlanCalculator.formatAyahRef(
+                  ctx,
+                  task.endAyahKey,
+                  zh: zh,
+                );
+
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Icon(
+                          isDone
+                              ? Icons.check_circle_rounded
+                              : isToday
+                                  ? Icons.radio_button_checked_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                          size: 20,
+                          color: isDone || isToday
+                              ? primary
+                              : textSub.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      const Gap(12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Row(
+                              children: [
+                                Text(
+                                  zh
+                                      ? "第 ${task.dayNumber} 天"
+                                      : "اليوم ${task.dayNumber}",
+                                  style: TextStyle(
+                                    fontFamily: "NotoSans",
+                                    fontSize: 14.5,
+                                    fontWeight: isToday
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                    color: isDone ? textSub : textMain,
+                                  ),
+                                ),
+                                if (isToday) ...[
+                                  const Gap(8),
+                                  _scopeBadge(zh ? "今日" : "اليوم"),
+                                ],
+                                const Spacer(),
+                                _scopeBadge(
+                                  KhatmaPlanCalculator.formatScopeBadge(
+                                    task,
+                                    zh: zh,
+                                  ),
+                                  color: isDone ? textSub : primary,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
                             Text(
-                              "${(percentTotal * 100).toInt()}%",
+                              "$startRef → $endRef",
                               style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 24,
-                                color: isDark ? Colors.white : Colors.black87,
+                                fontFamily: "NotoSans",
+                                fontSize: 12,
+                                color: textSub,
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ),
-                  const Gap(24),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 16,
-                    runSpacing: 10,
-                    children: [
-                      _LegendItem(
-                        color: Colors.green,
-                        label: UiL10n.t(context, "الختمة"),
-                        value: "${(percentTotal * 100).toInt()}%",
-                        isDark: isDark,
-                      ),
-                      _LegendItem(
-                        color: Colors.deepOrange,
-                        label: UiL10n.t(context, "اليوم"),
-                        value: percentDaily >= 1.0 ? UiL10n.t(context, "مكتمل") : UiL10n.t(context, "جاري"),
-                        isDark: isDark,
-                      ),
-                      _LegendItem(
-                        color: Colors.blue,
-                        label: UiL10n.t(context, "الالتزام"),
-                        value: "${(percentPacing * 100).toInt()}%",
-                        isDark: isDark,
-                      ),
                     ],
                   ),
-                  const Gap(30),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _StatItem(
-                        title: UiL10n.t(context, "أيام باقية"),
-                        value: "$daysRemaining",
-                        isDark: isDark,
-                      ),
-                      Container(
-                        width: 1,
-                        height: 40,
-                        color: isDark ? Colors.white10 : Colors.black12,
-                      ),
-                      _StatItem(
-                        title: UiL10n.t(context, "صفحات قرأت"),
-                        value: "$totalPagesRead",
-                        isDark: isDark,
-                      ),
-                      Container(
-                        width: 1,
-                        height: 40,
-                        color: isDark ? Colors.white10 : Colors.black12,
-                      ),
-                      _StatItem(
-                        title: UiL10n.t(context, "باقي (ص)"),
-                        value: "$pagesRemaining",
-                        isDark: isDark,
-                        isPrimary: true,
-                        themeState: themeState,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
-          const Gap(12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    UiL10n.t(context, "ورد اليوم"),
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-                  ),
-                ),
-                Text(
-                  UiL10n.t(context, "أمس"),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
-                    color: isDark ? Colors.white54 : Colors.black38,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          _card(
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    todayLabel,
-                    style: const TextStyle(
-                      height: 1.5,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const Gap(6),
-                  Text(
-                    yesterdayLabel,
-                    style: TextStyle(
-                      height: 1.5,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                      color: isDark ? Colors.white60 : Colors.black45,
-                    ),
-                  ),
-                  const Gap(14),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0A7A36),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                      ),
-                      onPressed: _markTodayDone,
-                      icon: const Icon(Icons.check_circle_rounded),
-                      label: Text(
-                        UiL10n.t(context, "أكملت هذا الورد"),
-                        style: TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const Gap(10),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Text(
-              UiL10n.t(context, "تذكير"),
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                color: isDark ? Colors.white60 : Colors.black45,
-              ),
-            ),
-          ),
-          _card(
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  Switch(
-                    value: _reminderEnabled,
-                    activeThumbColor: themeState.primary,
-                    onChanged: (v) async {
-                      await _setReminderEnabled(v);
-                    },
-                  ),
-                  const Spacer(),
-                  InkWell(
-                    onTap: _reminderEnabled ? _pickReminderTime : null,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      child: Text(
-                        _formatTimeForUi(_reminderTime),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w900,
-                          color: _reminderEnabled
-                              ? (isDark ? Colors.white : Colors.black87)
-                              : (isDark ? Colors.white38 : Colors.black38),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const Gap(10),
-                  Text(
-                    UiL10n.t(context, "الورد اليومي"),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: isDark ? Colors.white70 : Colors.black54,
-                    ),
-                  ),
-                  if (_reminderEnabled)
-                    IconButton(
-                      onPressed: () {
-                        KhatmaNotificationService.instance
-                            .sendTestNotification();
-                      },
-                      icon: const Icon(
-                        Icons.notifications_active_outlined,
-                        size: 20,
-                        color: Colors.blue,
-                      ),
-                      tooltip: UiL10n.t(context, "تجرية الإشعار الآن"),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const Gap(12),
-          _card(
-            Column(
-              children: [
-                ListTile(
-                  title: Text(
-                    UiL10n.t(context, "جميع الأوراد"),
-                    style: TextStyle(fontWeight: FontWeight.w900),
-                  ),
-                  onTap: () => setState(() => _step = _WahyKhatmaStep.allWirds),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  title: Text(
-                    UiL10n.t(context, "حذف الختمة"),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      color: Colors.red,
-                    ),
-                  ),
-                  onTap: () => _confirmResetPlan(context),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-
-    Widget allWirds() {
-      final daysLocal = _enabled ? _planDays : _selectedProgramDays;
-      return ListView.builder(
-        padding: EdgeInsets.only(
-          top: 6,
-          bottom: 18 + MediaQuery.of(context).padding.bottom,
         ),
-        itemCount: daysLocal + 1,
-        itemBuilder: (c, i) {
-          if (i == 0) {
-            return _topTitle(
-              UiL10n.t(context, "بدء الختمة من"),
-              onBack: () => setState(
-                () => _step = _enabled
-                    ? _WahyKhatmaStep.active
-                    : _WahyKhatmaStep.startFrom,
-              ),
-            );
-          }
-          final dayIdx = i - 1;
-          return _card(
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 6,
-              ),
-              title: Text(
-                UiL10n.fmt(context, "ورد اليوم {n}", {"n": localizedNumber(context, dayIdx + 1)}),
-                style: const TextStyle(fontWeight: FontWeight.w900),
-              ),
-              subtitle: Text(
-                _rangeLabelForDay(dayIdx, daysLocal),
-                style: TextStyle(
-                  height: 1.4,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? Colors.white60 : Colors.black45,
-                ),
-              ),
-              onTap: !_enabled
-                  ? () async {
-                      await _startPlanWithDays(daysLocal);
-                      final box = Hive.box(_boxName);
-                      await box.put(_kCurrentDayIndexKey, dayIdx);
-                      _load();
-                      setState(() => _step = _WahyKhatmaStep.active);
-                    }
-                  : null,
-            ),
-          );
-        },
-      );
-    }
+      ],
+    );
+  }
 
-    Widget current() {
-      switch (_step) {
-        case _WahyKhatmaStep.empty:
-          return empty();
-        case _WahyKhatmaStep.newKhatma:
-          return newKhatma();
-        case _WahyKhatmaStep.program:
-          return program();
-        case _WahyKhatmaStep.startFrom:
-          return startFrom();
-        case _WahyKhatmaStep.active:
-          return active();
-        case _WahyKhatmaStep.allWirds:
-          return allWirds();
-      }
-    }
-
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? AppColors.darkBackground : AppColors.lightBackground;
     final textMain = isDark ? AppColors.darkTextMain : AppColors.lightTextMain;
+    final zh = UiL10n.zhEnabled;
+
+    Widget content;
+    switch (_step) {
+      case _KhatmaStep.empty:
+        content = _buildEmpty(zh);
+      case _KhatmaStep.setup:
+        content = _buildSetup(zh);
+      case _KhatmaStep.pickStart:
+        content = _buildPickStart(zh);
+      case _KhatmaStep.active:
+        content = _buildActive(zh);
+      case _KhatmaStep.schedule:
+        content = _buildSchedule(zh);
+    }
 
     return Scaffold(
       key: _scaffoldKey,
@@ -1000,13 +1779,18 @@ class _SmartKhatmaPageState extends State<SmartKhatmaPage> {
               backgroundColor: bg,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
+              scrolledUnderElevation: 0,
               centerTitle: true,
               leading: IconButton(
-                icon: Icon(Icons.arrow_back_ios_new_rounded, color: textMain, size: 20),
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: textMain,
+                  size: 20,
+                ),
                 onPressed: () => Navigator.of(context).pop(),
               ),
               title: Text(
-                UiL10n.zhEnabled ? "通读计划" : UiL10n.t(context, "الختمة"),
+                zh ? "通读计划" : UiL10n.t(context, "الختمة"),
                 style: TextStyle(
                   fontFamily: "NotoSans",
                   fontSize: 18,
@@ -1016,104 +1800,14 @@ class _SmartKhatmaPageState extends State<SmartKhatmaPage> {
               ),
             ),
       body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
+        duration: const Duration(milliseconds: 220),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
-        child: Container(
+        child: KeyedSubtree(
           key: ValueKey(_step),
-          color: Colors.transparent,
-          child: current(),
+          child: content,
         ),
       ),
-    );
-  }
-}
-
-class _StatItem extends StatelessWidget {
-  final String title;
-  final String value;
-  final bool isDark;
-  final bool isPrimary;
-  final ThemeState? themeState;
-
-  const _StatItem({
-    required this.title,
-    required this.value,
-    required this.isDark,
-    this.isPrimary = false,
-    this.themeState,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w900,
-            color: isPrimary && themeState != null
-                ? themeState!.primary
-                : (isDark ? Colors.white : Colors.black87),
-          ),
-        ),
-        const Gap(4),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: isDark ? Colors.white54 : Colors.black45,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LegendItem extends StatelessWidget {
-  final Color color;
-  final String label;
-  final String value;
-  final bool isDark;
-
-  const _LegendItem({
-    required this.color,
-    required this.label,
-    required this.value,
-    required this.isDark,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-        ),
-        const Gap(6),
-        Text(
-          "$label:",
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: isDark ? Colors.white54 : Colors.black45,
-          ),
-        ),
-        const Gap(4),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w900,
-            color: isDark ? Colors.white : Colors.black87,
-          ),
-        ),
-      ],
     );
   }
 }

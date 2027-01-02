@@ -89,8 +89,8 @@ void main() {
     });
   });
 
-  group('SettingsHubScreen (4 thematic groups, 13 entries)', () {
-    testWidgets('groups all 13 rows cleanly and excludes moved Sunnah guide',
+  group('SettingsHubScreen (3 thematic groups, 8 entries)', () {
+    testWidgets('groups all 8 rows cleanly and excludes removed entries',
         (tester) async {
       tester.view.physicalSize = const Size(390, 1600);
       tester.view.devicePixelRatio = 1.0;
@@ -110,21 +110,15 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final orderedLabels = <String>[
-        '我的功修',
-        '书签与笔记',
-        '通读计划',
-        '阅读统计',
-        '外观与经书',
-        '经书与字体设置',
-        '外观与阅读偏好',
+        '阅读与外观',
+        '经书与外观设置',
         '桌面小组件工坊',
-        '礼拜与提醒',
+        '阅读统计',
+        '工具与资源',
         '朝向指南针',
-        '礼拜计算与提醒',
-        '日常提醒与通知',
-        '资源与通用',
         '古兰经资源库',
         '离线诵读下载',
+        '通用',
         '语言',
         '关于古兰经诵读',
       ];
@@ -142,6 +136,14 @@ void main() {
         lastY = dy;
       }
 
+      // Removed entries & playlist icon
+      expect(find.text('通读计划'), findsNothing);
+      expect(find.text('礼拜计算与提醒'), findsNothing);
+      expect(find.text('日常提醒与通知'), findsNothing);
+      expect(find.text('外观与阅读偏好'), findsNothing);
+      expect(find.text('经书与字体设置'), findsNothing);
+      expect(find.text('书签与笔记'), findsNothing);
+      expect(find.byIcon(Icons.queue_music_rounded), findsNothing);
       // Moved into 学习 → 圣行
       expect(find.text('圣行拜功指南'), findsNothing);
     });

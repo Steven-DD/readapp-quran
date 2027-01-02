@@ -17,10 +17,6 @@ import "package:flutter_bloc/flutter_bloc.dart";
 import "package:gap/gap.dart";
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
-// ═══════════════════════════════════════════════════════════════════
-//  IDRISIUM Offline Player Screen — Full Music Player Experience
-// ═══════════════════════════════════════════════════════════════════
-
 class OfflinePlayerScreen extends StatefulWidget {
   const OfflinePlayerScreen({super.key});
 
@@ -32,7 +28,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
-  // ─── Design Tokens (Stitch DESIGN.md) ─────────────────────
   Color _bg(bool d) => d ? AppColors.darkBackground : AppColors.lightBackground;
   Color _card(bool d) => d ? AppColors.darkCard : AppColors.lightCard;
   Color _text(bool d) => d ? AppColors.darkTextMain : AppColors.lightTextMain;
@@ -105,9 +100,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
     );
   }
 
-  // ═══════════════════════════════════════════════════════════
-  //  TAB 1 — Downloaded Content (Music Player View)
-  // ═══════════════════════════════════════════════════════════
   Widget _buildDownloadedTab(bool isDark, Color accent) {
     return BlocBuilder<OfflineDownloadCubit, OfflineDownloadState>(
       builder: (context, state) {
@@ -168,7 +160,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ─── Reciter Header ───
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
                     child: Row(
@@ -197,7 +188,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
                             ],
                           ),
                         ),
-                        // Delete all for this reciter
                         IconButton(
                           icon: Icon(Icons.delete_outline_rounded, color: Colors.red.shade400, size: 20),
                           onPressed: () => _confirmDeleteReciter(reciter, isDark),
@@ -205,7 +195,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
                       ],
                     ),
                   ),
-                  // ─── Surah Cards ───
                   ...surahs.map((info) => _surahCard(info, isDark, accent)),
                 ],
               );
@@ -234,7 +223,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
           ),
           child: Row(
             children: [
-              // Play icon
               Container(
                 width: 38,
                 height: 38,
@@ -289,7 +277,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
                   ],
                 ),
               ),
-              // Delete
               IconButton(
                 icon: Icon(Icons.close_rounded, color: _sub(isDark).withValues(alpha: 0.5), size: 18),
                 onPressed: () => _confirmDeleteSurah(info, isDark),
@@ -302,9 +289,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
     );
   }
 
-  // ═══════════════════════════════════════════════════════════
-  //  TAB 2 — Download New Surahs
-  // ═══════════════════════════════════════════════════════════
   Widget _buildDownloadTab(bool isDark, Color accent) {
     final currentReciter = context.watch<SegmentedQuranReciterCubit>().state;
     final locale = Localizations.localeOf(context).languageCode;
@@ -313,7 +297,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
       builder: (context, state) {
         return Column(
           children: [
-            // ─── Reciter Selector ───
             GestureDetector(
               onTap: () => _openReciterPicker(),
               child: Container(
@@ -360,7 +343,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
             ),
             const Gap(8),
 
-            // ─── Download All Button ───
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: GestureDetector(
@@ -392,7 +374,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
             ),
             const Gap(8),
 
-            // ─── Surah Grid ───
             Expanded(
               child: Directionality(
                 textDirection: UiL10n.rtl(context),
@@ -511,9 +492,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
     );
   }
 
-  // ═══════════════════════════════════════════════════════════
-  //  TAB 3 — Storage Management
-  // ═══════════════════════════════════════════════════════════
   Widget _buildStorageTab(bool isDark, Color accent) {
     return BlocBuilder<OfflineDownloadCubit, OfflineDownloadState>(
       builder: (context, state) {
@@ -525,7 +503,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 100),
             children: [
-              // ─── Storage Overview Card ───
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -569,7 +546,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
               ),
               const Gap(20),
 
-              // ─── Per-Reciter Breakdown ───
               if (state.byReciter.isNotEmpty) ...[
                 Text(
                   UiL10n.t(context, "تفاصيل القراء"),
@@ -621,7 +597,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
                 const Gap(20),
               ],
 
-              // ─── Danger Zone ───
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -673,8 +648,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
     );
   }
 
-  // ─── Shared Components ──────────────────────────────────────
-
   Widget _reciterAvatar(ReciterInfoModel r, double size, Color accent) {
     return Container(
       width: size,
@@ -713,8 +686,6 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
       ],
     );
   }
-
-  // ─── Actions ────────────────────────────────────────────────
 
   void _toggleDownload(ReciterInfoModel reciter, int surahNum, bool isDownloaded) {
     if (isDownloaded) {
@@ -800,17 +771,13 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
       ),
     );
 
-    if (shouldNavigate == null) return;
+    if (shouldNavigate == null || !mounted) return;
 
-    // Switch to this reciter first
-    // ignore: use_build_context_synchronously
     await context.read<SegmentedQuranReciterCubit>().changeReciter(
-          // ignore: use_build_context_synchronously
           context,
           info.reciter,
         );
 
-    // Play the full surah — AudioPlayerManager auto-detects local files
     await AudioPlayerManager.playMultipleAyahAsPlaylist(
       startAyahKey: startKey,
       endAyahKey: endKey,
@@ -819,11 +786,9 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
       instantPlay: true,
     );
 
-    // Update ayah key cubit
     if (mounted) {
       context.read<AyahKeyCubit>().changeCurrentAyahKey(startKey);
       if (shouldNavigate) {
-        // Navigate back to mushaf to see highlighting
         Navigator.pop(context);
       }
     }
@@ -834,7 +799,7 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const _InlineReciterPicker(),
+      builder: (_) => const ReciterPickerBottomSheet(),
     );
   }
 
@@ -998,17 +963,5 @@ class _OfflinePlayerScreenState extends State<OfflinePlayerScreen>
         ),
       ],
     );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════
-//  Inline Reciter Picker (compact version for download tab)
-// ═══════════════════════════════════════════════════════════════════
-class _InlineReciterPicker extends StatelessWidget {
-  const _InlineReciterPicker();
-
-  @override
-  Widget build(BuildContext context) {
-    return const ReciterPickerBottomSheet();
   }
 }

@@ -299,15 +299,10 @@ class QuranTafsirFunction {
 
   static Future<void> setTafsirSelection(TafsirBookModel tafsirBook) async {
     final userBox = Hive.box("user");
-    final List<TafsirBookModel> selectedTafsirList =
-        (await getTafsirSelections()) ?? [];
-    if (!selectedTafsirList.any((b) => b.fullPath == tafsirBook.fullPath)) {
-      selectedTafsirList.add(tafsirBook);
-      await userBox.put(
-        selectedTafsirListKey,
-        _dedupeBooks(selectedTafsirList).map((e) => e.toMap()).toList(),
-      );
-    }
+    await userBox.put(
+      selectedTafsirListKey,
+      [tafsirBook.toMap()],
+    );
     await init();
   }
 
@@ -330,9 +325,10 @@ class QuranTafsirFunction {
   ) async {
     final userBox = Hive.box("user");
     final deduped = _dedupeBooks(books);
+    final single = deduped.isEmpty ? const <TafsirBookModel>[] : [deduped.first];
     await userBox.put(
       selectedTafsirListKey,
-      deduped.map((e) => e.toMap()).toList(),
+      single.map((e) => e.toMap()).toList(),
     );
     await init();
   }
@@ -368,8 +364,12 @@ class QuranTafsirFunction {
         })
         .toList();
 
-    final result = normalized == null ? null : _dedupeBooks(normalized);
-    if (result != null && hasLegacySaadi) {
+    final deduped = normalized == null ? null : _dedupeBooks(normalized);
+    final result = deduped != null && deduped.length > 1
+        ? [deduped.first]
+        : deduped;
+    final collapsedMulti = deduped != null && deduped.length > 1;
+    if (result != null && (hasLegacySaadi || collapsedMulti)) {
       await userBox.put(
         selectedTafsirListKey,
         result.map((e) => e.toMap()).toList(),

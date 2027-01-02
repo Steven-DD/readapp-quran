@@ -175,7 +175,6 @@ class SurahInfoHeaderBuilder extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         if (!kIsWeb)
-                          /* Download Icon Button removed */
                           IconButton(
                             style: IconButton.styleFrom(
                               padding: EdgeInsets.zero,

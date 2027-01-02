@@ -22,6 +22,7 @@ class QuranMutashabihatFunction {
       "downloaded_mutashabihat_order";
   static const String downloadedMutashabihatSizeBytesKey =
       "downloaded_mutashabihat_size_bytes";
+  static const int similarAyahSchemaVersion = 2;
   static final Map<String, int?> _remoteSizeBytesCache = {};
 
   static List<String> getDownloadedMutashabihatOrderIds() {
@@ -154,15 +155,10 @@ class QuranMutashabihatFunction {
     MutashabihatBookModel mutashabihatBook,
   ) async {
     final userBox = Hive.box("user");
-    final List<MutashabihatBookModel> selectedList =
-        (await getMutashabihatSelections()) ?? [];
-    if (!selectedList.any((b) => b.fullPath == mutashabihatBook.fullPath)) {
-      selectedList.add(mutashabihatBook);
-      await userBox.put(
-        selectedMutashabihatListKey,
-        selectedList.map((e) => e.toMap()).toList(),
-      );
-    }
+    await userBox.put(
+      selectedMutashabihatListKey,
+      [mutashabihatBook.toMap()],
+    );
     await init();
   }
 
@@ -191,9 +187,10 @@ class QuranMutashabihatFunction {
     for (final b in books) {
       if (seen.add(b.fullPath)) deduped.add(b);
     }
+    final single = deduped.isEmpty ? const <MutashabihatBookModel>[] : [deduped.first];
     await userBox.put(
       selectedMutashabihatListKey,
-      deduped.map((e) => e.toMap()).toList(),
+      single.map((e) => e.toMap()).toList(),
     );
     await init();
   }
@@ -201,10 +198,24 @@ class QuranMutashabihatFunction {
   static Future<List<MutashabihatBookModel>?> getMutashabihatSelections() async {
     final userBox = Hive.box("user");
     final List? booksList = userBox.get(selectedMutashabihatListKey);
-    return booksList
+    final parsed = booksList
         ?.map((e) =>
             MutashabihatBookModel.fromMap(Map<String, dynamic>.from(e)))
         .toList();
+    if (parsed == null) return null;
+    if (parsed.length > 1) {
+      final preferred = parsed.firstWhere(
+        (b) => b.fullPath.endsWith("similar_ayah.json.txt"),
+        orElse: () => parsed.first,
+      );
+      final single = [preferred];
+      await userBox.put(
+        selectedMutashabihatListKey,
+        single.map((e) => e.toMap()).toList(),
+      );
+      return single;
+    }
+    return parsed;
   }
 
   static Future<int?> getRemoteBookSizeBytes(
@@ -371,7 +382,11 @@ class QuranMutashabihatFunction {
       );
 
       await mutashabihatBox.putAll(data.cast<String, dynamic>());
-      await mutashabihatBox.put("meta_data", mutashabihatBook.toMap());
+      final meta = Map<String, dynamic>.from(mutashabihatBook.toMap());
+      if (mutashabihatBook.fullPath.endsWith("similar_ayah.json.txt")) {
+        meta["schema_version"] = similarAyahSchemaVersion;
+      }
+      await mutashabihatBox.put("meta_data", meta);
 
       await setToListAlreadyDownloaded(mutashabihatBook: mutashabihatBook);
       if (reportedTotalBytes != null && reportedTotalBytes! > 0) {
@@ -414,6 +429,83 @@ class QuranMutashabihatFunction {
       await Hive.deleteBoxFromDisk(boxName);
       return false;
     }
+  }
+
+  /// Ensures an already-downloaded `similar_ayah.json.txt` box has schema v2
+  /// (`strict: true` tags merged from `mutashabihat_ul_quran`).
+  /// Returns `true` if schema v2 is available locally (either already present
+  /// or upgraded silently). Swallows network errors so offline use is unaffected.
+  static Future<bool> ensureSimilarAyahStrictSchema(
+    MutashabihatBookModel book,
+  ) async {
+    if (!book.fullPath.endsWith("similar_ayah.json.txt")) return false;
+    final boxName = getMutashabihatBoxName(mutashabihatBook: book);
+    if (!await Hive.boxExists(boxName)) return false;
+
+    final LazyBox box = Hive.isBoxOpen(boxName)
+        ? Hive.lazyBox(boxName)
+        : await Hive.openLazyBox(boxName);
+    try {
+      final rawMeta = await box.get("meta_data", defaultValue: null);
+      if (rawMeta is Map) {
+        final ver = rawMeta["schema_version"];
+        if (ver is int && ver >= similarAyahSchemaVersion) {
+          return true;
+        }
+      }
+      if (box.isEmpty) return false;
+      return await _downloadAndWriteSimilarAyahV2(box, book);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Silently upgrades an already-downloaded `similar_ayah.json.txt` box to
+  /// schema v2 (with `strict: true` tags merged from `mutashabihat_ul_quran`).
+  /// Returns true if upgraded; swallows network errors so offline use is unaffected.
+  static Future<bool> upgradeSimilarAyahSchemaIfNeeded(
+    MutashabihatBookModel book,
+  ) async {
+    if (!book.fullPath.endsWith("similar_ayah.json.txt")) return false;
+    final boxName = getMutashabihatBoxName(mutashabihatBook: book);
+    if (!await Hive.boxExists(boxName)) return false;
+
+    final LazyBox box = Hive.isBoxOpen(boxName)
+        ? Hive.lazyBox(boxName)
+        : await Hive.openLazyBox(boxName);
+    try {
+      final rawMeta = await box.get("meta_data", defaultValue: null);
+      if (rawMeta is Map) {
+        final ver = rawMeta["schema_version"];
+        if (ver is int && ver >= similarAyahSchemaVersion) {
+          return false;
+        }
+      }
+      if (box.isEmpty) return false;
+      return await _downloadAndWriteSimilarAyahV2(box, book);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> _downloadAndWriteSimilarAyahV2(
+    LazyBox box,
+    MutashabihatBookModel book,
+  ) async {
+    final response = await ApisUrls.getResourceWithFallback(book.fullPath);
+    if (ApisUrls.isHtmlResponse(response) || response.data is! String) {
+      return false;
+    }
+    final data = await compute(
+      (message) => jsonDecode(decodeBZip2String(message as String)),
+      response.data,
+    );
+    if (data is! Map || data.isEmpty) return false;
+    await box.putAll(data.cast<String, dynamic>());
+    final meta = Map<String, dynamic>.from(book.toMap())
+      ..["schema_version"] = similarAyahSchemaVersion;
+    await box.put("meta_data", meta);
+    return true;
   }
 
   /// Get mutashabihat data for a specific ayah

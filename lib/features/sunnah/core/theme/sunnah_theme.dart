@@ -4,10 +4,6 @@ import 'package:flutter/material.dart';
 /// Unified Sunnah Theme — directly wired to the repository's Stitch
 /// Warm Paper & Calm Sage design tokens in [AppColors].
 class SunnahTheme {
-  // ═══════════════════════════════════════════
-  // COLORS (unified with AppColors)
-  // ═══════════════════════════════════════════
-
   static const Color bgPrimary = AppColors.lightBackground;
   static const Color bgDark = AppColors.darkBackground;
 
@@ -52,10 +48,6 @@ class SunnahTheme {
   static const Color badgeSunnah = AppColors.lightSecondary;
   static const Color badgeSunnahLight = AppColors.lightSecondaryContainer;
 
-  // ═══════════════════════════════════════════
-  // DIMENSIONS (Editorial 18px / 0.8px hairline)
-  // ═══════════════════════════════════════════
-
   static const double space4 = 4.0;
   static const double space8 = 8.0;
   static const double space12 = 12.0;
@@ -85,10 +77,6 @@ class SunnahTheme {
   static const int durationNormal = 260;
   static const int durationSlow = 360;
   static const int durationStagger = 40;
-
-  // ═══════════════════════════════════════════
-  // MODE-AWARE HELPERS
-  // ═══════════════════════════════════════════
 
   static Color getPrimaryColor(bool isDark) =>
       isDark ? AppColors.darkPrimary : AppColors.lightPrimary;

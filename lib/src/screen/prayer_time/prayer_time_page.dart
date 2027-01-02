@@ -1,6 +1,7 @@
 import "package:al_furkan/src/screen/location_handler/cubit/location_data_qibla_data_cubit.dart";
 import "package:al_furkan/src/screen/location_handler/location_aquire.dart";
 import "package:al_furkan/src/screen/location_handler/model/location_data_qibla_data_state.dart";
+import "package:al_furkan/src/screen/location_handler/widgets/location_waiting_view.dart";
 import "package:al_furkan/src/screen/prayer_time/time_list_of_prayers.dart";
 import "package:al_furkan/src/screen/mushaf/widgets/wahy_side_drawer.dart";
 import "package:al_furkan/src/screen/prayer_time/prayer_settings_screen.dart";
@@ -59,9 +60,6 @@ class _PrayerTimePageState extends State<PrayerTimePage> {
           : WahySideDrawer(
               primary: cs.primary,
               onOpenIndex: () {},
-              onOpenBookmarks: () {},
-              onOpenStarred: () {},
-              onOpenNotes: () {},
               onJumpToAyah: (_) {},
             ),
       appBar: AppBar(
@@ -100,16 +98,24 @@ class _PrayerTimePageState extends State<PrayerTimePage> {
         LocationQiblaPrayerDataState
       >(
         builder: (context, state) {
-          if (state.latLon == null) {
-            return const LocationAcquire();
-          } else {
-            return TimeListOfPrayers(
-              bottomNavInset: widget.bottomNavInset,
-              isActiveTab: widget.isActiveTab,
-              settingsRevision: _settingsRevision,
-              onOpenSettings: _openPrayerSettings,
+          final zh = UiL10n.zhEnabled;
+          if (state.isGettingLocation && state.latLon == null) {
+            return LocationWaitingView(
+              title: zh ? "正在获取当前位置..." : "جاري تحديد موقعك...",
+              subtitle: zh
+                  ? "定位完成后将自动计算礼拜时间与附近清真寺"
+                  : "سيتم حساب مواقيت الصلاة والمساجد القريبة تلقائياً بعد اكتمال تحديد الموقع",
             );
           }
+          if (state.latLon == null) {
+            return const LocationAcquire();
+          }
+          return TimeListOfPrayers(
+            bottomNavInset: widget.bottomNavInset,
+            isActiveTab: widget.isActiveTab,
+            settingsRevision: _settingsRevision,
+            onOpenSettings: _openPrayerSettings,
+          );
         },
       ),
     );

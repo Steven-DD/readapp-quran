@@ -4,10 +4,17 @@ import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:geocoding/geocoding.dart";
 
-AddressClass? address;
+final Map<String, String> _cachedLocationNames = <String, String>{};
 
-Future<String> locationName(BuildContext context, LatLon latLon) async {
-  if (address == null) {
+Future<String?> locationName(BuildContext context, LatLon latLon) async {
+  final cacheKey =
+      "${latLon.latitude.toStringAsFixed(3)},${latLon.longitude.toStringAsFixed(3)}";
+  final cached = _cachedLocationNames[cacheKey];
+  if (cached != null && cached.isNotEmpty) {
+    return cached;
+  }
+
+  try {
     final countryCode = context.read<LanguageCubit>().state.locale.countryCode;
     await setLocaleIdentifier(countryCode ?? "US");
 
@@ -15,58 +22,23 @@ Future<String> locationName(BuildContext context, LatLon latLon) async {
       latLon.latitude,
       latLon.longitude,
     );
+    if (placeMarks.isEmpty) return null;
 
-    address = AddressClass();
-    for (final placeMark in placeMarks) {
-      address!.name = placeMark.name;
-      address!.subThoroughfare = placeMark.subThoroughfare;
-      address!.thoroughfare = placeMark.thoroughfare;
-      address!.subLocality = placeMark.subLocality;
-      address!.locality = placeMark.locality;
-      address!.subAdministrativeArea = placeMark.subAdministrativeArea;
-      address!.administrativeArea = placeMark.administrativeArea;
-      address!.postalCode = placeMark.postalCode;
-      address!.country = placeMark.country;
-      address!.isoCountryCode = placeMark.isoCountryCode;
+    final placeMark = placeMarks.last;
+    final resolved = [
+      placeMark.subLocality,
+      placeMark.locality,
+      placeMark.subAdministrativeArea,
+      placeMark.administrativeArea,
+      placeMark.country,
+    ].where((e) => e != null && e.trim().isNotEmpty).toSet().join(", ");
+
+    if (resolved.isNotEmpty) {
+      _cachedLocationNames[cacheKey] = resolved;
+      return resolved;
     }
+    return null;
+  } catch (_) {
+    return null;
   }
-
-  return [
-    address!.name,
-    address!.subThoroughfare,
-    address!.thoroughfare,
-    address!.subLocality,
-    address!.locality,
-    address!.subAdministrativeArea,
-    address!.administrativeArea,
-    address!.postalCode,
-    address!.country,
-    address!.isoCountryCode,
-  ].where((e) => e != null && e.isNotEmpty).toSet().join(", ");
-}
-
-class AddressClass {
-  String? name;
-  String? subThoroughfare;
-  String? thoroughfare;
-  String? subLocality;
-  String? locality;
-  String? subAdministrativeArea;
-  String? administrativeArea;
-  String? postalCode;
-  String? country;
-  String? isoCountryCode;
-
-  AddressClass({
-    this.name,
-    this.subThoroughfare,
-    this.thoroughfare,
-    this.subLocality,
-    this.locality,
-    this.subAdministrativeArea,
-    this.administrativeArea,
-    this.postalCode,
-    this.country,
-    this.isoCountryCode,
-  });
 }

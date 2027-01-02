@@ -2,10 +2,6 @@ import "dart:async";
 
 import "package:flutter_bloc/flutter_bloc.dart";
 
-// ═══════════════════════════════════════════════════════════════════
-//  IDRISIUM Sleep Timer — مؤقت النوم للتلاوة
-// ═══════════════════════════════════════════════════════════════════
-
 enum SleepTimerMode {
   /// No timer active
   off,

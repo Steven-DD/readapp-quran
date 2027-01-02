@@ -5,8 +5,6 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 
 part 'quran_settings_state.dart';
 
-enum QuranSettingsPreset { minimal, balanced, immersive }
-
 class QuranSettingsCubit extends Cubit<QuranSettingsState> {
   static const String _boxName = 'quran_settings';
   static const String _kFontSize = 'font_size';

@@ -1,36 +1,26 @@
-import "package:al_furkan/src/core/unified_quran_settings/quran_settings_bottom_sheet.dart";
+import "package:al_furkan/src/core/update/app_update_service.dart";
 import "package:al_furkan/src/screen/about/about_the_app.dart";
-import "package:al_furkan/src/screen/custom_playlist/custom_playlist_screen.dart";
-import "package:al_furkan/src/screen/mushaf/index/aya_index_page.dart";
 import "package:al_furkan/src/screen/offline_player/offline_player_screen.dart";
-import "package:al_furkan/src/screen/prayer_time/prayer_settings_screen.dart";
 import "package:al_furkan/src/screen/qibla/qibla_direction.dart";
 import "package:al_furkan/src/screen/quran_resources/quran_resources_view.dart";
 import "package:al_furkan/src/screen/reading_stats/reading_stats_screen.dart";
 import "package:al_furkan/src/screen/settings/app_language_settings.dart";
-import "package:al_furkan/src/screen/settings/notification_settings_page_enhanced.dart";
 import "package:al_furkan/src/screen/settings/settings_page.dart";
 import "package:al_furkan/src/screen/settings/widgets/home_widget_studio_screen.dart";
-import "package:al_furkan/src/screen/smart_khatma/smart_khatma_page.dart";
 import "package:al_furkan/src/theme/app_colors.dart";
 import "package:al_furkan/src/utils/ui_l10n.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 
-/// Grouped, decluttered Settings hub (Tab 4).
-/// Organizes the 13 settings & utility entries into 4 clean editorial card
-/// sections (`我的功修` / `外观与经书` / `礼拜与提醒` / `资源与通用`).
-/// Sunnah prayer guidance now lives under Tab 3 (`学习 → 圣行`).
+/// Grouped, streamlined Settings hub (Tab 4).
+/// Organizes 8 essential entries into 3 balanced editorial card sections:
+/// `阅读与外观` (3) / `工具与资源` (3) / `通用` (2).
 class SettingsHubScreen extends StatelessWidget {
-  final VoidCallback? onOpenBookmarks;
-  final void Function(int page, String ayahKey)? onJumpToLocation;
   final bool embeddedInShell;
   final double bottomNavInset;
 
   const SettingsHubScreen({
     super.key,
-    this.onOpenBookmarks,
-    this.onJumpToLocation,
     this.embeddedInShell = true,
     this.bottomNavInset = 0,
   });
@@ -55,39 +45,25 @@ class SettingsHubScreen extends StatelessWidget {
         : Colors.black.withValues(alpha: 0.24);
     final zh = UiL10n.zhEnabled;
 
-    final groups = <_HubGroup>[
+    return ListenableBuilder(
+      listenable: AppUpdateService.instance,
+      builder: (context, _) {
+        final hasUpdateBadge = AppUpdateService.instance.state.hasBadge;
+        final groups = <_HubGroup>[
       _HubGroup(
-        title: zh ? "我的功修" : "عبادتي",
+        title: zh ? "阅读与外观" : "القراءة والمظهر",
         entries: [
           _HubEntry(
-            icon: Icons.bookmarks_outlined,
-            title: zh ? "书签与笔记" : UiL10n.t(context, "الفهرس والانتقال"),
-            subtitle: zh ? "已收藏的经文与心得" : "العلامات والملاحظات",
-            onTap: () {
-              HapticFeedback.selectionClick();
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AyaIndexPage(
-                    initialTabIndex: 2,
-                    isEmbedded: false,
-                    onOpenLocation: onJumpToLocation == null
-                        ? null
-                        : (page, ayahKey) {
-                            Navigator.of(context, rootNavigator: true)
-                                .popUntil((route) => route.isFirst);
-                            onJumpToLocation!(page, ayahKey);
-                          },
-                  ),
-                ),
-              );
-            },
+            icon: Icons.auto_stories_outlined,
+            title: zh ? "经书与外观设置" : "المظهر والمصحف",
+            subtitle: zh ? "主题、纸色、字号、字体、排版与护眼" : "الخط والخلفية وأوضاع القراءة",
+            onTap: () => _push(context, const SettingsPage()),
           ),
           _HubEntry(
-            icon: Icons.auto_awesome_outlined,
-            title: zh ? "通读计划" : UiL10n.t(context, "مساحة الختمة"),
-            subtitle: zh ? "每日阅读进度管理" : "متابعة الختمة اليومية",
-            onTap: () => _push(context, const SmartKhatmaPage()),
+            icon: Icons.widgets_outlined,
+            title: zh ? "桌面小组件工坊" : UiL10n.t(context, "ويدجت آية اليوم"),
+            subtitle: zh ? "三类组件独立配色与排版" : "تخصيص الشكل والتحديث",
+            onTap: () => _push(context, const HomeWidgetStudioScreen()),
           ),
           _HubEntry(
             icon: Icons.bar_chart_rounded,
@@ -98,57 +74,14 @@ class SettingsHubScreen extends StatelessWidget {
         ],
       ),
       _HubGroup(
-        title: zh ? "外观与经书" : "المظهر والمصحف",
-        entries: [
-          _HubEntry(
-            icon: Icons.text_fields_rounded,
-            title: zh ? "经书与字体设置" : UiL10n.t(context, "إعدادات المصحف"),
-            subtitle: zh ? "经书背景、字号、高亮与显示方式" : "الخط والترجمة والعرض",
-            onTap: () {
-              HapticFeedback.selectionClick();
-              QuranSettingsBottomSheet.show(context);
-            },
-          ),
-          _HubEntry(
-            icon: Icons.palette_outlined,
-            title: zh ? "外观与阅读偏好" : UiL10n.t(context, "المظهر العام"),
-            subtitle: zh ? "主题模式、自动滚动与护眼" : "فاتح / داكن / تلقائي",
-            onTap: () => _push(context, const SettingsPage()),
-          ),
-          _HubEntry(
-            icon: Icons.widgets_outlined,
-            title: zh ? "桌面小组件工坊" : UiL10n.t(context, "ويدجت آية اليوم"),
-            subtitle: zh ? "三类组件独立配色与排版" : "تخصيص الشكل والتحديث",
-            onTap: () => _push(context, const HomeWidgetStudioScreen()),
-          ),
-        ],
-      ),
-      _HubGroup(
-        title: zh ? "礼拜与提醒" : "الصلاة والتنبيهات",
+        title: zh ? "工具与资源" : "الأدوات والموارد",
         entries: [
           _HubEntry(
             icon: Icons.explore_outlined,
             title: zh ? "朝向指南针" : UiL10n.t(context, "اتجاه القبلة"),
-            subtitle: zh ? "麦加天房方位校准" : "البوصلة الذكية",
-            onTap: () => _push(context, QiblaDirection()),
+            subtitle: zh ? "麦加天房方位校准与算法说明" : "البوصلة الذكية",
+            onTap: () => _push(context, const QiblaDirection()),
           ),
-          _HubEntry(
-            icon: Icons.schedule_rounded,
-            title: zh ? "礼拜计算与提醒" : "تنبيهات وحساب الصلاة",
-            subtitle: zh ? "教法学派、算法、微调与提醒" : "المذهب وطريقة الحساب والتنبيه",
-            onTap: () => _push(context, const PrayerSettingsScreen()),
-          ),
-          _HubEntry(
-            icon: Icons.notifications_none_rounded,
-            title: zh ? "日常提醒与通知" : UiL10n.t(context, "الإشعارات"),
-            subtitle: zh ? "通读计划、每日经文与早晚赞词" : "الختمة وآية اليوم والأذكار",
-            onTap: () => _push(context, const NotificationSettingsPageEnhanced()),
-          ),
-        ],
-      ),
-      _HubGroup(
-        title: zh ? "资源与通用" : "الموارد وعام",
-        entries: [
           _HubEntry(
             icon: Icons.library_books_outlined,
             title: zh ? "古兰经资源库" : UiL10n.t(context, "المكتبة"),
@@ -160,13 +93,12 @@ class SettingsHubScreen extends StatelessWidget {
             title: zh ? "离线诵读下载" : UiL10n.t(context, "المشغّل الأوفلاين"),
             subtitle: zh ? "诵读者音频缓存" : "تحميل التلاوات",
             onTap: () => _push(context, const OfflinePlayerScreen()),
-            trailingAction: IconButton(
-              tooltip: zh ? "自建播放列表" : UiL10n.t(context, "قوائم التشغيل"),
-              visualDensity: VisualDensity.compact,
-              onPressed: () => _push(context, const CustomPlaylistScreen()),
-              icon: Icon(Icons.queue_music_rounded, size: 20, color: accent),
-            ),
           ),
+        ],
+      ),
+      _HubGroup(
+        title: zh ? "通用" : "عام",
+        entries: [
           _HubEntry(
             icon: Icons.language_rounded,
             title: zh ? "语言" : UiL10n.t(context, "اللغة"),
@@ -177,13 +109,14 @@ class SettingsHubScreen extends StatelessWidget {
             icon: Icons.info_outline_rounded,
             title: zh ? "关于古兰经诵读" : UiL10n.t(context, "حول التطبيق"),
             subtitle: zh ? "免费无广告 · 开源阅读" : "مجاني بدون إعلانات",
+            badgeText: hasUpdateBadge ? (zh ? "新版本" : "جديد") : null,
             onTap: () => _push(context, const AboutAppPage()),
           ),
         ],
       ),
     ];
 
-    return Scaffold(
+        return Scaffold(
       backgroundColor: bg,
       body: SafeArea(
         bottom: false,
@@ -258,6 +191,8 @@ class SettingsHubScreen extends StatelessWidget {
         ),
       ),
     );
+      },
+    );
   }
 
   Widget _buildRow({
@@ -307,7 +242,39 @@ class SettingsHubScreen extends StatelessWidget {
                 ],
               ),
             ),
-            ?item.trailingAction,
+            if (item.badgeText != null) ...[
+              Container(
+                margin: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFE53935),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      item.badgeText!,
+                      style: TextStyle(
+                        fontFamily: "NotoSans",
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: accent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             Icon(
               Icons.chevron_right_rounded,
               size: 20,
@@ -331,14 +298,14 @@ class _HubEntry {
   final IconData icon;
   final String title;
   final String subtitle;
+  final String? badgeText;
   final VoidCallback onTap;
-  final Widget? trailingAction;
 
   const _HubEntry({
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.badgeText,
     required this.onTap,
-    this.trailingAction,
   });
 }

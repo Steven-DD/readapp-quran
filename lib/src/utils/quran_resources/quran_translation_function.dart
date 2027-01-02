@@ -202,14 +202,9 @@ class QuranTranslationFunction {
   static Future<void> setTranslationSelection(TranslationBookModel book) async {
     clearTranslationCache();
     final userBox = Hive.box("user");
-    final List<TranslationBookModel> selectedTranslationList =
-        (await getTranslationSelections()) ?? [];
-    if (!selectedTranslationList.any((b) => b.fullPath == book.fullPath)) {
-      selectedTranslationList.add(book);
-    }
     await userBox.put(
       selectedTranslationListKey,
-      _dedupeBooks(selectedTranslationList).map((e) => e.toMap()).toList(),
+      [book.toMap()],
     );
     await init();
   }
@@ -235,9 +230,10 @@ class QuranTranslationFunction {
     clearTranslationCache();
     final userBox = Hive.box("user");
     final deduped = _dedupeBooks(books);
+    final single = deduped.isEmpty ? const <TranslationBookModel>[] : [deduped.first];
     await userBox.put(
       selectedTranslationListKey,
-      deduped.map((e) => e.toMap()).toList(),
+      single.map((e) => e.toMap()).toList(),
     );
     await init();
   }
@@ -257,7 +253,17 @@ class QuranTranslationFunction {
     final bookListModel = booksList
         ?.map((e) => TranslationBookModel.fromMap(Map<String, dynamic>.from(e)))
         .toList();
-    return bookListModel == null ? null : _dedupeBooks(bookListModel);
+    if (bookListModel == null) return null;
+    final deduped = _dedupeBooks(bookListModel);
+    if (deduped.length > 1) {
+      final single = [deduped.first];
+      await userBox.put(
+        selectedTranslationListKey,
+        single.map((e) => e.toMap()).toList(),
+      );
+      return single;
+    }
+    return deduped;
   }
 
   static String getTranslationBoxName({
@@ -515,7 +521,6 @@ class QuranTranslationFunction {
           log(key);
           await box.put(key, data[key]);
         }
-        // await box.close(); // Close after writing
         log(
           "Surah info for ${locale.languageCode} downloaded successfully.",
           name: "downloadSurahInfo",

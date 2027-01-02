@@ -1,5 +1,3 @@
-import "dart:developer";
-
 import "package:al_furkan/src/resources/quran_resources/meaning_of_surah.dart";
 import "package:al_furkan/src/screen/quran_script_view/quran_script_view.dart";
 import "package:al_furkan/src/screen/surah_list_view/model/surah_info_model.dart";
@@ -29,17 +27,11 @@ class SurahInfoView extends StatelessWidget {
         child: Html(
           data: html,
           onLinkTap: (url, attributes, element) {
-            log(url.toString());
             try {
               final effectiveUrl = url ?? "";
               final int countOfSlash = effectiveUrl.characters.count(
                 (element) => element == "/",
               );
-              final int countOfDash = effectiveUrl.characters.count(
-                (element) => element == "-",
-              );
-              log(countOfSlash.toString());
-              log(countOfDash.toString());
               if (countOfSlash == 1) {
                 final int? surahNumber = int.tryParse(effectiveUrl.split("/").last);
                 if (surahNumber != null) {
@@ -70,9 +62,7 @@ class SurahInfoView extends StatelessWidget {
                   ),
                 );
               }
-            } catch (e) {
-              log(e.toString());
-            }
+            } catch (_) {}
           },
         ),
       ),

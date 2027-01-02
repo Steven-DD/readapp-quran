@@ -49,8 +49,6 @@ class DefaultOfflineResources {
     // Unpack bundled offline word-info datasets (eerab / tasreef / qeraat).
     unawaited(WordInfoRepository.ensureAllBundledInstalled());
 
-    // I'rab data installation removed as it is optional and user will download it later.
-
     final bool alreadyInstalled =
         userBox.get(_installFlagKey, defaultValue: false) == true;
     if (alreadyInstalled) {

@@ -1,5 +1,6 @@
 import "dart:async";
 
+import "package:al_furkan/src/screen/setup/cubit/resources_progress_cubit_state.dart";
 import "package:al_furkan/src/theme/app_colors.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
 import "package:al_furkan/src/theme/controller/theme_state.dart" as theme;
@@ -10,6 +11,51 @@ import "package:flutter_animate/flutter_animate.dart";
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
 enum ResourceActivationBehavior { multi, single, none }
+
+bool isResourceBusy(ResourcesProgressCubitState state, String resourceId) {
+  if (state.onProcess != true) return false;
+  return state.progressMap.containsKey(resourceId);
+}
+
+double resourceBusyProgress(
+  ResourcesProgressCubitState state,
+  String resourceId,
+) {
+  if (!isResourceBusy(state, resourceId)) return 0;
+  return (state.progressMap[resourceId] ?? 0.0).clamp(0.0, 1.0);
+}
+
+Future<bool> confirmDeleteResourceDialog(
+  BuildContext context, {
+  required String title,
+  required String content,
+  ShapeBorder? shape,
+  Color? backgroundColor,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: shape,
+      backgroundColor: backgroundColor,
+      title: Text(title, textAlign: TextAlign.start),
+      content: Text(content, textAlign: TextAlign.start),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(UiL10n.t(ctx, "إلغاء")),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(
+            UiL10n.t(ctx, "حذف"),
+            style: const TextStyle(color: Colors.red),
+          ),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
+}
 
 class ManagedResourceItem {
   final String id;
@@ -109,10 +155,7 @@ class _ManagedResourcesCatalogState extends State<ManagedResourcesCatalog> {
     for (final item in _sortedItems) {
       grouped.putIfAbsent(item.group, () => <ManagedResourceItem>[]).add(item);
     }
-    // Groups surface by usefulness for the current user: the group holding
-    // the active book first, then groups with downloaded content, then the
-    // rest alphabetically. (The old hard-coded Arabic/English pinning buried
-    // the bundled Chinese resources.)
+    // Order groups by relevance: active first, then downloaded, then alphabetical.
     int groupRank(String g) {
       final list = grouped[g]!;
       if (list.any((i) => i.isActive)) return 0;

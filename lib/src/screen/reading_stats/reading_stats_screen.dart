@@ -7,10 +7,6 @@ import "package:gap/gap.dart";
 import "package:flutter_animate/flutter_animate.dart";
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
-// ═══════════════════════════════════════════════════════════════════
-//  IDRISIUM Reading Stats Screen — إحصائيات القراءة
-// ═══════════════════════════════════════════════════════════════════
-
 class ReadingStatsScreen extends StatelessWidget {
   const ReadingStatsScreen({super.key});
 
@@ -38,7 +34,6 @@ class ReadingStatsScreen extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                // ─── Streak Card ───
                 _statCard(
                   surface: surface,
                   isDark: isDark,
@@ -85,7 +80,6 @@ class ReadingStatsScreen extends StatelessWidget {
 
                 const Gap(16),
 
-                // ─── Today Stats ───
                 Text(UiL10n.t(context, "اليوم"), style: TextStyle(color: sub, fontWeight: FontWeight.w700, fontSize: 16)),
                 const Gap(10),
                 Row(
@@ -127,7 +121,6 @@ class ReadingStatsScreen extends StatelessWidget {
 
                 const Gap(16),
 
-                // ─── All Time Stats ───
                 Text(UiL10n.t(context, "الإجمالي"), style: TextStyle(color: sub, fontWeight: FontWeight.w700, fontSize: 16)),
                 const Gap(10),
                 Row(
@@ -158,7 +151,6 @@ class ReadingStatsScreen extends StatelessWidget {
 
                 const Gap(24),
 
-                // ─── Khatma Completion ───
                 Text(UiL10n.t(context, "إنجاز الختمة"), style: TextStyle(color: sub, fontWeight: FontWeight.w700, fontSize: 16)),
                 const Gap(10),
                 _statCard(
@@ -226,7 +218,6 @@ class ReadingStatsScreen extends StatelessWidget {
 
                 const Gap(24),
 
-                // ─── Daily Goal ───
                 Text(UiL10n.t(context, "الورد اليومي"), style: TextStyle(color: sub, fontWeight: FontWeight.w700, fontSize: 16)),
                 const Gap(10),
                 _statCard(

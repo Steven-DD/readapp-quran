@@ -3,10 +3,6 @@ import "package:al_furkan/src/core/audio/services/offline_audio_service.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 
-// ═══════════════════════════════════════════════════════════════════
-//  IDRISIUM Offline Download Cubit — State Management
-// ═══════════════════════════════════════════════════════════════════
-
 class OfflineDownloadState {
   final List<DownloadedSurahInfo> downloadedSurahs;
   final int totalSizeBytes;

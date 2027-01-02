@@ -20,7 +20,6 @@ class _TafsirResourcesViewState extends State<TafsirResourcesView> {
   List<TafsirBookModel> _allBooks = [];
   List<TafsirBookModel> _selectedBooks = [];
   List<TafsirBookModel> _downloadedBooks = [];
-  List<String> _downloadedOrderIds = const [];
 
   @override
   void initState() {
@@ -31,7 +30,6 @@ class _TafsirResourcesViewState extends State<TafsirResourcesView> {
   Future<void> _loadData() async {
     final selected = await QuranTafsirFunction.getTafsirSelections() ?? [];
     final downloaded = QuranTafsirFunction.getDownloadedTafsirBooks();
-    final orderIds = QuranTafsirFunction.getDownloadedTafsirOrderIds();
 
     final allBooks = <TafsirBookModel>[];
     tafsirInformationWithScore.forEach((_, books) {
@@ -50,15 +48,7 @@ class _TafsirResourcesViewState extends State<TafsirResourcesView> {
       _allBooks = allBooks;
       _selectedBooks = selected;
       _downloadedBooks = downloaded;
-      _downloadedOrderIds = orderIds;
     });
-  }
-
-  Future<void> _saveDownloadedOrder(List<ManagedResourceItem> ordered) async {
-    await QuranTafsirFunction.setDownloadedTafsirOrderIds(
-      ordered.map((e) => e.id).toList(),
-    );
-    await _loadData();
   }
 
   bool _isSelected(TafsirBookModel book) {
@@ -69,70 +59,43 @@ class _TafsirResourcesViewState extends State<TafsirResourcesView> {
     return _downloadedBooks.any((item) => item.fullPath == book.fullPath);
   }
 
-  bool _isBookBusy(ResourcesProgressCubitState state, TafsirBookModel book) {
-    if (state.onProcess != true) return false;
-    return state.progressMap.containsKey(book.fullPath);
-  }
-
   Future<void> _toggleSelection(TafsirBookModel book, bool selected) async {
-    if (selected) {
-      await QuranTafsirFunction.setTafsirSelection(book);
-    } else {
-      await QuranTafsirFunction.removeTafsirSelection(book);
-    }
-    await _loadData();
-  }
-
-
-  Future<void> _downloadBook(TafsirBookModel book) async {
-    await QuranTafsirFunction.downloadResources(
-      context: context,
-      tafsirBook: book,
-    );
+    if (!selected) return;
     await QuranTafsirFunction.setTafsirSelection(book);
     await _loadData();
   }
 
-  Future<void> _deleteBook(TafsirBookModel book) async {
-    final confirmed = await showDialog<bool>(
+  Future<void> _downloadBook(TafsirBookModel book) async {
+    final ok = await QuranTafsirFunction.downloadResources(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(UiL10n.t(context, "حذف التفسير"), textAlign: TextAlign.start),
-        content: Text(
-          UiL10n.fmt(
-            ctx,
-            "سيتم حذف تفسير {name} من الجهاز.",
-            {"name": book.name},
-          ),
-          textAlign: TextAlign.start,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(UiL10n.t(context, "إلغاء")),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(UiL10n.t(context, "حذف"), style: TextStyle(color: Colors.red)),
-          ),
-        ],
+      tafsirBook: book,
+    );
+    if (ok) {
+      await QuranTafsirFunction.setTafsirSelection(book);
+    }
+    await _loadData();
+  }
+
+  Future<void> _deleteBook(TafsirBookModel book) async {
+    final confirmed = await confirmDeleteResourceDialog(
+      context,
+      title: UiL10n.t(context, "حذف التفسير"),
+      content: UiL10n.fmt(
+        context,
+        "سيتم حذف تفسير {name} من الجهاز.",
+        {"name": book.name},
       ),
     );
 
-    if (confirmed != true) return;
+    if (!confirmed) return;
     await QuranTafsirFunction.removeFromListAlreadyDownloaded(book);
     await _loadData();
   }
 
-
   List<ManagedResourceItem> _buildItems(ResourcesProgressCubitState state) {
-    final orderMap = <String, int>{
-      for (int i = 0; i < _downloadedOrderIds.length; i++)
-        _downloadedOrderIds[i]: i,
-    };
     return _allBooks.map((book) {
       final downloaded = _isDownloaded(book);
-      final busy = _isBookBusy(state, book);
+      final busy = isResourceBusy(state, book.fullPath);
       return ManagedResourceItem(
         id: book.fullPath,
         title: book.name,
@@ -142,8 +105,7 @@ class _TafsirResourcesViewState extends State<TafsirResourcesView> {
         isDownloaded: downloaded,
         isActive: _isSelected(book),
         isBusy: busy,
-        progress: busy ? (state.progressMap[book.fullPath] ?? 0.0).clamp(0.0, 1.0) : 0,
-        orderIndex: downloaded ? orderMap[book.fullPath] : null,
+        progress: resourceBusyProgress(state, book.fullPath),
         sizeBytes: downloaded
             ? QuranTafsirFunction.getDownloadedTafsirSizeBytes(book.fullPath)
             : null,
@@ -167,13 +129,13 @@ class _TafsirResourcesViewState extends State<TafsirResourcesView> {
       builder: (context, state) {
         return ManagedResourcesCatalog(
           title: UiL10n.t(context, "إدارة التفاسير"),
-          description:
-              UiL10n.t(context, "فعّل أكثر من تفسير للمقارنة السريعة."),
+          description: UiL10n.zhEnabled
+              ? "每次启用一本经注，点击已下载项即可切换。"
+              : "اختر تفسيراً واحداً مفعّلاً في كل مرة.",
           emptyMessage: UiL10n.t(context, "لا توجد تفاسير."),
-          activationBehavior: ResourceActivationBehavior.multi,
+          activationBehavior: ResourceActivationBehavior.single,
           items: _buildItems(state),
           onRefresh: _loadData,
-          onReorderDownloaded: _saveDownloadedOrder,
         );
       },
     );

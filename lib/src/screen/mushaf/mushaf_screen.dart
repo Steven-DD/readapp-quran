@@ -4,7 +4,6 @@ import "dart:ui";
 import "package:al_furkan/src/screen/mushaf/widgets/wahy_mushaf_top_header.dart";
 import "package:al_furkan/src/screen/mushaf/widgets/wahy_side_drawer.dart";
 import 'package:al_furkan/src/screen/mushaf/widgets/mushaf_layout_widgets.dart';
-import "package:al_furkan/src/screen/mushaf/wahy_library_store.dart";
 import 'widgets/library_sheet.dart';
 import "package:al_furkan/src/screen/mushaf/widgets/listen_range_sheet.dart";
 
@@ -39,8 +38,6 @@ import "package:al_furkan/src/widget/quran_script_words/cubit/word_playing_state
 import "package:al_furkan/src/core/unified_quran_settings/quran_settings_bottom_sheet.dart";
 import "package:al_furkan/src/core/unified_quran_settings/cubit/quran_settings_cubit.dart";
 import "package:al_furkan/src/screen/mushaf/index/aya_index_page.dart";
-// Removed audio_page.dart import
-import "package:al_furkan/src/widget/add_collection_popup/add_note_popup.dart";
 import "package:al_furkan/src/screen/mushaf/widgets/khatma_sheet.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
@@ -71,7 +68,6 @@ class MushafScreen extends StatelessWidget {
   final ValueChanged<bool>? onChromeVisibilityChanged;
   final double bottomNavInset;
   final ValueNotifier<MushafJumpTarget?>? jumpRequest;
-  final ValueNotifier<int>? openBookmarksSignal;
 
   const MushafScreen({
     super.key,
@@ -79,7 +75,6 @@ class MushafScreen extends StatelessWidget {
     this.onChromeVisibilityChanged,
     this.bottomNavInset = 0.0,
     this.jumpRequest,
-    this.openBookmarksSignal,
   });
 
   @override
@@ -89,7 +84,6 @@ class MushafScreen extends StatelessWidget {
       onChromeVisibilityChanged: onChromeVisibilityChanged,
       bottomNavInset: bottomNavInset,
       jumpRequest: jumpRequest,
-      openBookmarksSignal: openBookmarksSignal,
     );
   }
 }
@@ -99,14 +93,12 @@ class _MushafRoot extends StatefulWidget {
   final ValueChanged<bool>? onChromeVisibilityChanged;
   final double bottomNavInset;
   final ValueNotifier<MushafJumpTarget?>? jumpRequest;
-  final ValueNotifier<int>? openBookmarksSignal;
 
   const _MushafRoot({
     required this.embeddedInShell,
     this.onChromeVisibilityChanged,
     this.bottomNavInset = 0.0,
     this.jumpRequest,
-    this.openBookmarksSignal,
   });
 
   @override
@@ -122,7 +114,6 @@ class _MushafRootState extends State<_MushafRoot> {
   final GlobalKey<ContinuousScrollMushafState> _continuousScrollKey =
       GlobalKey<ContinuousScrollMushafState>();
   Timer? _highlightClearTimer;
-  // ignore: prefer_final_fields
   bool _isMushafMode = true;
   bool _showHeader = true;
 
@@ -174,7 +165,6 @@ class _MushafRootState extends State<_MushafRoot> {
     // Save page on scroll
     _mushafPageController.addListener(_onPageChanged);
     widget.jumpRequest?.addListener(_onExternalJumpRequest);
-    widget.openBookmarksSignal?.addListener(_onExternalBookmarksSignal);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -205,7 +195,6 @@ class _MushafRootState extends State<_MushafRoot> {
     } catch (_) {}
     _highlightClearTimer?.cancel();
     widget.jumpRequest?.removeListener(_onExternalJumpRequest);
-    widget.openBookmarksSignal?.removeListener(_onExternalBookmarksSignal);
     _mushafPageController.removeListener(_onPageChanged);
     _mushafPageController.dispose();
     super.dispose();
@@ -229,11 +218,6 @@ class _MushafRootState extends State<_MushafRoot> {
         flashHighlight: true,
       );
     });
-  }
-
-  void _onExternalBookmarksSignal() {
-    if (!mounted) return;
-    _openIndexOverlay(_bg(context), initialTabIndex: 2);
   }
 
   void _toggleHeaderChrome() {
@@ -307,8 +291,11 @@ class _MushafRootState extends State<_MushafRoot> {
     }
   }
 
-  void _openIndexOverlay(Color backgroundColor, {int initialTabIndex = 4}) {
+  void _openIndexOverlay(Color backgroundColor) {
     final isRtl = UiL10n.rtl(context) == TextDirection.rtl;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final panelBg =
+        isDark ? AppColors.darkBackground : AppColors.lightBackground;
     showGeneralDialog(
       context: context,
       barrierDismissible: true,
@@ -319,36 +306,37 @@ class _MushafRootState extends State<_MushafRoot> {
         alignment: isRtl ? Alignment.centerRight : Alignment.centerLeft,
         child: SizedBox(
           width: 340,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
+          child: ClipRRect(
+            borderRadius: const BorderRadiusDirectional.horizontal(
+              end: Radius.circular(20),
             ),
-            padding: EdgeInsets.zero,
-            child: AyaIndexPage(
-              initialTabIndex: initialTabIndex,
-              isEmbedded: true,
-              onOpenLocation: (page, ayahKey) {
-                Navigator.of(
-                  context,
-                  rootNavigator: true,
-                ).popUntil((route) => route.isFirst);
-                context.read<AyahKeyCubit>().changeLastScrolledPage(page);
-                final isAudioPlaying =
-                    context
-                        .read<AudioAyahHighlightCubit>()
-                        .state
-                        .activeAyahKey !=
-                    null;
-                if (!isAudioPlaying) {
-                  context.read<AyahKeyCubit>().changeCurrentAyahKey(ayahKey);
-                  context.read<AyahToHighlight>().changeAyah(ayahKey);
-                }
-                _navigateToMushafLocation(
-                  page: page,
-                  ayahKey: ayahKey,
-                  flashHighlight: !isAudioPlaying,
-                );
-              },
+            child: ColoredBox(
+              color: panelBg,
+              child: AyaIndexPage(
+                isEmbedded: true,
+                onOpenLocation: (page, ayahKey) {
+                  Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).popUntil((route) => route.isFirst);
+                  context.read<AyahKeyCubit>().changeLastScrolledPage(page);
+                  final isAudioPlaying =
+                      context
+                          .read<AudioAyahHighlightCubit>()
+                          .state
+                          .activeAyahKey !=
+                      null;
+                  if (!isAudioPlaying) {
+                    context.read<AyahKeyCubit>().changeCurrentAyahKey(ayahKey);
+                    context.read<AyahToHighlight>().changeAyah(ayahKey);
+                  }
+                  _navigateToMushafLocation(
+                    page: page,
+                    ayahKey: ayahKey,
+                    flashHighlight: !isAudioPlaying,
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -430,15 +418,11 @@ class _MushafRootState extends State<_MushafRoot> {
           : WahySideDrawer(
               primary: themeState.primary,
               onOpenIndex: () => _openIndexOverlay(bgColor),
-              onOpenBookmarks: () =>
-                  _openIndexOverlay(bgColor, initialTabIndex: 2),
-              onOpenStarred: () =>
-                  _openIndexOverlay(bgColor, initialTabIndex: 1),
-              onOpenNotes: () => _openIndexOverlay(bgColor, initialTabIndex: 0),
               onJumpToAyah: (page) => _navigateToMushafLocation(page: page),
               onOpenQuranSettings: () => QuranSettingsBottomSheet.show(context),
             ),
       body: Stack(
+        fit: StackFit.expand,
         children: [
           Positioned.fill(
             child: GestureDetector(
@@ -483,58 +467,46 @@ class _MushafRootState extends State<_MushafRoot> {
             ),
           ),
           // Night Reading overlay
-          BlocBuilder<NightReadingCubit, NightReadingState>(
-            builder: (context, nightState) {
-              if (!nightState.isActive) return const SizedBox.shrink();
-              return Positioned.fill(
-                child: IgnorePointer(
-                  child: Container(color: Color(nightState.overlayColorValue)),
-                ),
-              );
-            },
-          ),
-          // Top header (Beige)
-          WahyMushafTopHeader(
-            showHeader: _showHeader,
-            headerHeight: _headerHeight,
-            topInset: MediaQuery.of(context).padding.top,
-            topBarColor: topBarColor,
-            topBarBorderColor: topBarBorderColor,
-            isMushafMode: _isMushafMode,
-            iconPrimaryColor:
-                isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
-            menuPrimaryColor: themeState.primary,
-            isDark: isDark,
-            showDrawerButton: !widget.embeddedInShell,
-            onOpenIndex: () => _openIndexOverlay(bgColor),
-            onOpenSearch: _openSearchScreen,
-            onToggleViewMode: () {
-              setState(() => _isMushafMode = !_isMushafMode);
-            },
-            onOpenKhatma: () {
-              showKhatmaSheet(
-                context: context,
-                bg: _bg(context),
-                onBg: _onBg(context),
-              );
-            },
-            onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
-          ),
-
-          // Bottom mini audio controller (overlay)
-          SafeArea(
-            top: false,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: const SizedBox.shrink(),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: BlocBuilder<NightReadingCubit, NightReadingState>(
+                builder: (context, nightState) {
+                  if (!nightState.isActive) return const SizedBox.shrink();
+                  return ColoredBox(color: Color(nightState.overlayColorValue));
+                },
+              ),
             ),
           ),
-
-          SafeArea(
-            top: false,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: const SizedBox.shrink(),
+          // Top header (Beige)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: WahyMushafTopHeader(
+              showHeader: _showHeader,
+              headerHeight: _headerHeight,
+              topInset: MediaQuery.of(context).padding.top,
+              topBarColor: topBarColor,
+              topBarBorderColor: topBarBorderColor,
+              isMushafMode: _isMushafMode,
+              iconPrimaryColor:
+                  isDark ? AppColors.darkPrimary : AppColors.lightPrimary,
+              menuPrimaryColor: themeState.primary,
+              isDark: isDark,
+              showDrawerButton: !widget.embeddedInShell,
+              onOpenIndex: () => _openIndexOverlay(bgColor),
+              onOpenSearch: _openSearchScreen,
+              onToggleViewMode: () {
+                setState(() => _isMushafMode = !_isMushafMode);
+              },
+              onOpenKhatma: () {
+                showKhatmaSheet(
+                  context: context,
+                  bg: _bg(context),
+                  onBg: _onBg(context),
+                );
+              },
+              onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
             ),
           ),
 
@@ -588,10 +560,10 @@ class MushafView extends StatefulWidget {
 }
 
 class _MushafViewState extends State<MushafView> {
-  /// Word Info Repository instance for Qiraat/Sarf/Irab
-
   Timer? _menuTimer;
   bool _isSheetOpen = false;
+  bool? _lastSyncedIsDark;
+  QuranTheme? _lastSyncedTheme;
 
   PageController? _internalPageController;
 
@@ -669,104 +641,6 @@ class _MushafViewState extends State<MushafView> {
       targetIndex,
       duration: const Duration(milliseconds: 420),
       curve: Curves.easeOutCubic,
-    );
-  }
-
-  bool _hasAnyWahyMarker({
-    required String ayahKey,
-    required Set<String> starred,
-    required Set<String> notes,
-    required Set<String> bookmarks,
-  }) {
-    return starred.contains(ayahKey) ||
-        notes.contains(ayahKey) ||
-        bookmarks.contains(ayahKey);
-  }
-
-  Future<void> _setBookmarkColorForAyahKey(
-    String ayahKey,
-    String colorId,
-  ) async {
-    await WahyLibraryStore.upsertBookmarkColor(ayahKey, colorId);
-  }
-
-  Future<void> _pickBookmarkColorForAyahKey(String ayahKey) async {
-    final themeState = context.read<ThemeCubit>().state;
-    final card = Color(0xFFF5EBE0);
-    final colors = <String, ({String name, Color color})>{
-      "red": (name: UiL10n.t(context, "الأحمر"), color: Color(0xFFB3261E)),
-      "yellow": (name: UiL10n.t(context, "الأصفر"), color: Color(0xFFB68A00)),
-      "green": (name: UiL10n.t(context, "الأخضر"), color: themeState.primary),
-      "blue": (name: UiL10n.t(context, "الأزرق"), color: Color(0xFF2962FF)),
-    };
-
-    await showModalBottomSheet(
-      context: context,
-      useRootNavigator: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheet) {
-        return Directionality(
-          textDirection: UiL10n.rtl(context),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: card,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: Colors.black.withValues(alpha: 0.06),
-                        ),
-                      ),
-                      child: Column(
-                        children: colors.entries.map((entry) {
-                          return ListTile(
-                            onTap: () async {
-                              Navigator.pop(sheet);
-                              await _setBookmarkColorForAyahKey(
-                                ayahKey,
-                                entry.key,
-                              );
-                            },
-                            title: Text(
-                              entry.value.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            trailing: Icon(
-                              Icons.bookmark_rounded,
-                              color: entry.value.color,
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 
@@ -940,24 +814,12 @@ class _MushafViewState extends State<MushafView> {
           verse: verse,
         );
       },
-      onNotes: () async {
-        await showAddNotePopup(sheetContext, ayahKey);
-      },
       onViewTafsir: () {
         WahyLibrarySheet.show(
           context: context,
           surahNumber: surah,
           verseNumber: verse,
         );
-      },
-      onBookmark: () {
-        _pickBookmarkColorForAyahKey(ayahKey);
-      },
-      onSetBookmarkColor: (colorId) async {
-        await _setBookmarkColorForAyahKey(ayahKey, colorId);
-      },
-      onRemoveBookmark: () async {
-        await WahyLibraryStore.removeBookmark(ayahKey);
       },
       onShareAsText: () {
         _openUnifiedShareBottomSheet(
@@ -1003,41 +865,81 @@ class _MushafViewState extends State<MushafView> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    debugPrint("[Mushaf] build");
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ThemeState themeState = context.read<ThemeCubit>().state;
-    final qSettings = context.watch<QuranSettingsCubit>().state;
+  QcfThemeData _qcfThemeForSettings(QuranSettingsState settings) {
+    switch (settings.theme) {
+      case QuranTheme.oled:
+        return QcfThemeData.oled();
+      case QuranTheme.charcoal:
+        return QcfThemeData.charcoal();
+      case QuranTheme.graphite:
+        return QcfThemeData.graphite();
+      case QuranTheme.midnightPurple:
+        return QcfThemeData.midnightPurple();
+      case QuranTheme.sepia:
+        return QcfThemeData.sepia();
+      case QuranTheme.cream:
+        return QcfThemeData.cream();
+      case QuranTheme.paperWhite:
+        return QcfThemeData.paperWhite();
+      case QuranTheme.sand:
+        return QcfThemeData.sand();
+      case QuranTheme.nightBlue:
+        return QcfThemeData.nightBlue();
+      case QuranTheme.custom:
+        return QcfThemeData(
+          pageBackgroundColor: settings.customBackgroundColor,
+          verseTextColor: settings.customTextColor,
+          verseNumberColor: settings.customTextColor.withValues(alpha: 0.7),
+          basmalaColor: settings.customTextColor,
+          headerTextColor: settings.customTextColor,
+        );
+    }
+  }
 
-    // Graceful Auto-Switch Logic with Preference Memory
-    // NOTE: We NEVER override QuranTheme.custom — the user explicitly chose
-    // custom colours and we must respect that regardless of OS dark/light mode.
+  void _syncThemePreferenceIfNeeded(
+    bool isDark,
+    QuranSettingsState qSettings,
+  ) {
+    // Never override QuranTheme.custom — user explicitly chose custom colors.
+    if (qSettings.theme == QuranTheme.custom) {
+      _lastSyncedIsDark = isDark;
+      _lastSyncedTheme = QuranTheme.custom;
+      return;
+    }
+    if (_lastSyncedIsDark == isDark && _lastSyncedTheme == qSettings.theme) {
+      return;
+    }
+    _lastSyncedIsDark = isDark;
+    _lastSyncedTheme = qSettings.theme;
+
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final cubit = context.read<QuranSettingsCubit>();
       final current = cubit.state;
-
-      // Skip auto-switch entirely when user chose a custom theme
       if (current.theme == QuranTheme.custom) return;
 
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
 
       if (isDark) {
         if (!current.isDarkTheme) {
-          // OS is Dark, but Settings is Light -> Save Light, Restore Dark
           await prefs.setInt(
             'wahy_pref_light_mushaf_theme',
             current.theme.index,
           );
           final savedDarkIndex = prefs.getInt('wahy_pref_dark_mushaf_theme');
-          final targetTheme = savedDarkIndex != null
+          final targetTheme =
+              savedDarkIndex != null &&
+                  savedDarkIndex >= 0 &&
+                  savedDarkIndex < QuranTheme.values.length
               ? QuranTheme.values[savedDarkIndex]
               : QuranTheme.oled;
 
-          if (current.theme != targetTheme) cubit.updateTheme(targetTheme);
+          if (current.theme != targetTheme) {
+            _lastSyncedTheme = targetTheme;
+            cubit.updateTheme(targetTheme);
+          }
         } else {
-          // Update saved dark preference
           await prefs.setInt(
             'wahy_pref_dark_mushaf_theme',
             current.theme.index,
@@ -1045,19 +947,23 @@ class _MushafViewState extends State<MushafView> {
         }
       } else {
         if (current.isDarkTheme) {
-          // OS is Light, but Settings is Dark -> Save Dark, Restore Light
           await prefs.setInt(
             'wahy_pref_dark_mushaf_theme',
             current.theme.index,
           );
           final savedLightIndex = prefs.getInt('wahy_pref_light_mushaf_theme');
-          final targetTheme = savedLightIndex != null
+          final targetTheme =
+              savedLightIndex != null &&
+                  savedLightIndex >= 0 &&
+                  savedLightIndex < QuranTheme.values.length
               ? QuranTheme.values[savedLightIndex]
               : QuranTheme.cream;
 
-          if (current.theme != targetTheme) cubit.updateTheme(targetTheme);
+          if (current.theme != targetTheme) {
+            _lastSyncedTheme = targetTheme;
+            cubit.updateTheme(targetTheme);
+          }
         } else {
-          // Update saved light preference
           await prefs.setInt(
             'wahy_pref_light_mushaf_theme',
             current.theme.index,
@@ -1065,42 +971,21 @@ class _MushafViewState extends State<MushafView> {
         }
       }
     });
+  }
 
-    QcfThemeData baseThemeForScaffold() {
-      switch (qSettings.theme) {
-        case QuranTheme.oled:
-          return QcfThemeData.oled();
-        case QuranTheme.charcoal:
-          return QcfThemeData.charcoal();
-        case QuranTheme.graphite:
-          return QcfThemeData.graphite();
-        case QuranTheme.midnightPurple:
-          return QcfThemeData.midnightPurple();
-        case QuranTheme.sepia:
-          return QcfThemeData.sepia();
-        case QuranTheme.cream:
-          return QcfThemeData.cream();
-        case QuranTheme.paperWhite:
-          return QcfThemeData.paperWhite();
-        case QuranTheme.sand:
-          return QcfThemeData.sand();
-        case QuranTheme.nightBlue:
-          return QcfThemeData.nightBlue();
-        case QuranTheme.custom:
-          return QcfThemeData(
-            pageBackgroundColor: qSettings.customBackgroundColor,
-            verseTextColor: qSettings.customTextColor,
-            verseNumberColor: qSettings.customTextColor.withValues(alpha: 0.7),
-            basmalaColor: qSettings.customTextColor,
-            headerTextColor: qSettings.customTextColor,
-          );
-      }
-    }
+  @override
+  Widget build(BuildContext context) {
+    debugPrint("[Mushaf] build");
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ThemeState themeState = context.read<ThemeCubit>().state;
+    final qSettings = context.watch<QuranSettingsCubit>().state;
+
+    _syncThemePreferenceIfNeeded(isDark, qSettings);
 
     // Fullscreen mode is enforced by _FullscreenEnforcer in main.dart
     // No need to set SystemUiOverlayStyle here — it would cause status bar to reappear
 
-    final bg = baseThemeForScaffold().pageBackgroundColor;
+    final bg = _qcfThemeForSettings(qSettings).pageBackgroundColor;
 
     Widget withSystemBarBackground(Widget child) {
       final padding = MediaQuery.of(context).padding;
@@ -1128,19 +1013,6 @@ class _MushafViewState extends State<MushafView> {
       );
     }
 
-    final bookmarksList = WahyLibraryStore.loadBookmarks();
-    final bookmarkKeys = bookmarksList
-        .map((e) => (e["ayahKey"] as String?) ?? "")
-        .where((k) => k.isNotEmpty)
-        .toSet();
-
-    final notesKeys = WahyLibraryStore.loadNotes()
-        .map((e) => (e["ayahKey"] as String?) ?? "")
-        .where((k) => k.isNotEmpty)
-        .toSet();
-
-    final starredKeys = WahyLibraryStore.loadStarred().toSet();
-
     final body = MultiBlocListener(
       listeners: [
         BlocListener<AudioAyahHighlightCubit, AudioAyahHighlightState>(
@@ -1158,40 +1030,6 @@ class _MushafViewState extends State<MushafView> {
       ],
       child: BlocBuilder<QuranSettingsCubit, QuranSettingsState>(
         builder: (context, qSettings) {
-          // Map unified QuranTheme enum → QcfThemeData factory
-          QcfThemeData buildBaseTheme() {
-            switch (qSettings.theme) {
-              case QuranTheme.oled:
-                return QcfThemeData.oled();
-              case QuranTheme.charcoal:
-                return QcfThemeData.charcoal();
-              case QuranTheme.graphite:
-                return QcfThemeData.graphite();
-              case QuranTheme.midnightPurple:
-                return QcfThemeData.midnightPurple();
-              case QuranTheme.sepia:
-                return QcfThemeData.sepia();
-              case QuranTheme.cream:
-                return QcfThemeData.cream();
-              case QuranTheme.paperWhite:
-                return QcfThemeData.paperWhite();
-              case QuranTheme.sand:
-                return QcfThemeData.sand();
-              case QuranTheme.nightBlue:
-                return QcfThemeData.nightBlue();
-              case QuranTheme.custom:
-                return QcfThemeData(
-                  pageBackgroundColor: qSettings.customBackgroundColor,
-                  verseTextColor: qSettings.customTextColor,
-                  verseNumberColor: qSettings.customTextColor.withValues(
-                    alpha: 0.7,
-                  ),
-                  basmalaColor: qSettings.customTextColor,
-                  headerTextColor: qSettings.customTextColor,
-                );
-            }
-          }
-
           return BlocBuilder<AudioAyahHighlightCubit, AudioAyahHighlightState>(
             buildWhen: (p, c) =>
                 p.activeAyahKey != c.activeAyahKey ||
@@ -1209,7 +1047,7 @@ class _MushafViewState extends State<MushafView> {
                       // Audio word highlight takes priority over word playing state
                       final effectiveWordKey =
                           audioWordKey ?? highlightedWordKey;
-                      final baseTheme = buildBaseTheme();
+                      final baseTheme = _qcfThemeForSettings(qSettings);
                       final pageBg = baseTheme.pageBackgroundColor;
                       final pageBgBrightness =
                           ThemeData.estimateBrightnessForColor(pageBg);
@@ -1230,19 +1068,11 @@ class _MushafViewState extends State<MushafView> {
                             return const TextSpan(text: "");
                           }
 
-                          final key = "$surah:$verse";
-                          final hasMarker = _hasAnyWahyMarker(
-                            ayahKey: key,
-                            starred: starredKeys,
-                            notes: notesKeys,
-                            bookmarks: bookmarkKeys,
-                          );
-
                           final pageNumber = qcf.getPageNumber(surah, verse);
                           final pageFont =
                               "QCF_P${pageNumber.toString().padLeft(3, '0')}";
 
-                          final base = TextSpan(
+                          return TextSpan(
                             text: verseNumber,
                             style: TextStyle(
                               fontFamily: pageFont,
@@ -1251,37 +1081,6 @@ class _MushafViewState extends State<MushafView> {
                                   verseNumberHeight /
                                   (widget.hOverride ?? 0.86),
                             ),
-                          );
-
-                          if (!hasMarker) return base;
-
-                          Color dotColor;
-                          if (starredKeys.contains(key)) {
-                            dotColor = const Color(0xFFF4B400);
-                          } else if (bookmarkKeys.contains(key)) {
-                            dotColor = themeState.primary;
-                          } else {
-                            dotColor = const Color(0xFF2962FF);
-                          }
-
-                          return TextSpan(
-                            children: [
-                              base,
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: Padding(
-                                  padding: const EdgeInsetsDirectional.only(end: 2),
-                                  child: Container(
-                                    width: 5,
-                                    height: 5,
-                                    decoration: BoxDecoration(
-                                      color: dotColor,
-                                      borderRadius: BorderRadius.circular(99),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
                           );
                         },
                       );
@@ -1531,20 +1330,11 @@ class _MushafViewState extends State<MushafView> {
                             }
                           }
 
-                          // ── Page overlay builders ──
-                          // Scale overlay text proportionally with mushaf content
-                          // so info stays readable and coordinated at any font size.
-                          final overlayScale = qSettings.overlayScale;
-                          final overlayBaseFontSize = 14.0 * overlayScale;
-                          final overlaySmallFontSize = 12.0 * overlayScale;
-                          final overlayPadding = (16.0 * overlayScale).clamp(
-                            10.0,
-                            24.0,
-                          );
-                          final overlayVPadding = (8.0 * overlayScale).clamp(
-                            4.0,
-                            14.0,
-                          );
+                          // Page overlay builders
+                          const overlayBaseFontSize = 14.0;
+                          const overlaySmallFontSize = 12.0;
+                          const overlayPadding = 16.0;
+                          const overlayVPadding = 8.0;
 
                           Widget pageTopOverlay(
                             int pageNumber,
@@ -1662,12 +1452,7 @@ class _MushafViewState extends State<MushafView> {
                                                 ).withValues(alpha: 0.78),
                                         ),
                                       ),
-                                      SizedBox(
-                                        height: (2 * overlayScale).clamp(
-                                          1.0,
-                                          4.0,
-                                        ),
-                                      ),
+                                      const SizedBox(height: 2),
                                     ],
                                     if (rubLabel != null && rubInHizb > 1) ...[
                                       Text(
@@ -1684,12 +1469,7 @@ class _MushafViewState extends State<MushafView> {
                                                 ).withValues(alpha: 0.60),
                                         ),
                                       ),
-                                      SizedBox(
-                                        height: (1 * overlayScale).clamp(
-                                          0.5,
-                                          3.0,
-                                        ),
-                                      ),
+                                      const SizedBox(height: 1),
                                     ],
                                     Text(
                                       pageLabel,
@@ -1711,14 +1491,9 @@ class _MushafViewState extends State<MushafView> {
                             );
                           }
 
-                          // ── Shared QcfThemeData for all modes ──
                           final effectiveQcfTheme = qcfTheme.copyWith(
                             showBasmala: qSettings.showBasmala,
                             showHeader: qSettings.showSurahHeader,
-                            contentScale: qSettings.contentScale,
-                            verseHeight:
-                                baseTheme.verseHeight *
-                                qSettings.verseHeightScale,
                             verseBackgroundColor: (surah, verse) {
                               final key = "$surah:$verse";
                               if (key == highlightedAyahKey) {

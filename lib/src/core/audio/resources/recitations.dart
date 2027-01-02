@@ -757,10 +757,6 @@ List<Map<String, dynamic>> recitationsInfoList = [
     "source": "EveryAyah.com",
   },
 
-  // ═══════════════════════════════════════════════════════════
-  //  NEW RECITERS — Added from QuranicAudio & EveryAyah
-  // ═══════════════════════════════════════════════════════════
-
   {
     "link": "https://everyayah.com/data/AbdulBari_Al-Thubaity_128kbps",
     "name": "Abdul Bari Al-Thubaity",

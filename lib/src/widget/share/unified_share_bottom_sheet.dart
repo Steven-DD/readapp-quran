@@ -123,7 +123,7 @@ class _UnifiedShareBottomSheetState extends State<UnifiedShareBottomSheet> {
 
   double _customFontSize = 75.0; // Matches AyahImageGenerator default
   double _surahNameScale = 1.1; // Default scale for Surah name text
-  double _bannerScale = 1.2; // Changed to 1.1 as requested
+  double _bannerScale = 1.2;
   double _tafsirFontSize = 48.0; // Default scale for Tafsir text
   bool _showBranding = false; // Identity Branding Toggle
   bool _didInitDarkMode = false;
@@ -1419,8 +1419,6 @@ class _UnifiedShareBottomSheetState extends State<UnifiedShareBottomSheet> {
     );
   }
 
-  // ============== PREVIEW GENERATORS ==============
-
   Widget _buildTextPreview(Color cardColor, Color primary) {
     return Container(
       width: double.infinity,
@@ -1651,10 +1649,6 @@ class _UnifiedShareBottomSheetState extends State<UnifiedShareBottomSheet> {
           ),
         ),
       );
-      // Removed the SizedBox completely to eliminate the gap before Ayah 9
-
-      // Build verseSpans exactly like QcfPage does it:
-      // All verses → one flat list of TextSpans → single Text.rich
       final List<InlineSpan> verseSpans = [];
       for (final v in group.verses) {
         final int pageNumber = getPageNumber("${group.surahNumber}:$v") ?? 1;

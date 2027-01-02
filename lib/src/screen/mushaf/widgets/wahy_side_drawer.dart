@@ -7,7 +7,6 @@ import "package:al_furkan/src/screen/smart_khatma/smart_khatma_page.dart";
 import "package:al_furkan/src/screen/qibla/qibla_direction.dart";
 import "package:al_furkan/src/screen/settings/settings_page.dart";
 import "package:al_furkan/src/screen/reading_stats/reading_stats_screen.dart";
-import "package:al_furkan/src/screen/custom_playlist/custom_playlist_screen.dart";
 import "package:al_furkan/src/screen/prayer_time/prayer_time_page.dart";
 import "package:al_furkan/src/screen/azkar/azkar_categories_screen.dart";
 import "package:al_furkan/src/screen/quran_resources/quran_resources_view.dart";
@@ -22,9 +21,6 @@ import "package:al_furkan/src/utils/ui_l10n.dart";
 class WahySideDrawer extends StatefulWidget {
   final Color primary;
   final VoidCallback onOpenIndex;
-  final VoidCallback onOpenBookmarks;
-  final VoidCallback onOpenStarred;
-  final VoidCallback onOpenNotes;
   final void Function(int) onJumpToAyah;
   final VoidCallback? onOpenQuranSettings;
 
@@ -32,9 +28,6 @@ class WahySideDrawer extends StatefulWidget {
     super.key,
     required this.primary,
     required this.onOpenIndex,
-    required this.onOpenBookmarks,
-    required this.onOpenStarred,
-    required this.onOpenNotes,
     required this.onJumpToAyah,
     this.onOpenQuranSettings,
   });
@@ -313,13 +306,6 @@ class _WahySideDrawerState extends State<WahySideDrawer>
                                   primary: widget.primary,
                                   onTap: () => _closeThenPush(context, const ReadingStatsScreen()),
                                 ),
-                                _AyahDrawerItemData(
-                                  title: UiL10n.t(context, "قوائم التشغيل"),
-                                  subtitle: UiL10n.t(context, "إنشاء وتشغيل قوائم مخصصة"),
-                                  icon: Icons.queue_music_rounded,
-                                  primary: widget.primary,
-                                  onTap: () => _closeThenPush(context, const CustomPlaylistScreen()),
-                                ),
                               ],
                             ),
                           ),
@@ -566,107 +552,6 @@ class _AyahDrawerItem extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-// ── Legacy compatibility (used by other screens) ──
-
-class WahyDrawerItem extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color primary;
-  final VoidCallback onTap;
-  final Color? cardColor;
-
-  const WahyDrawerItem({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.primary,
-    required this.onTap,
-    this.cardColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final titleColor = isDark ? const Color(0xFFF0EDE8) : AppColors.lightTextMain;
-    final subtitleColor = isDark ? Colors.white54 : AppColors.lightTextSecondary;
-    final chevronColor = isDark ? Colors.white24 : Colors.black.withValues(alpha: 0.15);
-
-    return Material(
-      color: cardColor ?? Colors.transparent,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: primary, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: titleColor,
-                        height: 1.3,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: subtitleColor,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                UiL10n.rtl(context) == TextDirection.rtl
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
-                color: chevronColor,
-                size: 20,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class WahyDrawerDivider extends StatelessWidget {
-  const WahyDrawerDivider({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      height: 0.5,
-      margin: const EdgeInsets.symmetric(horizontal: 12),
-      color: isDark ? Colors.white.withValues(alpha: 0.06) : AppColors.lightBorder,
     );
   }
 }

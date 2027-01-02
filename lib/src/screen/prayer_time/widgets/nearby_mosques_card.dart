@@ -10,11 +10,13 @@ import "package:gap/gap.dart";
 class NearbyMosquesCard extends StatefulWidget {
   final LatLon? latLon;
   final bool isDark;
+  final bool isLocating;
 
   const NearbyMosquesCard({
     super.key,
     required this.latLon,
     required this.isDark,
+    this.isLocating = false,
   });
 
   @override
@@ -29,11 +31,12 @@ class _NearbyMosquesCardState extends State<NearbyMosquesCard> {
   bool _loading = false;
   NearbyMosquesResult? _result;
   String? _errorMessage;
+  LatLon? _lastFetchedLatLon;
 
   @override
   void initState() {
     super.initState();
-    if (widget.latLon != null) {
+    if (widget.latLon != null && !widget.isLocating) {
       _load(forceRefresh: false);
     }
   }
@@ -41,13 +44,15 @@ class _NearbyMosquesCardState extends State<NearbyMosquesCard> {
   @override
   void didUpdateWidget(covariant NearbyMosquesCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final oldLoc = oldWidget.latLon;
+    if (widget.isLocating) return;
     final newLoc = widget.latLon;
     if (newLoc == null) return;
-    if (oldLoc == null ||
+    final lastLoc = _lastFetchedLatLon;
+    if (oldWidget.isLocating ||
+        lastLoc == null ||
         haversineDistanceMeters(
-              oldLoc.latitude,
-              oldLoc.longitude,
+              lastLoc.latitude,
+              lastLoc.longitude,
               newLoc.latitude,
               newLoc.longitude,
             ) >
@@ -59,6 +64,7 @@ class _NearbyMosquesCardState extends State<NearbyMosquesCard> {
   Future<void> _load({required bool forceRefresh}) async {
     final loc = widget.latLon;
     if (loc == null) return;
+    _lastFetchedLatLon = loc;
     setState(() {
       _loading = true;
       _errorMessage = null;
@@ -98,6 +104,7 @@ class _NearbyMosquesCardState extends State<NearbyMosquesCard> {
   }
 
   String _statusSubtitle() {
+    if (widget.isLocating) return "等待定位完成...";
     final result = _result;
     if (_loading && result == null) return "正在检索最近 5 座...";
     if (result != null && result.mosques.isNotEmpty) {
@@ -179,10 +186,10 @@ class _NearbyMosquesCardState extends State<NearbyMosquesCard> {
               ),
               IconButton(
                 tooltip: "刷新列表",
-                onPressed: widget.latLon == null || _loading
+                onPressed: widget.latLon == null || _loading || widget.isLocating
                     ? null
                     : () => _load(forceRefresh: true),
-                icon: _loading
+                icon: (_loading || widget.isLocating)
                     ? const SizedBox(
                         width: 18,
                         height: 18,
@@ -250,6 +257,34 @@ class _NearbyMosquesCardState extends State<NearbyMosquesCard> {
     required Color textPrimary,
     required Color textSecondary,
   }) {
+    if (widget.isLocating) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Column(
+          children: [
+            const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: _accent,
+              ),
+            ),
+            const Gap(10),
+            Text(
+              "正在等待定位完成，稍后自动检索附近清真寺...",
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: "NotoSans",
+                fontSize: 12.5,
+                color: textSecondary,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final loc = widget.latLon;
     if (loc == null) {
       return _buildCompactState(

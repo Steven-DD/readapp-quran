@@ -39,11 +39,7 @@ class NonTajweedScriptView extends StatelessWidget {
     // Use the user-selected font family from settings, fallback to default per script type
     final settingsFont = context.watch<QuranSettingsCubit>().state.fontFamily;
     final effectiveFontFamily = isUthmani
-        ? (settingsFont == QuranFontFamily.alQuranNeo ||
-                settingsFont == QuranFontFamily.indopakNastaleeq ||
-                settingsFont == QuranFontFamily.meQuranVolt
-            ? settingsFont.flutterFontFamily
-            : settingsFont.flutterFontFamily)
+        ? settingsFont.flutterFontFamily
         : (settingsFont == QuranFontFamily.alQuranNeo ||
                 settingsFont == QuranFontFamily.indopakNastaleeq ||
                 settingsFont == QuranFontFamily.meQuranVolt

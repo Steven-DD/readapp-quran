@@ -2,26 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:al_furkan/src/screen/prayer_time/sunnah_wudu_page.dart';
 import '../../core/theme/sunnah_theme.dart';
-import '../widgets/sunnah_intro_card.dart';
-import '../widgets/sunnah_importance_card.dart';
-import '../widgets/sunnah_section_header.dart';
-import '../widgets/sunnah_step_card.dart';
-import '../widgets/sunnah_scholar_card.dart';
-import '../widgets/sunnah_benefit_card.dart';
+import '../widgets/sunnah_widgets.dart';
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
-/// 🕌 شاشة سنن الصلاة - النسخة المحسّنة V2
-/// 
-/// المميزات:
-/// ✅ تطبيق ديزاين Wahy+Ayah
-/// ✅ Animations محسّنة وسلسة
-/// ✅ Dark mode كامل
-/// ✅ Accessibility features
-/// ✅ Responsive design للتابلت
-/// ✅ ميزة المشاركة الفعلية (نص + صورة)
-/// ✅ Staggered animations للعناصر
-/// ✅ Semantic labels للـ screen readers
-/// ✅ Touch targets أكبر (44dp)
 class SunnahPrayerScreenV2 extends StatefulWidget {
   final int initialTab;
   final bool embeddedInShell;
@@ -260,7 +243,6 @@ class _SunnahPrayerScreenV2State extends State<SunnahPrayerScreenV2>
             isTablet ? SunnahTheme.space32 : SunnahTheme.space16,
           ),
           children: [
-            // Intro Card
             SunnahIntroCard(
               icon: Icons.book_rounded,
               title: UiL10n.t(context, "الصلاة عماد الدين"),
@@ -275,7 +257,6 @@ class _SunnahPrayerScreenV2State extends State<SunnahPrayerScreenV2>
             
             SizedBox(height: SunnahTheme.space16),
             
-            // Importance Card
             SunnahImportanceCard(
               isDark: isDark,
             )
@@ -288,7 +269,6 @@ class _SunnahPrayerScreenV2State extends State<SunnahPrayerScreenV2>
             
             SizedBox(height: SunnahTheme.space24),
             
-            // Section: أركان الصلاة وسننها
             SunnahSectionHeader(
               title: UiL10n.t(context, "أركان الصلاة وسننها"),
               icon: Icons.format_list_numbered_rounded,
@@ -303,12 +283,10 @@ class _SunnahPrayerScreenV2State extends State<SunnahPrayerScreenV2>
             
             SizedBox(height: SunnahTheme.space12),
             
-            // Prayer Steps
             ..._buildPrayerSteps(isDark),
             
             SizedBox(height: SunnahTheme.space24),
             
-            // Section: أقوال العلماء
             SunnahSectionHeader(
               title: UiL10n.t(context, "أقوال العلماء"),
               icon: Icons.school_rounded,
@@ -322,12 +300,10 @@ class _SunnahPrayerScreenV2State extends State<SunnahPrayerScreenV2>
             
             SizedBox(height: SunnahTheme.space12),
             
-            // Scholars
             ..._buildScholars(isDark),
             
             SizedBox(height: SunnahTheme.space24),
             
-            // Section: فوائد وآداب
             SunnahSectionHeader(
               title: UiL10n.t(context, "فوائد وآداب"),
               icon: Icons.lightbulb_rounded,
@@ -341,7 +317,6 @@ class _SunnahPrayerScreenV2State extends State<SunnahPrayerScreenV2>
             
             SizedBox(height: SunnahTheme.space12),
             
-            // Benefits
             ..._buildBenefits(isDark),
             
             SizedBox(
@@ -444,10 +419,6 @@ class _SunnahPrayerScreenV2State extends State<SunnahPrayerScreenV2>
   }
 }
 
-// ═══════════════════════════════════════════
-// DATA MODELS
-// ═══════════════════════════════════════════
-
 class PrayerStep {
   final String title;
   final String description;
@@ -473,10 +444,6 @@ class ScholarStatement {
     required this.statement,
   });
 }
-
-// ═══════════════════════════════════════════
-// DATA
-// ═══════════════════════════════════════════
 
 final List<PrayerStep> _prayerSteps = [
   PrayerStep(

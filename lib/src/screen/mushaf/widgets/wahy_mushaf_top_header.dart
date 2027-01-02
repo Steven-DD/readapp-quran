@@ -80,7 +80,7 @@ class WahyMushafTopHeader extends StatelessWidget {
                           ),
                         _HeaderIconPill(
                           tooltip: UiL10n.t(context, "الفهرس"),
-                          icon: Icons.notes_rounded,
+                          icon: Icons.format_list_bulleted_rounded,
                           primary: iconPrimaryColor,
                           onTap: onOpenIndex,
                         ),

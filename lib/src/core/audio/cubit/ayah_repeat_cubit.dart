@@ -1,10 +1,6 @@
 import "package:flutter_bloc/flutter_bloc.dart";
 import "package:al_furkan/src/utils/ui_l10n.dart";
 
-// ═══════════════════════════════════════════════════════════════════
-//  IDRISIUM Ayah Repeat Cubit — تكرار الآية أو النطاق
-// ═══════════════════════════════════════════════════════════════════
-
 enum AyahRepeatMode {
   /// No repeat
   off,

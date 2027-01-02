@@ -21,6 +21,7 @@ class MainActivity : AudioServiceActivity() {
 
   override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
     super.configureFlutterEngine(flutterEngine)
+    AppUpdaterChannel.register(this, flutterEngine)
     MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.readapp.quran/config")
       .setMethodCallHandler { call, result ->
         when (call.method) {

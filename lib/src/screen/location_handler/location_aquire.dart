@@ -6,7 +6,7 @@ import "package:al_furkan/src/platform_services.dart";
 import "package:al_furkan/src/screen/location_handler/cubit/location_data_qibla_data_cubit.dart";
 import "package:al_furkan/src/screen/location_handler/manual_selection/address_selection.dart";
 import "package:al_furkan/src/screen/location_handler/manual_selection/cubit/manual_location_selection_cubit.dart";
-import "package:al_furkan/src/screen/location_handler/model/lat_lon.dart";
+import "package:al_furkan/src/screen/location_handler/model/location_data_qibla_data_state.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
 import "package:flutter/material.dart";
 import "package:flutter_bloc/flutter_bloc.dart";
@@ -32,8 +32,14 @@ class _LocationAcquireState extends State<LocationAcquire> {
     final l10n = AppLocalizations.of(context);
     final themeState = context.watch<ThemeCubit>().state;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final zh = UiL10n.zhEnabled;
 
-    return Scaffold(
+    return BlocBuilder<LocationQiblaPrayerDataCubit,
+        LocationQiblaPrayerDataState>(
+      builder: (context, locationState) {
+        final isBusy = isGPSLocationLoading || locationState.isGettingLocation;
+
+        return Scaffold(
       appBar: widget.backToPage ? AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
@@ -85,35 +91,43 @@ class _LocationAcquireState extends State<LocationAcquire> {
                   
                   if (!(platformOwn == PlatformOwn.isLinux))
                     FilledButton.icon(
-                      onPressed: () async {
-                        setState(() => isGPSLocationLoading = true);
-                        try {
-                          final bool isServiceAvailable = await Geolocator.isLocationServiceEnabled();
-                          if (!isServiceAvailable) {
-                            Fluttertoast.showToast(msg: l10n.pleaseEnableLocationService);
-                            await Geolocator.openLocationSettings();
-                          }
-                          LocationPermission permission = await Geolocator.checkPermission();
-                          if (!(permission == LocationPermission.whileInUse || permission == LocationPermission.always)) {
-                            permission = await Geolocator.requestPermission();
-                          }
-                          if (permission == LocationPermission.whileInUse || permission == LocationPermission.always) {
-                            final Position position = await Geolocator.getCurrentPosition();
-                            if (!mounted) return;
-                            // ignore: use_build_context_synchronously
-                            context.read<LocationQiblaPrayerDataCubit>().saveLocationData(
-                              LatLon(latitude: position.latitude, longitude: position.longitude),
-                              save: !widget.backToPage,
-                            );
-                            // ignore: use_build_context_synchronously
-                            if (widget.backToPage) Navigator.pop(context);
-                          }
-                        } catch (e) {
-                          log(e.toString());
-                        } finally {
-                          if (mounted) setState(() => isGPSLocationLoading = false);
-                        }
-                      },
+                      onPressed: isBusy
+                          ? null
+                          : () async {
+                              setState(() => isGPSLocationLoading = true);
+                              try {
+                                final isServiceAvailable =
+                                    await Geolocator.isLocationServiceEnabled();
+                                if (!isServiceAvailable) {
+                                  Fluttertoast.showToast(
+                                    msg: l10n.pleaseEnableLocationService,
+                                  );
+                                  await Geolocator.openLocationSettings();
+                                }
+                                if (!context.mounted) return;
+                                final cubit = context
+                                    .read<LocationQiblaPrayerDataCubit>();
+                                final ok = await cubit.getLocation(
+                                  save: !widget.backToPage,
+                                );
+                                if (!mounted || !context.mounted) return;
+                                if (ok) {
+                                  if (widget.backToPage) Navigator.pop(context);
+                                } else {
+                                  Fluttertoast.showToast(
+                                    msg: zh
+                                        ? "定位未完成，请检查定位权限或手动选择城市"
+                                        : l10n.pleaseEnableLocationService,
+                                  );
+                                }
+                              } catch (e) {
+                                log(e.toString());
+                              } finally {
+                                if (mounted) {
+                                  setState(() => isGPSLocationLoading = false);
+                                }
+                              }
+                            },
                       style: FilledButton.styleFrom(
                         backgroundColor: themeState.primary,
                         foregroundColor: Colors.white,
@@ -122,19 +136,25 @@ class _LocationAcquireState extends State<LocationAcquire> {
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      icon: isGPSLocationLoading
+                      icon: isBusy
                           ? const SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
-                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(Colors.white),
                               ),
                             )
                           : const Icon(Icons.my_location_rounded),
                       label: Text(
-                        UiL10n.t(context, "تحديد الموقع تلقائياً"),
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        isBusy
+                            ? (zh ? "正在定位..." : "جاري تحديد الموقع...")
+                            : UiL10n.t(context, "تحديد الموقع تلقائياً"),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                     
@@ -161,21 +181,27 @@ class _LocationAcquireState extends State<LocationAcquire> {
                   ],
 
                   OutlinedButton.icon(
-                    onPressed: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => BlocProvider(
-                            create: (context) => ManualLocationSelectionCubit(),
-                            child: AddressSelection(backToPage: widget.backToPage),
-                          ),
-                        ),
-                      );
-                      if (widget.backToPage && mounted) {
-                        // ignore: use_build_context_synchronously
-                        Navigator.pop(context);
-                      }
-                    },
+                    onPressed: isBusy
+                        ? null
+                        : () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => BlocProvider(
+                                  create: (context) =>
+                                      ManualLocationSelectionCubit(),
+                                  child: AddressSelection(
+                                    backToPage: widget.backToPage,
+                                  ),
+                                ),
+                              ),
+                            );
+                            if (widget.backToPage &&
+                                mounted &&
+                                context.mounted) {
+                              Navigator.pop(context);
+                            }
+                          },
                     style: OutlinedButton.styleFrom(
                       foregroundColor: themeState.primary,
                       side: BorderSide(color: themeState.primary.withValues(alpha: 0.5)),
@@ -222,6 +248,8 @@ class _LocationAcquireState extends State<LocationAcquire> {
           ),
         ),
       ),
+        );
+      },
     );
   }
 }

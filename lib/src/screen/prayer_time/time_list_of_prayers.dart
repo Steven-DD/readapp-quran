@@ -8,6 +8,7 @@ import "package:al_furkan/src/screen/location_handler/cubit/location_data_qibla_
 import "package:al_furkan/src/screen/location_handler/location_aquire.dart";
 import "package:al_furkan/src/screen/location_handler/model/lat_lon.dart";
 import "package:al_furkan/src/screen/location_handler/model/location_data_qibla_data_state.dart";
+import "package:al_furkan/src/screen/location_handler/widgets/location_waiting_view.dart";
 import "package:al_furkan/src/screen/prayer_time/models/calculation_method_enum.dart";
 import "package:al_furkan/src/screen/prayer_time/models/prayer_enum.dart";
 import "package:al_furkan/src/screen/prayer_time/prayer_time_extensions.dart";
@@ -81,7 +82,6 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
     }
   }
 
-  // Calm Stitch Palette for Prayer Rows (no neon rainbow colors)
   Color _prayerColor(Prayer prayer, bool isDark) {
     return isDark ? AppColors.darkPrimary : AppColors.lightPrimary;
   }
@@ -234,19 +234,48 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
       LocationQiblaPrayerDataState
     >(
       builder: (context, state) {
-        if (state.latLon == null) return const LocationAcquire();
-        _ensureLocationFuture(state);
+        final isLocating = state.isGettingLocation;
+        final zh = UiL10n.zhEnabled;
+        if (state.latLon == null) {
+          if (isLocating) {
+            return LocationWaitingView(
+              title: zh ? "正在获取当前位置..." : "جاري تحديد موقعك...",
+              subtitle: zh
+                  ? "定位完成后将自动计算礼拜时间与附近清真寺"
+                  : "سيتم حساب مواقيت الصلاة والمساجد القريبة تلقائياً بعد اكتمال تحديد الموقع",
+            );
+          }
+          return const LocationAcquire();
+        }
+        if (!isLocating) {
+          _ensureLocationFuture(state);
+        }
         final today = _times(state, _now);
         final tomorrow = _times(state, _now.add(const Duration(days: 1)));
         return FutureBuilder<String?>(
           future: _locationFuture,
           builder: (context, snapshot) {
+            String? resolvedName;
+            if (isLocating) {
+              resolvedName = zh ? "正在获取当前位置..." : "جاري تحديد الموقع...";
+            } else if (snapshot.connectionState == ConnectionState.waiting) {
+              resolvedName = zh ? "正在解析位置名称..." : "جاري تحديد اسم الموقع...";
+            } else if (snapshot.data?.trim().isNotEmpty == true) {
+              resolvedName = snapshot.data!.trim();
+            } else {
+              final lat = state.latLon!.latitude;
+              final lng = state.latLon!.longitude;
+              resolvedName = zh
+                  ? "${lat >= 0 ? '北纬' : '南纬'} ${lat.abs().toStringAsFixed(2)}° · ${lng >= 0 ? '东经' : '西经'} ${lng.abs().toStringAsFixed(2)}°"
+                  : "${lat.toStringAsFixed(2)}, ${lng.toStringAsFixed(2)}";
+            }
             return _buildPage(
               context: context,
               state: state,
+              isLocating: isLocating,
               today: today,
               tomorrow: tomorrow,
-              locationName: snapshot.data?.trim(),
+              locationName: resolvedName,
               themeState: themeState,
               isDark: isDark,
               l10n: l10n,
@@ -314,14 +343,22 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
 
   Future<void> _refreshLocation() async {
     final cubit = context.read<LocationQiblaPrayerDataCubit>();
+    if (cubit.state.isGettingLocation) return;
     final permission = await Permission.location.status;
     if (permission.isGranted) {
-      await cubit.getLocation();
+      final ok = await cubit.getLocation();
       if (!mounted) return;
+      final zh = UiL10n.zhEnabled;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(UiL10n.t(context, "تم تحديث الموقع ومواقيت الصلاة.")),
+          content: Text(
+            ok
+                ? (zh ? "已更新位置与礼拜时间" : UiL10n.t(context, "تم تحديث الموقع ومواقيت الصلاة."))
+                : (zh ? "定位未完成，已保留当前位置" : "تعذر تحديث الموقع حالياً"),
+            style: const TextStyle(fontFamily: "NotoSans"),
+          ),
           behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
         ),
       );
       return;
@@ -338,6 +375,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
   Widget _buildPage({
     required BuildContext context,
     required LocationQiblaPrayerDataState state,
+    required bool isLocating,
     required PrayerTimes today,
     required PrayerTimes tomorrow,
     required String? locationName,
@@ -350,7 +388,10 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
     final currentTime = today.currentPrayerDateTime(now: _now);
     final nextTime = today.nextPrayerDateTime(now: _now);
     final progress = _progress(currentTime, nextTime);
-    _scheduleSync(state, today, tomorrow);
+    if (!isLocating) {
+      _scheduleSync(state, today, tomorrow);
+    }
+    final zh = UiL10n.zhEnabled;
 
     return ListView(
       physics: const BouncingScrollPhysics(),
@@ -364,31 +405,65 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
         _buildCompactHeaderRow(
           state,
           locationName,
+          isLocating,
           themeState,
           isDark,
         ).animate().fadeIn(duration: 220.ms),
+        if (isLocating) ...[
+          const Gap(10),
+          LocationWaitingBanner(
+            message: zh
+                ? "正在定位中，完成后将自动更新礼拜时间与附近清真寺..."
+                : "جاري تحديد الموقع، سيتم تحديث المواقيت والمساجد تلقائياً...",
+          ),
+        ],
         const Gap(12),
-        _buildSummaryCard(
-          current,
-          next,
-          currentTime,
-          nextTime,
-          progress,
-          themeState,
-        ).animate().fadeIn(duration: 280.ms).slideY(begin: 0.02),
-        const Gap(10),
-        _buildQuickSettingsStrip(state, isDark),
+        AbsorbPointer(
+          absorbing: isLocating,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: isLocating ? 0.45 : 1.0,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSummaryCard(
+                  current,
+                  next,
+                  currentTime,
+                  nextTime,
+                  progress,
+                  themeState,
+                ).animate().fadeIn(duration: 280.ms).slideY(begin: 0.02),
+                const Gap(10),
+                _buildQuickSettingsStrip(state, isDark),
+                const Gap(16),
+                _buildPrayerRows(today, current, next, themeState, isDark),
+              ],
+            ),
+          ),
+        ),
         const Gap(16),
-        _buildPrayerRows(today, current, next, themeState, isDark),
-        const Gap(16),
-        NearbyMosquesCard(latLon: state.latLon, isDark: isDark)
-            .animate()
-            .fadeIn(duration: 340.ms)
-            .slideY(begin: 0.02),
+        NearbyMosquesCard(
+          latLon: state.latLon,
+          isDark: isDark,
+          isLocating: isLocating,
+        ).animate().fadeIn(duration: 340.ms).slideY(begin: 0.02),
         const Gap(14),
-        _buildForbiddenCard(today, l10n, themeState, isDark),
-        const Gap(12),
-        _buildExtraTimes(today, isDark),
+        AbsorbPointer(
+          absorbing: isLocating,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: isLocating ? 0.45 : 1.0,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildForbiddenCard(today, l10n, themeState, isDark),
+                const Gap(12),
+                _buildExtraTimes(today, isDark),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -396,6 +471,7 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
   Widget _buildCompactHeaderRow(
     LocationQiblaPrayerDataState state,
     String? locationName,
+    bool isLocating,
     ThemeState themeState,
     bool isDark,
   ) {
@@ -451,13 +527,21 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
             child: IconButton(
               tooltip: UiL10n.t(context, "القبلة"),
               visualDensity: VisualDensity.compact,
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => QiblaDirection()),
-                );
-              },
-              icon: Icon(Icons.explore_outlined, color: accent, size: 20),
+              onPressed: isLocating
+                  ? null
+                  : () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const QiblaDirection(),
+                        ),
+                      );
+                    },
+              icon: Icon(
+                Icons.explore_outlined,
+                color: isLocating ? textSub.withValues(alpha: 0.45) : accent,
+                size: 20,
+              ),
             ),
           ),
           const Gap(6),
@@ -467,8 +551,17 @@ class _TimeListOfPrayersState extends State<TimeListOfPrayers> {
             child: IconButton(
               tooltip: UiL10n.t(context, "تحديث"),
               visualDensity: VisualDensity.compact,
-              onPressed: _refreshLocation,
-              icon: Icon(Icons.refresh_rounded, color: accent, size: 20),
+              onPressed: isLocating ? null : _refreshLocation,
+              icon: isLocating
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: accent,
+                      ),
+                    )
+                  : Icon(Icons.refresh_rounded, color: accent, size: 20),
             ),
           ),
         ],

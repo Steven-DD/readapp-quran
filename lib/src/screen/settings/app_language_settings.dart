@@ -18,7 +18,13 @@ class AppLanguageSettings extends StatefulWidget {
 }
 
 class _AppLanguageSettingsState extends State<AppLanguageSettings> {
-  ScrollController scrollController = ScrollController();
+  final ScrollController scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    scrollController.dispose();
+    super.dispose();
+  }
 
   Future<void> _onSelectLanguage(
     MyAppLocalization current,

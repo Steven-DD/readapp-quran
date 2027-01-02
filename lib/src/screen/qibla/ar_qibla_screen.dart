@@ -5,6 +5,7 @@ import "package:al_furkan/l10n/app_localizations.dart";
 import "package:al_furkan/src/screen/location_handler/cubit/location_data_qibla_data_cubit.dart";
 import "package:al_furkan/src/screen/location_handler/location_aquire.dart";
 import "package:al_furkan/src/screen/location_handler/model/location_data_qibla_data_state.dart";
+import "package:al_furkan/src/screen/location_handler/widgets/location_waiting_view.dart";
 import "package:al_furkan/src/screen/qibla/qibla_guidance.dart";
 import "package:al_furkan/src/theme/controller/theme_cubit.dart";
 import "package:al_furkan/src/theme/controller/theme_state.dart";
@@ -249,14 +250,22 @@ class _ARQiblaScreenState extends State<ARQiblaScreen> {
                   LocationQiblaPrayerDataState
                 >(
                   builder: (context, state) {
+                    final zh = UiL10n.zhEnabled;
+                    if (state.isGettingLocation) {
+                      return LocationWaitingView(
+                        title: zh ? "正在获取当前位置..." : "جاري تحديد موقعك...",
+                        subtitle: zh
+                            ? "定位完成后将自动开启 AR 朝向指引"
+                            : "سيبدأ التوجيه بالواقع المعزز بعد اكتمال تحديد الموقع",
+                      );
+                    }
                     if (state.latLon == null) {
                       return const Center(child: LocationAcquire());
                     }
                     if (state.kaabaAngle == null) {
-                      return Center(
-                        child: CircularProgressIndicator(
-                          color: themeState.primary,
-                        ),
+                      return LocationWaitingView(
+                        title: zh ? "正在计算天房朝向..." : "جاري حساب اتجاه القبلة...",
+                        subtitle: zh ? "请稍候" : "يرجى الانتظار قليلاً",
                       );
                     }
 

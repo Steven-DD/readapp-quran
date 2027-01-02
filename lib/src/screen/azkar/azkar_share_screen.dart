@@ -20,64 +20,11 @@ import "package:al_furkan/src/utils/ui_l10n.dart";
 
 enum CustomizationField { global, zekr, category, description, reference }
 
-/// Tab item for TabBar
 class _TabItem {
   final String label;
   final IconData icon;
 
   _TabItem(this.label, this.icon);
-}
-
-// QUICK PRESETS
-
-enum SharePreset {
-  elegant('أنيق', 'dark_royal', 'royal', 28, true, false, true), // ui_l10n:skip
-  minimal(
-    'مُبسّط',
-    'glass_light',
-    'minimalist',
-    24,
-    false,
-    false,
-    false,
-  ), // ui_l10n:skip
-  viral('ستوري', 'sunset', 'insta_quote', 32, true, true, true), // ui_l10n:skip
-  classic(
-    'كلاسيكي',
-    'glass_dark',
-    'classic',
-    26,
-    true,
-    true,
-    true,
-  ), // ui_l10n:skip
-  nature(
-    'هادئ',
-    'emerald_gradient',
-    'zen',
-    24,
-    true,
-    false,
-    true,
-  ); // ui_l10n:skip
-
-  final String label;
-  final String themeId;
-  final String templateType;
-  final double fontSize;
-  final bool showBranding;
-  final bool showCategory;
-  final bool isDark;
-
-  const SharePreset(
-    this.label,
-    this.themeId,
-    this.templateType,
-    this.fontSize,
-    this.showBranding,
-    this.showCategory,
-    this.isDark,
-  );
 }
 
 class AzkarShareScreen extends StatefulWidget {
@@ -2554,8 +2501,6 @@ class _AzkarShareScreenState extends State<AzkarShareScreen>
     );
   }
 
-  // ORIGINAL HELPER BUILDERS
-
   @override
   Widget build(BuildContext context) {
     final themeState = context.read<ThemeCubit>().state;
@@ -2955,16 +2900,9 @@ class _AzkarShareScreenState extends State<AzkarShareScreen>
       controller: _tabController,
       physics: const BouncingScrollPhysics(),
       children: [
-        // Tab 1: التصميم
         _buildDesignTab(primary, subtleColor, textColor, cardColor, isDark),
-
-        // Tab 2: العناصر
         _buildElementsTab(primary, subtleColor, textColor, cardColor, isDark),
-
-        // Tab 3: التنسيق
         _buildLayoutTab(primary, subtleColor, textColor, cardColor, isDark),
-
-        // Tab 4: الهوية
         _buildIdentityTab(primary, subtleColor, textColor, cardColor, isDark),
       ],
     );

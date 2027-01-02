@@ -515,8 +515,6 @@ class _QuranScriptViewState extends State<QuranScriptView> {
       AyahByAyahInScrollInfoState
     >(
       builder: (context, state) {
-        // Page-mode is removed. Keep only ayah-by-ayah scroll.
-
         Widget buildAyahItem(BuildContext context, int index) {
           final ayahKey = ayahsList[index];
           final ayahKeySplit = ayahKey.split(":");

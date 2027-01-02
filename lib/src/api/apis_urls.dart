@@ -15,6 +15,10 @@ class ApisUrls {
       "https://hf-mirror.com/datasets/DingAI/readapp-quran-assets/resolve/main/word_info/";
   static const String hfOriginWordInfoBase =
       "https://huggingface.co/datasets/DingAI/readapp-quran-assets/resolve/main/word_info/";
+  static const String hfMirrorReleasesBase =
+      "https://hf-mirror.com/datasets/DingAI/readapp-quran-assets/resolve/main/releases/android/";
+  static const String hfOriginReleasesBase =
+      "https://huggingface.co/datasets/DingAI/readapp-quran-assets/resolve/main/releases/android/";
 
   static int _preferredMirrorIndex = 0;
 
@@ -71,6 +75,33 @@ class ApisUrls {
         "$hfOriginWordInfoBase$zipName",
         upstreamUrl,
       ];
+
+  /// Candidate URLs for Android release artifacts under `releases/android/`.
+  /// Accepts either a relative path (e.g. `patches/8050-to-8060.patch`) or a
+  /// full `http(s)` URL.
+  static List<String> candidateReleaseUrls(
+    String pathOrUrl, {
+    List<String> extraFallbacks = const <String>[],
+  }) {
+    final trimmed = pathOrUrl.trim();
+    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+      return <String>[trimmed, ...extraFallbacks];
+    }
+    final clean = trimmed.replaceFirst(RegExp(r"^/+"), "");
+    return <String>[
+      "$hfMirrorReleasesBase$clean",
+      "$hfOriginReleasesBase$clean",
+      ...extraFallbacks,
+    ];
+  }
+
+  /// Candidate URLs for the Android update manifest JSON.
+  static List<String> candidateUpdateManifestUrls({int? cacheBuster}) {
+    final suffix = cacheBuster != null ? "?_t=$cacheBuster" : "";
+    return candidateReleaseUrls("manifest.json")
+        .map((url) => "$url$suffix")
+        .toList(growable: false);
+  }
 
   /// Returns true when a server responded with an HTML error/fallback page.
   static bool isHtmlResponse(dio.Response<dynamic> response) {

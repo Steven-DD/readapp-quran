@@ -68,29 +68,12 @@ String getSurahNameLocalized(int index) {
   return list[index - 1];
 }
 
-/// Converts digits for static/non-context callers: ASCII digits in Chinese mode,
-/// Arabic-Indic digits otherwise.
-String localizedDigitsStatic(Object value) {
-  final raw = value.toString();
-  if (UiL10n.zhEnabled) return raw;
-  const arabics = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
-  final out = StringBuffer();
-  for (final code in raw.codeUnits) {
-    if (code >= 48 && code <= 57) {
-      out.write(arabics[code - 48]);
-    } else {
-      out.writeCharCode(code);
-    }
-  }
-  return out.toString();
-}
-
 String getSurahMeaning(BuildContext context, int index) {
   if (surahMeaningLocalization.isEmpty) return "";
   final Locale locale = context.read<LanguageCubit>().state.locale;
   final data =
       surahMeaningLocalization[locale.languageCode] ??
-      surahNameLocalization["en"];
+      surahMeaningLocalization["en"];
   if (data == null) return "";
   final list = List<String>.from(data);
   if (index < 1 || index > list.length) return "";

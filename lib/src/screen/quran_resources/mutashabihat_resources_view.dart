@@ -21,7 +21,6 @@ class _MutashabihatResourcesViewState
   List<MutashabihatBookModel> _allBooks = [];
   List<MutashabihatBookModel> _selectedBooks = [];
   List<MutashabihatBookModel> _downloadedBooks = [];
-  List<String> _downloadedOrderIds = const [];
 
   @override
   void initState() {
@@ -34,8 +33,6 @@ class _MutashabihatResourcesViewState
         await QuranMutashabihatFunction.getMutashabihatSelections() ?? [];
     final downloaded =
         QuranMutashabihatFunction.getDownloadedMutashabihatBooks();
-    final orderIds =
-        QuranMutashabihatFunction.getDownloadedMutashabihatOrderIds();
 
     final allBooks = <MutashabihatBookModel>[];
     mutashabihatResources.forEach((_, books) {
@@ -49,15 +46,7 @@ class _MutashabihatResourcesViewState
       _allBooks = allBooks;
       _selectedBooks = selected;
       _downloadedBooks = downloaded;
-      _downloadedOrderIds = orderIds;
     });
-  }
-
-  Future<void> _saveDownloadedOrder(List<ManagedResourceItem> ordered) async {
-    await QuranMutashabihatFunction.setDownloadedMutashabihatOrderIds(
-      ordered.map((e) => e.id).toList(),
-    );
-    await _loadData();
   }
 
   bool _isSelected(MutashabihatBookModel book) {
@@ -68,76 +57,50 @@ class _MutashabihatResourcesViewState
     return _downloadedBooks.any((item) => item.fullPath == book.fullPath);
   }
 
-  bool _isBookBusy(
-    ResourcesProgressCubitState state,
-    MutashabihatBookModel book,
-  ) {
-    if (state.onProcess != true) return false;
-    return state.progressMap.containsKey(book.fullPath);
-  }
-
   Future<void> _toggleSelection(
     MutashabihatBookModel book,
     bool selected,
   ) async {
-    if (selected) {
-      await QuranMutashabihatFunction.setMutashabihatSelection(book);
-    } else {
-      await QuranMutashabihatFunction.removeMutashabihatSelection(book);
-    }
-    await _loadData();
-  }
-
-  Future<void> _downloadBook(MutashabihatBookModel book) async {
-    await QuranMutashabihatFunction.downloadResources(
-      context: context,
-      mutashabihatBook: book,
-    );
+    if (!selected) return;
     await QuranMutashabihatFunction.setMutashabihatSelection(book);
     await _loadData();
   }
 
-  Future<void> _deleteBook(MutashabihatBookModel book) async {
-    final confirmed = await showDialog<bool>(
+  Future<void> _downloadBook(MutashabihatBookModel book) async {
+    final ok = await QuranMutashabihatFunction.downloadResources(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF1E1E1E) : Colors.white,
-        title: Text(UiL10n.t(context, "حذف المورد"), textAlign: TextAlign.start),
-        content: Text(
-          UiL10n.fmt(
-            ctx,
-            "سيتم حذف {name} من الجهاز.",
-            {"name": book.name},
-          ),
-          textAlign: TextAlign.start,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(UiL10n.t(context, "إلغاء")),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(UiL10n.t(context, "حذف"), style: TextStyle(color: Colors.red)),
-          ),
-        ],
+      mutashabihatBook: book,
+    );
+    if (ok) {
+      await QuranMutashabihatFunction.setMutashabihatSelection(book);
+    }
+    await _loadData();
+  }
+
+  Future<void> _deleteBook(MutashabihatBookModel book) async {
+    final confirmed = await confirmDeleteResourceDialog(
+      context,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFF1E1E1E)
+          : Colors.white,
+      title: UiL10n.t(context, "حذف المورد"),
+      content: UiL10n.fmt(
+        context,
+        "سيتم حذف {name} من الجهاز.",
+        {"name": book.name},
       ),
     );
 
-    if (confirmed != true) return;
+    if (!confirmed) return;
     await QuranMutashabihatFunction.removeFromListAlreadyDownloaded(book);
     await _loadData();
   }
 
   List<ManagedResourceItem> _buildItems(ResourcesProgressCubitState state) {
-    final orderMap = <String, int>{
-      for (int i = 0; i < _downloadedOrderIds.length; i++)
-        _downloadedOrderIds[i]: i,
-    };
     return _allBooks.map((book) {
       final downloaded = _isDownloaded(book);
-      final busy = _isBookBusy(state, book);
+      final busy = isResourceBusy(state, book.fullPath);
       return ManagedResourceItem(
         id: book.fullPath,
         title: book.name,
@@ -151,9 +114,7 @@ class _MutashabihatResourcesViewState
         isDownloaded: downloaded,
         isActive: _isSelected(book),
         isBusy: busy,
-        progress:
-            busy ? (state.progressMap[book.fullPath] ?? 0.0).clamp(0.0, 1.0) : 0,
-        orderIndex: downloaded ? orderMap[book.fullPath] : null,
+        progress: resourceBusyProgress(state, book.fullPath),
         sizeBytes: downloaded
             ? QuranMutashabihatFunction.getDownloadedMutashabihatSizeBytes(
                 book.fullPath,
@@ -180,13 +141,13 @@ class _MutashabihatResourcesViewState
       builder: (context, state) {
         return ManagedResourcesCatalog(
           title: UiL10n.t(context, "إدارة المتشابهات"),
-          description:
-              "آيات متشابهة في المعنى أو اللفظ — فعّل أكثر من مصدر للمقارنة.",
+          description: UiL10n.zhEnabled
+              ? "收录 3,185 节在词句、语义或语境上相似的经文对照。"
+              : "آيات متشابهة في اللفظ أو المعنى أو السياق.",
           emptyMessage: UiL10n.t(context, "لا توجد متشابهات."),
-          activationBehavior: ResourceActivationBehavior.multi,
+          activationBehavior: ResourceActivationBehavior.single,
           items: _buildItems(state),
           onRefresh: _loadData,
-          onReorderDownloaded: _saveDownloadedOrder,
         );
       },
     );

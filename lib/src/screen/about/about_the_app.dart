@@ -1,4 +1,7 @@
 import 'dart:ui' as ui;
+import 'package:al_furkan/src/core/update/app_update_dialog.dart';
+import 'package:al_furkan/src/core/update/app_update_models.dart';
+import 'package:al_furkan/src/core/update/app_update_service.dart';
 import 'package:al_furkan/src/theme/controller/theme_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -23,6 +26,7 @@ class _AboutAppPageState extends State<AboutAppPage> {
   void initState() {
     super.initState();
     _loadVersion();
+    AppUpdateService.instance.init();
   }
 
   Future<void> _loadVersion() async {
@@ -48,7 +52,6 @@ class _AboutAppPageState extends State<AboutAppPage> {
       backgroundColor: isDark ? Theme.of(context).colorScheme.surface : const Color(0xFFF9F6F0),
       body: Stack(
         children: [
-          // ── Premium Animated Background ──
           if (isDark)
             Positioned(
               top: -100,
@@ -86,7 +89,6 @@ class _AboutAppPageState extends State<AboutAppPage> {
                   ),
             ),
 
-          // ── Main Content ──
           CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
@@ -202,7 +204,6 @@ class _AboutAppPageState extends State<AboutAppPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
-                    // ── Mission Statement Glass Card ──
                     _buildGlassCard(
                       isDark: isDark,
                       primary: primary,
@@ -240,9 +241,18 @@ class _AboutAppPageState extends State<AboutAppPage> {
                       ),
                     ).animate().slideY(begin: 0.2).fadeIn(duration: const Duration(milliseconds: 500)),
                     
-                    const Gap(24),
-                    
-                    // ── GitHub Repo Button ──
+                    const Gap(20),
+
+                    _buildUpdateCard(isDark: isDark, primary: primary)
+                        .animate()
+                        .slideY(begin: 0.2)
+                        .fadeIn(
+                          delay: const Duration(milliseconds: 60),
+                          duration: const Duration(milliseconds: 500),
+                        ),
+
+                    const Gap(20),
+
                     InkWell(
                       onTap: () => launchUrl(
                         Uri.parse("https://github.com/Steven-DD/readapp-quran"),
@@ -327,6 +337,250 @@ class _AboutAppPageState extends State<AboutAppPage> {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _onCheckUpdateTap() async {
+    final svc = AppUpdateService.instance;
+    final outcome = await svc.checkForUpdate(manual: true);
+    if (!mounted) return;
+    final zh = UiL10n.zhEnabled;
+    switch (outcome) {
+      case UpdateCheckOutcome.available:
+        final info = svc.state.availableUpdate;
+        if (info != null) {
+          await showAppUpdateDialog(context, info, service: svc);
+        }
+        return;
+      case UpdateCheckOutcome.upToDate:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(zh ? "当前已是最新版本" : "أنت على أحدث إصدار")),
+        );
+        return;
+      case UpdateCheckOutcome.unsupportedPlatform:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              zh
+                  ? "当前平台暂不支持应用内更新，请前往 GitHub Releases 查看"
+                  : "التحديث داخل التطبيق غير مدعوم على هذه المنصة",
+            ),
+          ),
+        );
+        return;
+      case UpdateCheckOutcome.error:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              svc.state.errorMessage ??
+                  (zh ? "检查更新失败，请检查网络连接" : "تعذر التحقق من التحديثات"),
+            ),
+          ),
+        );
+        return;
+      case UpdateCheckOutcome.skipped:
+        return;
+    }
+  }
+
+  Widget _buildUpdateCard({required bool isDark, required Color primary}) {
+    final zh = UiL10n.zhEnabled;
+    final textMain = isDark ? Colors.white : Colors.black87;
+    final textMuted = isDark ? Colors.white60 : Colors.black54;
+    final dividerColor = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.06);
+
+    return ListenableBuilder(
+      listenable: AppUpdateService.instance,
+      builder: (context, _) {
+        final state = AppUpdateService.instance.state;
+        final isChecking = state.stage == AppUpdateStage.checking;
+        final available = state.availableUpdate;
+
+        final String checkSubtitle;
+        if (isChecking) {
+          checkSubtitle = zh ? "正在检查新版本…" : "جارٍ التحقق…";
+        } else if (available != null) {
+          final sizeText = available.isIncremental
+              ? (zh
+                  ? "增量 ${formatUpdateBytes(available.downloadSize)}"
+                  : formatUpdateBytes(available.downloadSize))
+              : formatUpdateBytes(available.manifest.fullApk.size);
+          checkSubtitle = zh
+              ? "发现新版本 v${available.manifest.latestVersionName} · $sizeText"
+              : "إصدار جديد v${available.manifest.latestVersionName} · $sizeText";
+        } else if (state.stage == AppUpdateStage.upToDate) {
+          checkSubtitle = zh ? "当前已是最新版本" : "أنت على أحدث إصدار";
+        } else {
+          checkSubtitle = zh ? "点击检查是否有新版本" : "اضغط للتحقق من التحديثات";
+        }
+
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.03)
+                    : Colors.white.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.black.withValues(alpha: 0.05),
+                ),
+              ),
+              child: Column(
+                children: [
+                  InkWell(
+                    onTap: isChecking ? null : _onCheckUpdateTap,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: primary.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.system_update_rounded,
+                              color: primary,
+                              size: 20,
+                            ),
+                          ),
+                          const Gap(14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  zh ? "检查更新" : "التحقق من التحديثات",
+                                  style: TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: textMain,
+                                  ),
+                                ),
+                                const Gap(2),
+                                Text(
+                                  checkSubtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (isChecking)
+                            SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(primary),
+                              ),
+                            )
+                          else if (available != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: primary.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                zh ? "新版本" : "جديد",
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: primary,
+                                ),
+                              ),
+                            )
+                          else
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: isDark ? Colors.white38 : Colors.black38,
+                              size: 20,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Divider(
+                    height: 1,
+                    thickness: 0.8,
+                    indent: 70,
+                    endIndent: 16,
+                    color: dividerColor,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: primary.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.autorenew_rounded,
+                            color: primary,
+                            size: 20,
+                          ),
+                        ),
+                        const Gap(14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                zh ? "启动时自动检查更新" : "التحقق التلقائي عند التشغيل",
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: textMain,
+                                ),
+                              ),
+                              const Gap(2),
+                              Text(
+                                zh ? "每 24 小时静默检查一次，不打扰阅读" : "فحص هادئ كل 24 ساعة",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch.adaptive(
+                          value: state.autoCheckEnabled,
+                          activeTrackColor: primary,
+                          onChanged: (val) =>
+                              AppUpdateService.instance.setAutoCheckEnabled(val),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 

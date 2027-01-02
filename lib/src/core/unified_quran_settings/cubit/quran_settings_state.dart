@@ -64,11 +64,6 @@ class QuranSettingsState {
   final MushafLayoutMode layoutMode;
   final QuranFontFamily fontFamily;
 
-  // Hardcoded getters for removed settings to prevent breaking the rest of the app
-  double get pageScale => 1.0;
-  bool get enableTafsir => true;
-  bool get enableIrab => true;
-
   const QuranSettingsState({
     this.fontSize = 23.0,
     this.theme = QuranTheme.charcoal,
@@ -137,18 +132,6 @@ class QuranSettingsState {
         return false;
     }
   }
-
-  // contentScale is kept at 1.0 — the QCF glyph rendering system
-  // handles its own scaling via baselineWidth and fontSize parameters.
-  // Overriding this caused the mushaf to become oversized and misaligned.
-  double get contentScale => 1.0;
-
-  double get verseHeightScale => 1.0;
-
-  /// Responsive overlay scale — page info (juz, surah, hizb, page number)
-  /// font sizes are multiplied by this factor so they stay proportional
-  /// to the mushaf content at any font size.
-  double get overlayScale => 1.0;
 
   // --- Helpers for UI Theme mapping ---
 
