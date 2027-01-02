@@ -181,7 +181,7 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     needs: [build-android, build-ios]
-    if: ${{ !cancelled() && (needs.build-android.result == 'success' || needs.build-android.result == 'skipped') && (needs.build-ios.result == 'success' || needs.build-ios.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.build-android.result == 'success' || needs.build-android.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Download Android artifact (current run)
@@ -200,7 +200,7 @@ jobs:
           gh run download "${{ inputs.android_run_id }}" -n android-release -D release-assets --repo "${{ github.repository }}"
 
       - name: Download iOS artifact (current run)
-        if: ${{ inputs.ios_run_id == '' }}
+        if: ${{ inputs.ios_run_id == '' && needs.build-ios.result == 'success' }}
         uses: actions/download-artifact@v4
         with:
           name: ios-release
@@ -217,8 +217,15 @@ jobs:
       - name: Merge SHA256 checksums
         run: |
           cd release-assets
-          cat SHA256SUMS-android.txt SHA256SUMS-ios.txt > SHA256SUMS.txt
-          rm -f SHA256SUMS-android.txt SHA256SUMS-ios.txt
+          : > SHA256SUMS.txt
+          if [ -f SHA256SUMS-android.txt ]; then
+            cat SHA256SUMS-android.txt >> SHA256SUMS.txt
+            rm -f SHA256SUMS-android.txt
+          fi
+          if [ -f SHA256SUMS-ios.txt ]; then
+            cat SHA256SUMS-ios.txt >> SHA256SUMS.txt
+            rm -f SHA256SUMS-ios.txt
+          fi
           ls -lh
 
       - name: Create or update GitHub Release
@@ -232,6 +239,13 @@ jobs:
             PRERELEASE_FLAG="--prerelease"
           fi
 
+          IOS_LINE=""
+          if ls release-assets/*.ipa >/dev/null 2>&1; then
+            IOS_LINE="- \`readapp-quran-${TAG_NAME}-ios-unsigned.ipa\` — iOS 未签名安装包（需配合 AltStore / SideStore / Sideloadly / TrollStore 等侧载工具自签安装）"
+          else
+            IOS_LINE="> 注：本次未包含 iOS 未签名 IPA（macOS Runner 暂不可用或构建未完成），后续恢复后可按需补传。"
+          fi
+
           cat > RELEASE_NOTES.md <<EOF
           ## 古兰经诵读（readapp-quran） ${TAG_NAME}
 
@@ -240,8 +254,9 @@ jobs:
           ### 发布产物
           - \`readapp-quran-${TAG_NAME}-android-universal.apk\` — Android 通用安装包（全 ABI）
           - \`readapp-quran-${TAG_NAME}-android-arm64-v8a.apk\` — Android ARM64 精简包（推荐现代 64 位设备）
-          - \`readapp-quran-${TAG_NAME}-ios-unsigned.ipa\` — iOS 未签名安装包（需配合 AltStore / SideStore / Sideloadly / TrollStore 等侧载工具自签安装）
           - \`SHA256SUMS.txt\` — 各产物 SHA-256 校验和
+
+          ${IOS_LINE}
           EOF
 
           if gh release view "$TAG_NAME" --repo "${{ github.repository }}" >/dev/null 2>&1; then
