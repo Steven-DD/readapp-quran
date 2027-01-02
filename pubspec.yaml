@@ -1,6 +1,6 @@
 name: al_furkan
 description: "古兰经诵读 (ReadApp Quran) — 免费、无广告、离线优先的中文古兰经学习与诵读应用。"
-version: 0.5.0+8050
+version: 0.6.0+8060
 publish_to: none
 
 environment:
